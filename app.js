@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -123,7 +123,7 @@ function openMap(m) {
   cur = m; sel = null; undoS = []; redoS = []; setMode('edit', true);
   $('home').hidden = true; $('editor').hidden = false; $('moreMenu').hidden = true; $('colorFly').hidden = true;
   for (const el of els.values()) el.remove(); els.clear(); sz.clear();
-  render();
+  render(); updateUndo();
   if (m.view) { view = {...m.view}; applyView(); } else fit();
   if (pendingEdit && m.nodes[pendingEdit]) { sel = pendingEdit; render(); startEdit(pendingEdit, false); }
   pendingEdit = null;
@@ -220,7 +220,7 @@ function layoutAll() {
     let y = n.y - tot / 2;
     for (const k of ks) {
       const kh = subH(k.id), ks2 = sz.get(k.id) || {w: 80, h: 32};
-      k.y = r1(y + kh / 2); k.x = r1(n.x + side * (s.w / 2 + HG + ks2.w / 2));
+      k.y = r1(y + kh / 2); k.x = r1(n.x + side * (s.w / 2 + gapFor(k) + ks2.w / 2));
       place(k.id, kidsOf(k), side); y += kh + VG;
     }
   };
@@ -235,28 +235,50 @@ const SHAPES = [['round', '둥근 사각'], ['rect', '사각'], ['pill', '알약
 const LINES = [['curve', '곡선'], ['straight', '직선'], ['elbow', '꺾은선'], ['dash', '점선']];
 const shapeOf = n => n.sh || cur.st?.sh || 'round';
 const lineOf = n => n.ln || cur.st?.ln || 'curve';
-function linkPath(n) {
+const WIDTHS = [['auto', '자동'], ['1.5', '얇게'], ['3', '보통'], ['5', '굵게'], ['8', '아주 굵게']];
+const ARROWS = [['none', '없음'], ['end', '끝'], ['start', '시작'], ['both', '양쪽']];
+const widthOf = n => n.lw || cur.st?.lw || 'auto';
+const arrowOf = n => n.ar || cur.st?.ar || 'none';
+// 화살표·굵은 선이면 박스 사이를 넓혀 촉이 보이게 함
+function gapFor(n) {
+  const a = arrowOf(n); if (a === 'none') return HG;
+  const L = 5 + linkW(n, INF.get(n.id)?.d || 2) * 2.6;
+  return HG + L * (a === 'both' ? 2 : 1);
+}
+function linkW(n, d) { const v = widthOf(n); return v === 'auto' ? (d === 1 ? 4 : d === 2 ? 2.6 : 1.8) : +v; }
+// 연결선 모양과 화살촉. 화살표가 있는 끝은 선을 조금 줄여 촉 밖으로 삐져나오지 않게 함
+function linkGeo(n, w) {
   const p = cur.nodes[n.p], ps = sz.get(p.id), cs = sz.get(n.id);
   const side = Math.sign(n.x - p.x) || 1;
   // 밑줄 모양은 박스 아래 모서리에서 이어짐
   const ay = (m, s) => shapeOf(m) === 'underline' ? m.y + s.h / 2 : m.y;
-  const x1 = p.x + side * ps.w / 2, y1 = ay(p, ps), x2 = n.x - side * cs.w / 2, y2 = ay(n, cs), mx = (x1 + x2) / 2;
-  const f = r1, t = lineOf(n);
-  if (t === 'straight') return `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`;
-  if (t === 'elbow') {
+  let x1 = p.x + side * ps.w / 2, y1 = ay(p, ps), x2 = n.x - side * cs.w / 2, y2 = ay(n, cs);
+  const mx = (x1 + x2) / 2, t = lineOf(n), ar = arrowOf(n), f = r1;
+  const L = 5 + w * 2.6, Hh = 3 + w * 1.6;
+  let dE = [side, 0], dS = [-side, 0];
+  if (t === 'straight') { const len = Math.hypot(x2 - x1, y2 - y1) || 1; dE = [(x2 - x1) / len, (y2 - y1) / len]; dS = [-dE[0], -dE[1]]; }
+  const heads = [];
+  const head = (tx, ty, d) => `M${f(tx)} ${f(ty)}L${f(tx - d[0] * L - d[1] * Hh)} ${f(ty - d[1] * L + d[0] * Hh)}L${f(tx - d[0] * L + d[1] * Hh)} ${f(ty - d[1] * L - d[0] * Hh)}Z`;
+  const trimMax = t === 'straight' ? L : Math.max(0, Math.abs(x2 - mx) - 2);
+  if (ar === 'end' || ar === 'both') { heads.push(head(x2, y2, dE)); const k = Math.min(L * 0.8, trimMax); x2 -= dE[0] * k; y2 -= dE[1] * k; }
+  if (ar === 'start' || ar === 'both') { heads.push(head(x1, y1, dS)); const k = Math.min(L * 0.8, trimMax); x1 -= dS[0] * k; y1 -= dS[1] * k; }
+  let d;
+  if (t === 'straight') d = `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`;
+  else if (t === 'elbow') {
     const dy = y2 - y1, sy = Math.sign(dy), r = Math.min(10, Math.abs(dy) / 2, Math.abs(mx - x1));
-    if (!sy || r < 1) return `M${f(x1)} ${f(y1)}H${f(mx)}V${f(y2)}H${f(x2)}`;
-    return `M${f(x1)} ${f(y1)}H${f(mx - side * r)}Q${f(mx)} ${f(y1)} ${f(mx)} ${f(y1 + sy * r)}V${f(y2 - sy * r)}Q${f(mx)} ${f(y2)} ${f(mx + side * r)} ${f(y2)}H${f(x2)}`;
-  }
-  return `M${f(x1)} ${f(y1)}C${f(mx)} ${f(y1)} ${f(mx)} ${f(y2)} ${f(x2)} ${f(y2)}`;
+    d = (!sy || r < 1) ? `M${f(x1)} ${f(y1)}H${f(mx)}V${f(y2)}H${f(x2)}`
+      : `M${f(x1)} ${f(y1)}H${f(mx - side * r)}Q${f(mx)} ${f(y1)} ${f(mx)} ${f(y1 + sy * r)}V${f(y2 - sy * r)}Q${f(mx)} ${f(y2)} ${f(mx + side * r)} ${f(y2)}H${f(x2)}`;
+  } else d = `M${f(x1)} ${f(y1)}C${f(mx)} ${f(y1)} ${f(mx)} ${f(y2)} ${f(x2)} ${f(y2)}`;
+  return {d, heads};
 }
 function drawLinks() {
   const out = [];
   for (const n of Object.values(cur.nodes)) {
     if (!n.p) continue;
     const inf = INF.get(n.id); if (!inf || inf.hid || !sz.get(n.id) || !sz.get(n.p)) continue;
-    const w = inf.d === 1 ? 4 : inf.d === 2 ? 2.6 : 1.8;
-    out.push(`<path d="${linkPath(n)}" stroke="${inf.col}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${w * 2} ${w * 2.2}"` : ''}/>`);
+    const w = linkW(n, inf.d), g = linkGeo(n, w);
+    out.push(`<path class="ln" d="${g.d}" stroke="${inf.col}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
+    for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${inf.col}" stroke="${inf.col}" stroke-width="1" stroke-linejoin="round"/>`);
   }
   $('links').innerHTML = out.join('');
 }
@@ -377,7 +399,7 @@ function placeFree(n) {
   const p = cur.nodes[n.p], ps = sz.get(p.id), s = sz.get(n.id); if (!ps || !s) return;
   const side = p.id === cur.root ? (n.s || 1) : (INF.get(p.id)?.side || 1);
   const sibs = (index().get(p.id) || []).filter(k => k.id !== n.id && !els.get(k.id)?.hidden && Math.sign(k.x - p.x) === side);
-  n.x = r1(p.x + side * (ps.w / 2 + HG + s.w / 2));
+  n.x = r1(p.x + side * (ps.w / 2 + gapFor(n) + s.w / 2));
   n.y = sibs.length ? r1(Math.max(...sibs.map(k => k.y + (sz.get(k.id)?.h || 30) / 2)) + VG + s.h / 2) : p.y;
 }
 function addNode(pid, o, s) {
@@ -441,9 +463,7 @@ function finishEdit(keepEmpty) {
   if (document.activeElement === tx) tx.blur();
   const n = cur?.nodes[id]; if (!n) return;
   n.t = tx.innerText.replace(/^\s+|\s+$/g, ''); tx.textContent = n.t;
-  if (editNew && !n.t && !n.ink && !keepEmpty && id !== cur.root) {
-    delete cur.nodes[id]; undoS.pop(); if (sel === id) sel = n.p || null;
-  } else if (!editNew && n.t !== editOrig) { undoS.push(editSnap); redoS = []; }
+  if (!editNew && n.t !== editOrig) { undoS.push(editSnap); redoS = []; } // 빈 주제도 그대로 남김
   render(); save();
 }
 const nodesEl = $('nodes');
@@ -505,13 +525,20 @@ const LN_ICON = {
   curve: '<path d="M3 20C22 20 22 4 41 4"/>', straight: '<path d="M3 20L41 4"/>',
   elbow: '<path d="M3 20H18Q22 20 22 16V8Q22 4 26 4H41"/>', dash: '<path d="M3 20C22 20 22 4 41 4" stroke-dasharray="4 4"/>',
 };
+const AR_ICON = {
+  none: '<path d="M4 12H40"/>', end: '<path d="M4 12H34"/><path d="M41 12l-9-5v10z" fill="currentColor"/>',
+  start: '<path d="M10 12H40"/><path d="M3 12l9-5v10z" fill="currentColor"/>',
+  both: '<path d="M10 12H34"/><path d="M41 12l-9-5v10z" fill="currentColor"/><path d="M3 12l9-5v10z" fill="currentColor"/>',
+};
 function renderStyleFly() {
   const n = cur.nodes[sel]; if (!n) return;
   const sh = shapeOf(n), ln = lineOf(n);
   const ic = (d, extra = '') => `<svg viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ${extra}>${d}</svg>`;
   $('styleFly').innerHTML = '<h4>박스 모양</h4><div class="opts">'
     + SHAPES.map(([k, l]) => `<button data-sh="${k}" class="${sh === k ? 'on' : ''}">${ic(SH_ICON[k])}${l}</button>`).join('') + '</div>'
-    + (n.p ? '<h4>연결선 (이 주제로 들어오는 선)</h4><div class="opts">' + LINES.map(([k, l]) => `<button data-ln="${k}" class="${ln === k ? 'on' : ''}">${ic(LN_ICON[k])}${l}</button>`).join('') + '</div>' : '')
+    + (n.p ? '<h4>연결선 (이 주제로 들어오는 선)</h4><div class="opts">' + LINES.map(([k, l]) => `<button data-ln="${k}" class="${ln === k ? 'on' : ''}">${ic(LN_ICON[k])}${l}</button>`).join('') + '</div>'
+      + '<h4>선 두께</h4><div class="opts">' + WIDTHS.map(([k, l]) => `<button data-lw="${k}" class="${widthOf(n) === k ? 'on' : ''}">${ic(k === 'auto' ? '<path d="M3 20C22 20 22 4 41 4" stroke-width="4"/><path d="M30 20h11" stroke-width="1.5"/>' : `<path d="M3 12H41" stroke-width="${k}"/>`)}${l}</button>`).join('') + '</div>'
+      + '<h4>화살표</h4><div class="opts">' + ARROWS.map(([k, l]) => `<button data-ar="${k}" class="${arrowOf(n) === k ? 'on' : ''}">${ic(AR_ICON[k])}${l}</button>`).join('') + '</div>' : '')
     + '<button class="all" data-all="1">이 모양·선을 모든 주제에 적용</button>';
 }
 $('nbStyle').onclick = e => {
@@ -525,9 +552,11 @@ $('styleFly').addEventListener('click', e => {
   const n = cur.nodes[sel]; mark();
   if (b.dataset.sh) n.sh = b.dataset.sh;
   if (b.dataset.ln) n.ln = b.dataset.ln;
+  if (b.dataset.lw) n.lw = b.dataset.lw;
+  if (b.dataset.ar) n.ar = b.dataset.ar;
   if (b.dataset.all) {
-    cur.st = {sh: shapeOf(n), ln: lineOf(n)};
-    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; }
+    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n)};
+    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; }
     toast('모든 주제에 적용했어요');
   }
   render(); save(); renderStyleFly();
@@ -896,7 +925,6 @@ function closePad(apply) {
     }
     if (!padNew) { undoS.push(before); redoS = []; }
   }
-  if (padNew && !n.t && !n.ink && padNode !== cur.root) { delete cur.nodes[padNode]; undoS.pop(); sel = n.p || null; }
   padNode = null; render(); save();
 }
 $('padDone').onclick = () => padMode === 'text' ? convertPad() : closePad(true);
@@ -971,6 +999,7 @@ $('mPng').onclick = async () => {
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   ctx.lineCap = 'round';
   for (const p of $('links').querySelectorAll('path')) {
+    if (p.classList.contains('ar')) { ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle = p.getAttribute('fill'); ctx.lineWidth = 1; ctx.lineJoin = 'round'; const P = new Path2D(p.getAttribute('d')); ctx.fill(P); ctx.stroke(P); continue; }
     ctx.strokeStyle = p.getAttribute('stroke'); ctx.lineWidth = +p.getAttribute('stroke-width');
     ctx.setLineDash((p.getAttribute('stroke-dasharray') || '').split(' ').filter(Boolean).map(Number));
     ctx.stroke(new Path2D(p.getAttribute('d')));
