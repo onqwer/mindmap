@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -89,7 +89,7 @@ $('mapList').addEventListener('click', async e => {
   if (del) {
     const m = await dbGet(del.dataset.del); if (!m) return;
     if (!confirm(`'${titleOf(m)}' 마인드맵을 삭제할까요? 되돌릴 수 없습니다.`)) return;
-    await dbDel(m.id); showHome(); return;
+    await dbDel(m.id); window.onMapDeleted?.(m.id); showHome(); return;
   }
   const c = e.target.closest('.card'); if (c) location.hash = 'm-' + c.dataset.id;
 });
@@ -99,7 +99,7 @@ function newMapObj() {
     nodes: {[rid]: {id: rid, p: null, x: 0, y: 0, t: '', o: 0}}, ink: [], view: null};
 }
 $('newMap').onclick = async () => {
-  const m = newMapObj(); await dbPut(m);
+  const m = newMapObj(); await dbPut(m); window.onMapSaved?.();
   pendingEdit = m.root; location.hash = 'm-' + m.id;
 };
 $('importBtn').onclick = () => $('importFile').click();
@@ -110,7 +110,7 @@ $('importFile').onchange = async e => {
     const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
     if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
     for (const m of list) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
-    toast(`${list.length}개를 가져왔습니다`); showHome();
+    toast(`${list.length}개를 가져왔습니다`); window.onMapSaved?.(); showHome();
   } catch (err) { alert('가져오기 실패: ' + err.message); }
 };
 
@@ -395,10 +395,10 @@ let saveT;
 function save() {
   if (!cur) return; cur.updated = Date.now(); if (!cur.named) cur.name = titleOf(cur); pruneEdges();
   clearTimeout(saveT); const m = cur;
-  saveT = setTimeout(() => { saveT = null; dbPut(m).catch(e => toast('저장 실패: ' + e.message)); }, 300);
+  saveT = setTimeout(() => { saveT = null; dbPut(m).then(() => window.onMapSaved?.()).catch(e => toast('저장 실패: ' + e.message)); }, 300);
   updateUndo();
 }
-function flush() { if (saveT && cur) { clearTimeout(saveT); saveT = null; dbPut(cur).catch(() => {}); } }
+function flush() { if (saveT && cur) { clearTimeout(saveT); saveT = null; dbPut(cur).then(() => window.onMapSaved?.()).catch(() => {}); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { finishEdit(true); flush(); } });
 window.addEventListener('pagehide', () => { finishEdit(true); flush(); });
 
