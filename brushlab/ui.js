@@ -88,14 +88,18 @@ let eng, DPR = Math.min(window.devicePixelRatio || 1, 2);
 try { eng = new BrushEngine(cv); } catch (e) { $('err').hidden = false; $('err').textContent = '시작할 수 없습니다: ' + e.message; throw e; }
 let view = {s: 1, tx: 0, ty: 0};
 let dirty = true, raf = 0;
-function sizeCanvas() { cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); }
+// 그림판의 실제 화면 위치·크기로 좌표를 계산 (사파리 주소창 때문에 100vh와 보이는 높이가 다를 수 있음)
+let cvRect = {left: 0, top: 0, width: 1, height: 1};
+function sizeCanvas() { cvRect = cv.getBoundingClientRect(); cv.width = Math.round(cvRect.width * DPR); cv.height = Math.round(cvRect.height * DPR); }
+const toPx = (cx, cy) => [(cx - cvRect.left) * cv.width / cvRect.width, (cy - cvRect.top) * cv.height / cvRect.height];
 function fit() {
   sizeCanvas();
   const pad = 20 * DPR, s = Math.min((cv.width - pad * 2) / eng.W, (cv.height - pad * 2) / eng.H, 1);
   view = {s, tx: (cv.width - eng.W * s) / 2, ty: (cv.height - eng.H * s) / 2}; redraw();
 }
 window.addEventListener('resize', () => { fit(); });
-const toDoc = (cx, cy) => [(cx * DPR - view.tx) / view.s, (cy * DPR - view.ty) / view.s];
+const toDoc = (cx, cy) => { const [x, y] = toPx(cx, cy); return [(x - view.tx) / view.s, (y - view.ty) / view.s]; };
+window.visualViewport?.addEventListener('resize', () => { const r = cv.getBoundingClientRect(); if (r.width !== cvRect.width || r.height !== cvRect.height) fit(); });
 function redraw() { dirty = true; if (!raf) raf = requestAnimationFrame(frame); }
 
 /* ---------- 획 만들기 ---------- */
@@ -159,28 +163,47 @@ function segment(st, a, b, out) {
   }
   st.rem -= L - pos; st.dist += L - pos;
 }
-function feed(st, s) { // 손떨림 보정(시간 기준 지수 평균) 후 자국 찍기
-  if (!st.sm) { st.sm = {...s}; st.rem = 0; st.dist = 0; dabAt(st, s, 0); st.rem = Math.max(0.6, st.b.spacing * st.b.size * 0.5); return; }
-  const dt = Math.max(0, s.t - st.sm.t), tau = st.b.streamline * 80;
-  const k = tau <= 0 ? 1 : 1 - Math.exp(-dt / tau);
-  const n = {x: st.sm.x + (s.x - st.sm.x) * k, y: st.sm.y + (s.y - st.sm.y) * k, p: st.sm.p + (s.p - st.sm.p) * Math.min(1, k * 1.6), alt: st.sm.alt + (s.alt - st.sm.alt) * k, az: s.az, t: s.t};
-  if (dt > 0) { const vx = (n.x - st.sm.x) / dt, vy = (n.y - st.sm.y) / dt; st.v = st.v ? [st.v[0] * 0.6 + vx * 0.4, st.v[1] * 0.6 + vy * 0.4] : [vx, vy]; }
+/* 손떨림 보정: 속도에 따라 세기가 바뀌는 필터(One Euro).
+   천천히 그릴 때는 떨림을 강하게 잡고, 빠르게 그릴 때는 거의 보정하지 않아 펜 끝을 바로 따라감 */
+function feed(st, s) {
+  if (!st.sm) {
+    st.sm = {...s}; st.f = {x: s.x, y: s.y, dx: 0, dy: 0}; st.raws = [s]; st.raw = s;
+    st.rem = 0; st.dist = 0; dabAt(st, s, 0); st.rem = Math.max(0.6, st.b.spacing * st.b.size * 0.5); return;
+  }
+  st.raw = s; st.raws.push(s); if (st.raws.length > 10) st.raws.shift();
+  const dt = Math.max(0.001, (s.t - st.sm.t) / 1000); // 같은 시각에 온 점도 버리지 않음
+  const sl = st.b.streamline, f = st.f;
+  let nx = s.x, ny = s.y;
+  if (sl > 0) {
+    const al = cut => 1 / (1 + 1 / (2 * Math.PI * cut * dt));
+    const ad = al(1); f.dx += ((s.x - f.x) / dt - f.dx) * ad; f.dy += ((s.y - f.y) / dt - f.dy) * ad;
+    const cut = lerp(14, 0.8, sl) + lerp(0.03, 0.006, sl) * Math.hypot(f.dx, f.dy); // 문서 px/초
+    const a = al(cut); f.x += (s.x - f.x) * a; f.y += (s.y - f.y) * a; nx = f.x; ny = f.y;
+  } else { f.x = s.x; f.y = s.y; }
+  const n = {x: nx, y: ny, p: st.sm.p + (s.p - st.sm.p) * Math.min(1, dt * 60), alt: st.sm.alt + (s.alt - st.sm.alt) * Math.min(1, dt * 40), az: s.az, t: s.t};
   segment(st, st.sm, n);
-  st.sm = n; st.raw = s;
+  st.sm = n;
 }
 function predict(st) { // 다음 프레임까지 펜이 갈 곳을 미리 그려 지연을 덜 느끼게
   prevN = 0;
-  if (!set.predict || !st.sm || !st.v || st.b.smudge || st.b.eraser) return null;
-  const LEAD = 28; // ms: 60Hz 화면에서 입력→표시 약 두 프레임
-  const end = {...st.sm, x: st.sm.x + st.v[0] * LEAD, y: st.sm.y + st.v[1] * LEAD};
-  if (Math.hypot(end.x - st.sm.x, end.y - st.sm.y) < 1) return null;
-  const tmp = {...st};
-  segment(tmp, st.sm, end, (x, y, size, rot, alpha, aspect) => {
+  if (!st.sm || !st.raw || st.b.smudge || st.b.eraser) return null;
+  const out = (x, y, size, rot, alpha, aspect) => {
     if (prevN >= 512) return; const o = prevN * 6;
     if (size < 1.5) { alpha *= size / 1.5; size = 1.5; }
     prevArr[o] = x; prevArr[o + 1] = y; prevArr[o + 2] = size; prevArr[o + 3] = rot; prevArr[o + 4] = clamp(alpha); prevArr[o + 5] = aspect; prevN++;
-  });
-  return {arr: prevArr, n: prevN};
+  };
+  const tmp = {...st}, raw = st.raw;
+  segment(tmp, st.sm, raw, out); // ① 보정된 선 끝 → 실제 펜 위치까지 이어 그림 (보정 때문에 생기는 틈 없앰)
+  if (set.predict) { // ② 펜이 다음 화면까지 갈 곳을 미리 그림
+    const old = st.raws.find(r => raw.t - r.t <= 40) || st.raws[0], dt = raw.t - old.t;
+    if (dt > 4) {
+      const LEAD = 30, vx = (raw.x - old.x) / dt, vy = (raw.y - old.y) / dt;
+      let ex = vx * LEAD, ey = vy * LEAD; const L = Math.hypot(ex, ey), cap = 30 * DPR / view.s + st.b.size * 0.5;
+      if (L > cap) { ex *= cap / L; ey *= cap / L; }
+      if (L > 0.5) segment(tmp, raw, {...raw, x: raw.x + ex, y: raw.y + ey}, out);
+    }
+  }
+  return prevN ? {arr: prevArr, n: prevN} : null;
 }
 function startStroke(e) {
   closePanels();
@@ -253,7 +276,7 @@ const penUp = e => {
 cv.addEventListener('pointerup', penUp); cv.addEventListener('pointercancel', penUp);
 cv.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey) zoomAt(e.clientX * DPR, e.clientY * DPR, Math.exp(-e.deltaY * 0.01)); else { view.tx -= e.deltaX * DPR; view.ty -= e.deltaY * DPR; } redraw(); }, {passive: false});
+cv.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey) zoomAt(...toPx(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.01)); else { view.tx -= e.deltaX * DPR; view.ty -= e.deltaY * DPR; } redraw(); }, {passive: false});
 function zoomAt(cx, cy, f) { const s = clamp(view.s * f, 0.1, 8), wx = (cx - view.tx) / view.s, wy = (cy - view.ty) / view.s; view = {s, tx: cx - wx * s, ty: cy - wy * s}; }
 
 function touchDown(e) {
@@ -263,7 +286,7 @@ function touchDown(e) {
   gest.max = Math.max(gest.max, touches.size);
   clearTimeout(pressT);
   if (touches.size === 1) { const [x, y] = [e.clientX, e.clientY]; pressT = setTimeout(() => { if (gest && !gest.moved && touches.size === 1) { pickColor(x, y); gest.picked = true; } }, 450); }
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; gest.pinch = {d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: view.s, wx: ((a.x + b.x) / 2 * DPR - view.tx) / view.s, wy: ((a.y + b.y) / 2 * DPR - view.ty) / view.s}; }
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; const [mx, my] = toPx((a.x + b.x) / 2, (a.y + b.y) / 2); gest.pinch = {d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: view.s, wx: (mx - view.tx) / view.s, wy: (my - view.ty) / view.s}; }
 }
 function touchMove(e) {
   const t = touches.get(e.pointerId); if (!t || !gest) return;
@@ -271,7 +294,7 @@ function touchMove(e) {
   if (Math.hypot(t.x - t.sx, t.y - t.sy) > 10) { gest.moved = true; clearTimeout(pressT); }
   if (touches.size === 2 && gest.pinch) {
     const [a, b] = [...touches.values()], g = gest.pinch;
-    const s = clamp(g.s0 * Math.hypot(a.x - b.x, a.y - b.y) / g.d0, 0.1, 8), mx = (a.x + b.x) / 2 * DPR, my = (a.y + b.y) / 2 * DPR;
+    const s = clamp(g.s0 * Math.hypot(a.x - b.x, a.y - b.y) / g.d0, 0.1, 8), [mx, my] = toPx((a.x + b.x) / 2, (a.y + b.y) / 2);
     view = {s, tx: mx - g.wx * s, ty: my - g.wy * s}; redraw();
   }
 }
@@ -438,7 +461,7 @@ cv.addEventListener('pointerdown', () => closePanels(), true);
 /* ---------- 시작 ---------- */
 (async () => {
   const doc = await idb('readonly', s => s.get('cur')).catch(() => null);
-  let W = Math.round(innerWidth * DPR), H = Math.round(innerHeight * DPR);
+  sizeCanvas(); let W = cv.width, H = cv.height;
   if (doc?.w) { W = doc.w; H = doc.h; }
   eng.setDoc(W, H);
   if (doc?.blob) {
