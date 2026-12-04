@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -626,7 +626,12 @@ $('mKeys').onclick = () => {
     'Delete: 지우기 · 방향키: 주제 이동 · Esc: 선택 해제',
     'Ctrl+Z / Ctrl+Y: 되돌리기 / 다시',
     'Ctrl + / Ctrl - : 확대/축소 · Ctrl+0: 전체 맞춤',
-    'Ctrl+D: 보드 요소 복제'].join('\n'));
+    'Ctrl+D: 보드 요소 복제',
+    '', '[찾기·선택·발표]',
+    'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · F5: 프레젠테이션',
+    'Shift+끌기: 범위로 여러 개 선택 · Shift+클릭: 선택에 더하기/빼기',
+    'Ctrl+A: 모두 선택 · 여러 개 선택 후 방향키: 조금씩 옮기기',
+    'M: 미니맵 켜기/끄기 · P: 펜 모드 · ?: 이 안내'].join('\n'));
 };
 $('mClearInk').onclick = () => {
   $('moreMenu').hidden = true; if (!cur.ink.length) return toast('지울 자유 필기가 없습니다');

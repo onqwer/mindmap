@@ -1,6 +1,6 @@
 // 앱 파일을 저장해 두어 오프라인에서도 열리게 함. 앱을 고치면 VERSION을 올릴 것.
-const VERSION = 'mindmap-v2.2.0';
-const SHELL = ['./', 'index.html', 'app.js', 'board.js', 'templates.js', 'sync.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = 'mindmap-v2.3.0';
+const SHELL = ['./', 'index.html', 'app.js', 'board.js', 'templates.js', 'sync.js', 'extras.js','manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
