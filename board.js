@@ -267,7 +267,12 @@ function boardMove(e) {
       g.ok = g.grp.ink.map(i => cur.ink[i].p.slice());
       ielS.get(g.iid)?.classList.add('dragging');
     }
-    const ddx = dx / view.k, ddy = dy / view.k;
+    let ddx = dx / view.k, ddy = dy / view.k;
+    if (window.snapMove && !e.altKey) { // 다른 요소와 가장자리·가운데 맞춤 안내선
+      const s = sz.get(it.id) || {w: it.w, h: it.h || 40}, o = g.oi[0];
+      const sn = snapMove({x0: o[0] + ddx, y0: o[1] + ddy, x1: o[0] + s.w + ddx, y1: o[1] + s.h + ddy}, new Set([...g.grp.items, ...g.grp.nodes]));
+      ddx += sn.dx; ddy += sn.dy;
+    }
     g.grp.items.forEach((id, i) => { cur.items[id].x = r1(g.oi[i][0] + ddx); cur.items[id].y = r1(g.oi[i][1] + ddy); });
     g.grp.nodes.forEach((id, i) => { cur.nodes[id].x = r1(g.on[i][0] + ddx); cur.nodes[id].y = r1(g.on[i][1] + ddy); });
     g.grp.ink.forEach((si, i) => { const P = cur.ink[si].p, O = g.ok[i]; for (let j = 0; j < P.length; j += 3) { P[j] = r1(O[j] + ddx); P[j + 1] = r1(O[j + 1] + ddy); } });
@@ -278,6 +283,7 @@ function boardMove(e) {
   }
 }
 function boardRevert(g) {
+  window.clearGuides?.();
   if (!g.grp) return;
   g.grp.items.forEach((id, i) => { cur.items[id].x = g.oi[i][0]; cur.items[id].y = g.oi[i][1]; });
   g.grp.nodes.forEach((id, i) => { cur.nodes[id].x = g.on[i][0]; cur.nodes[id].y = g.on[i][1]; });
@@ -285,6 +291,7 @@ function boardRevert(g) {
   undoS.pop(); render();
 }
 function boardEnd(g, e) {
+  window.clearGuides?.();
   const up = e.type === 'pointerup';
   if (g.type === 'iresize') { if (g.moved) save(); render(); return; }
   if (g.type === 'edge') {

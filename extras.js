@@ -59,7 +59,7 @@ function extrasSoon() {
 }
 {
   const _render = render, _applyView = applyView, _select = select;
-  render = function () { _render(); if (cur) { paintMulti(); extrasSoon(); } };
+  render = function () { _render(); if (cur) { paintMulti(); paintPins(); layersSoon(); extrasSoon(); } };
   applyView = function () {
     _applyView();
     // 점 격자 바탕이 화면과 함께 움직이고 커지게 (너무 촘촘하면 간격을 두 배로)
@@ -153,8 +153,8 @@ function runFind() {
   const q = norm($('findIn').value).trim();
   findRes = [];
   if (q) {
-    for (const n of Object.values(cur.nodes)) if (norm(n.t).includes(q)) findRes.push(n.id);
-    for (const it of Object.values(cur.items)) if (norm(textOfItem(it)).includes(q)) findRes.push(it.id);
+    for (const n of Object.values(cur.nodes)) if (norm(n.t + ' ' + (n.note || '')).includes(q)) findRes.push(n.id);
+    for (const it of Object.values(cur.items)) if (norm(textOfItem(it) + ' ' + (it.note || '')).includes(q)) findRes.push(it.id);
     // 화면 순서(위→아래, 왼쪽→오른쪽)
     const pos = id => cur.nodes[id] ? [cur.nodes[id].y, cur.nodes[id].x] : [cur.items[id].y, cur.items[id].x];
     findRes.sort((a, b) => { const A = pos(a), B = pos(b); return Math.abs(A[0] - B[0]) > 40 ? A[0] - B[0] : A[1] - B[1]; });
@@ -390,11 +390,13 @@ stage.addEventListener('pointermove', e => {
     mdrag.nodes = [...new Set([...owner.keys(), ...extraN])];
     mdrag.items = [...new Set([...ids.filter(id => cur.items[id]), ...extraI])];
     mdrag.ink = [...ink];
+    mdrag.b0 = unionBox(ids.map(elemBox)); mdrag.ex = new Set([...mdrag.nodes, ...mdrag.items]);
     mdrag.on = mdrag.nodes.map(id => [cur.nodes[id].x, cur.nodes[id].y]);
     mdrag.oi = mdrag.items.map(id => [cur.items[id].x, cur.items[id].y]);
     mdrag.ok = mdrag.ink.map(i => cur.ink[i].p.slice());
   }
-  const ddx = dx / view.k, ddy = dy / view.k;
+  let ddx = dx / view.k, ddy = dy / view.k;
+  if (mdrag.b0 && !e.altKey) { const b = mdrag.b0, sn = snapMove({x0: b.x0 + ddx, y0: b.y0 + ddy, x1: b.x1 + ddx, y1: b.y1 + ddy}, mdrag.ex); ddx += sn.dx; ddy += sn.dy; }
   mdrag.nodes.forEach((id, i) => { cur.nodes[id].x = r1(mdrag.on[i][0] + ddx); cur.nodes[id].y = r1(mdrag.on[i][1] + ddy); });
   mdrag.items.forEach((id, i) => { cur.items[id].x = r1(mdrag.oi[i][0] + ddx); cur.items[id].y = r1(mdrag.oi[i][1] + ddy); });
   mdrag.ink.forEach((si, i) => { const P = cur.ink[si].p, O = mdrag.ok[i]; for (let j = 0; j < P.length; j += 3) { P[j] = r1(O[j] + ddx); P[j + 1] = r1(O[j + 1] + ddy); } });
@@ -402,7 +404,7 @@ stage.addEventListener('pointermove', e => {
 }, true);
 function endMulti(e) {
   if (!mdrag || e.pointerId !== mdrag.id) return;
-  e.stopImmediatePropagation();
+  e.stopImmediatePropagation(); clearGuides();
   const g = mdrag; mdrag = null;
   if (g.type === 'band') {
     band.hidden = true;
@@ -633,3 +635,184 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !findBox.h
 
 // 목록으로 나가면 정리
 window.addEventListener('hashchange', () => { if (presenting) endPresent(); closeFind(); closePalette(); msel.clear(); lassoMode = false; $('rail').querySelector('[data-xtool="lasso"]')?.classList.remove('on'); multiBar.hidden = true; });
+
+/* ================= 7. 정렬 안내선(스냅) — Miro의 GridApp·ShowObjectDimensionsApp ================= */
+const guides = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+guides.id = 'guides'; guides.setAttribute('class', 'layer'); guides.setAttribute('width', '1'); guides.setAttribute('height', '1');
+$('world').appendChild(guides);
+function clearGuides() { if (guides.firstChild) guides.innerHTML = ''; }
+// 옮기는 상자 b가 다른 요소의 왼쪽·가운데·오른쪽(위·중간·아래)과 가까우면 붙이고 안내선을 그림
+function snapMove(b, ex) {
+  const th = 7 / view.k, v = viewportWorld();
+  const mx = [b.x0, (b.x0 + b.x1) / 2, b.x1], my = [b.y0, (b.y0 + b.y1) / 2, b.y1];
+  let bx = null, by = null;
+  const cands = [];
+  for (const [id, el] of els) if (!el.hidden && !ex.has(id) && !el.classList.contains('off')) cands.push(id);
+  for (const [id, el] of ielS) if (!ex.has(id) && !el.classList.contains('off')) cands.push(id);
+  const boxes = [];
+  for (const id of cands) {
+    const c = elemBox(id); if (!c || c.x1 < v.x0 || c.x0 > v.x1 || c.y1 < v.y0 || c.y0 > v.y1) continue;
+    boxes.push(c);
+    const cx = [c.x0, (c.x0 + c.x1) / 2, c.x1], cy = [c.y0, (c.y0 + c.y1) / 2, c.y1];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      // 가운데끼리, 가장자리끼리만 (가운데↔가장자리는 헷갈림)
+      if ((i === 1) !== (j === 1)) continue;
+      const dX = cx[j] - mx[i]; if (Math.abs(dX) < th && (!bx || Math.abs(dX) < Math.abs(bx.d))) bx = {d: dX, at: cx[j]};
+      const dY = cy[j] - my[i]; if (Math.abs(dY) < th && (!by || Math.abs(dY) < Math.abs(by.d))) by = {d: dY, at: cy[j]};
+    }
+  }
+  const dx = bx ? bx.d : 0, dy = by ? by.d : 0;
+  const nb = {x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy};
+  let out = '';
+  const near = (a, z) => Math.abs(a - z) < 0.6;
+  if (bx) { // 세로 안내선: 같은 선에 걸친 모든 요소를 잇는 길이
+    let y0 = nb.y0, y1 = nb.y1;
+    for (const c of boxes) if (near(c.x0, bx.at) || near((c.x0 + c.x1) / 2, bx.at) || near(c.x1, bx.at)) { y0 = Math.min(y0, c.y0); y1 = Math.max(y1, c.y1); }
+    out += `<line x1="${r1(bx.at)}" y1="${r1(y0 - 12)}" x2="${r1(bx.at)}" y2="${r1(y1 + 12)}"/>`;
+  }
+  if (by) {
+    let x0 = nb.x0, x1 = nb.x1;
+    for (const c of boxes) if (near(c.y0, by.at) || near((c.y0 + c.y1) / 2, by.at) || near(c.y1, by.at)) { x0 = Math.min(x0, c.x0); x1 = Math.max(x1, c.x1); }
+    out += `<line x1="${r1(x0 - 12)}" y1="${r1(by.at)}" x2="${r1(x1 + 12)}" y2="${r1(by.at)}"/>`;
+  }
+  guides.innerHTML = out;
+  return {dx, dy};
+}
+
+/* ================= 8. 요소별 메모 핀 — Miro CommentApp의 개인용 ================= */
+const noteFly = document.createElement('div');
+noteFly.id = 'noteFly'; noteFly.hidden = true;
+noteFly.innerHTML = '<div class="nfh"><b>메모</b><span class="sp"></span><button id="noteDel" class="danger">지우기</button><button id="noteOk" class="pri">완료</button></div><textarea id="noteTx" placeholder="이 요소에 남길 메모 (나만 보임)"></textarea><small id="noteWhen"></small>';
+$('editor').appendChild(noteFly);
+let noteId = null;
+const noteHolder = id => cur?.nodes[id] || cur?.items[id];
+const PIN_SVG = '<svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-6l-4 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 12h5"/></svg>';
+function paintPins() {
+  const put = (el, has) => {
+    let p = el.querySelector(':scope > .notepin');
+    if (has && !p) { p = document.createElement('button'); p.className = 'notepin'; p.tabIndex = -1; p.title = '메모 보기'; p.innerHTML = PIN_SVG; el.appendChild(p); }
+    else if (!has && p) p.remove();
+  };
+  for (const [id, el] of els) put(el, !!cur.nodes[id]?.note);
+  for (const [id, el] of ielS) put(el, !!cur.items[id]?.note);
+}
+function openNote(id) {
+  const h = noteHolder(id); if (!h) return;
+  finishEdit(true); closeNote(); noteId = id;
+  $('noteTx').value = h.note || '';
+  $('noteWhen').textContent = h.noteAt ? '마지막 수정 ' + fmtDate(h.noteAt) : '';
+  $('noteDel').hidden = !h.note;
+  noteFly.hidden = false;
+  const el = els.get(id) || ielS.get(id), r = el.getBoundingClientRect(), W = noteFly.offsetWidth, H = noteFly.offsetHeight;
+  let x = r.right + 12, y = r.top;
+  if (x + W > innerWidth - 8) x = Math.max(8, r.left - W - 12);
+  noteFly.style.left = Math.max(8, Math.min(innerWidth - W - 8, x)) + 'px';
+  noteFly.style.top = Math.max(70, Math.min(innerHeight - H - 8, y)) + 'px';
+  $('noteTx').focus();
+}
+function closeNote(apply = true) {
+  if (noteId === null) return;
+  const id = noteId, h = noteHolder(id), v = $('noteTx').value.replace(/\s+$/, '');
+  noteId = null; noteFly.hidden = true; $('noteTx').blur();
+  if (apply && h && v !== (h.note || '')) {
+    mark(); if (v) { h.note = v; h.noteAt = Date.now(); } else { delete h.note; delete h.noteAt; }
+    render(); save(); toast(v ? '메모를 남겼어요' : '메모를 지웠어요');
+  }
+}
+$('noteOk').onclick = () => closeNote();
+$('noteDel').onclick = () => { $('noteTx').value = ''; closeNote(); };
+$('noteTx').addEventListener('keydown', e => {
+  if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); closeNote(); }
+  e.stopPropagation();
+});
+document.addEventListener('pointerdown', e => { if (noteId !== null && !e.target.closest('#noteFly,.notepin')) closeNote(); }, true);
+// 핀을 누르면 끌기·선택 대신 메모 열기
+stage.addEventListener('pointerdown', e => {
+  const p = e.target.closest('.notepin'); if (!p || presenting) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const host = p.parentElement, id = host.dataset.id || host.dataset.iid;
+  noteId === id ? closeNote() : openNote(id);
+}, true);
+// 선택 막대에 [메모] 단추
+{
+  const b = document.createElement('button'); b.id = 'nbNote'; b.textContent = '메모';
+  $('nbConn').after(b); b.onclick = () => sel && openNote(sel);
+  const _boardBars = boardBars;
+  boardBars = function () {
+    _boardBars();
+    const ib = $('itemBar'), c = ib.querySelector('[data-act="connect"]');
+    if (c && cur?.items?.[sel]) c.insertAdjacentHTML('beforebegin', `<button data-act="note"${cur.items[sel].note ? ' class="on"' : ''}>메모</button>`);
+  };
+  $('itemBar').addEventListener('click', e => { if (e.target.closest('[data-act="note"]') && sel) openNote(sel); });
+  const _updateBars = updateBars;
+  updateBars = function () { _updateBars(); const n = cur?.nodes?.[sel]; $('nbNote').classList.toggle('on', !!n?.note); };
+}
+
+/* ================= 9. 레이어·개요 패널 — Miro LayersApp ================= */
+const layers = document.createElement('aside');
+layers.id = 'layers'; layers.hidden = true;
+layers.innerHTML = '<div class="lyh"><b>개요</b><span class="sp"></span><button id="lyX" class="ico" title="닫기 (L)">✕</button></div><input id="lyIn" type="search" placeholder="목록에서 찾기" autocomplete="off"><div id="lyBody"></div>';
+$('editor').appendChild(layers);
+const KIND_L = {sticky: '메모지', text: '텍스트', shape: '도형', card: '카드', table: '표', image: '사진', icon: '아이콘', link: '링크', section: '섹션', frame: '프레임'};
+const KIND_I = {sticky: '▤', text: 'T', shape: '◆', card: '▭', table: '▦', image: '▨', icon: '☺', link: '⛓', section: '▢', frame: '▯'};
+let layersOn = false, layersT = 0;
+function setLayers(on) {
+  layersOn = on; layers.hidden = !on; $('editor').classList.toggle('layers-open', on);
+  $('layersBtn')?.classList.toggle('on', on); if (on) renderLayers();
+}
+function layersSoon() { if (!layersOn) return; clearTimeout(layersT); layersT = setTimeout(renderLayers, 120); }
+const firstLine = s => (s || '').split('\n').find(x => x.trim())?.trim() || '';
+function renderLayers() {
+  if (!layersOn || !cur) return;
+  const q = norm($('lyIn').value).trim();
+  const noteMark = h => h.note ? '<i class="lnote" title="메모 있음"></i>' : '';
+  const row = (id, depth, label, lead, extra = '') => `<div class="lyr${sel === id || msel.has(id) ? ' on' : ''}" data-go="${id}" style="padding-left:${8 + depth * 16}px">${lead}<span class="lyt">${esc(label)}</span>${extra}</div>`;
+  let h = '';
+  // 마인드맵 가지
+  const mind = [];
+  const walk = (id, d) => {
+    const n = cur.nodes[id], kids = CH.get(id) || [], inf = INF.get(id);
+    const label = firstLine(n.t) || (n.ink ? '(손글씨)' : '(빈 주제)');
+    if (!q || norm(n.t + ' ' + (n.note || '')).includes(q)) {
+      const caret = kids.length ? `<button class="lyc" data-fold="${id}">${n.f && !q ? '▸' : '▾'}</button>` : '<span class="lyc"></span>';
+      mind.push(row(id, q ? 0 : d, label, caret + `<i class="lyd" style="background:${inf?.col || '#adb5bd'}"></i>`, noteMark(n) + (n.f && kids.length && !q ? `<small>${kids.length}</small>` : '')));
+    }
+    if (!n.f || q) for (const k of kids) walk(k.id, d + 1);
+  };
+  for (const t of tops()) walk(t.id, 0);
+  if (mind.length) h += `<h5>마인드맵</h5>` + mind.join('');
+  // 보드 요소 (앞에 있는 것부터)
+  const its = Object.values(cur.items).sort((a, b) => (isBack(a) - isBack(b)) || ((b.z || 0) - (a.z || 0)))
+    .filter(it => !q || norm(textOfItem(it) + ' ' + (it.note || '') + ' ' + KIND_L[it.k]).includes(q));
+  if (its.length) h += `<h5>보드 요소 <small>${its.length}</small></h5>` + its.map(it => row(it.id, 0, firstLine(it.t) || firstLine((it.cells || []).flat().join('\n')) || KIND_L[it.k], `<span class="lyk">${KIND_I[it.k] || '•'}</span>`, noteMark(it) + `<small>${KIND_L[it.k]}</small>`)).join('');
+  $('lyBody').innerHTML = h || '<p class="hint" style="padding:12px">비어 있어요</p>';
+}
+$('lyBody').addEventListener('click', e => {
+  const f = e.target.closest('[data-fold]'); if (f) { toggleFold(f.dataset.fold); return; }
+  const r = e.target.closest('[data-go]'); if (r) goToElem(r.dataset.go);
+});
+$('lyIn').addEventListener('input', renderLayers);
+$('lyIn').addEventListener('keydown', e => { if (e.key === 'Escape') { $('lyIn').value = ''; renderLayers(); } e.stopPropagation(); });
+$('lyX').onclick = () => setLayers(false);
+{
+  const b = document.createElement('button'); b.id = 'layersBtn'; b.className = 'ico'; b.title = '개요 패널 (L)';
+  b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>';
+  b.onclick = () => setLayers(!layersOn); $('findBtn').before(b);
+}
+
+/* ---------- 명령 팔레트·단축키에 새 기능 추가 ---------- */
+COMMANDS.splice(7, 0,
+  ['개요 패널 열기/닫기', 'L', '레이어 목록 아웃라인', () => setLayers(!layersOn)],
+  ['지도 배치: 양쪽으로', '', '레이아웃 자동 정렬 마인드맵', () => setLayout('lr')],
+  ['지도 배치: 오른쪽으로', '', '레이아웃 자동 정렬 마인드맵 한쪽', () => setLayout('right')],
+  ['지도 배치: 아래로 (조직도)', '', '레이아웃 자동 정렬 트리 위에서 아래', () => setLayout('down')],
+  ['메모 달기/보기', '','코멘트 노트 핀', () => openNote(sel), () => cur.nodes[sel] || cur.items[sel]],
+);
+document.addEventListener('keydown', e => {
+  if (!cur || $('editor').hidden || presenting || pal.open || $('padDlg').open || $('tplDlg').open || editing) return;
+  if (e.target.matches?.('input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'l' && !sel && !msel.size) { e.preventDefault(); e.stopImmediatePropagation(); setLayers(!layersOn); }
+}, true);
+window.addEventListener('hashchange', () => { closeNote(false); clearGuides(); });

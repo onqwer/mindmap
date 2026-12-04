@@ -331,6 +331,42 @@ dialog#padDlg,dialog#tplDlg{border-radius:18px;box-shadow:var(--sh3)}
 .tcard{border-radius:14px;transition:box-shadow .18s,transform .18s}
 @media (hover:hover){.tcard:hover{box-shadow:var(--sh2);transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- 안내선 · 메모 핀 · 개요 패널 (v2.4) ---------- */
+#guides line{stroke:#ff3d71;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-dasharray:4 3}
+.notepin{position:absolute;top:0;right:0;transform:translate(45%,-45%);z-index:2;min-height:0;width:24px;height:24px;padding:0;border-radius:12px;border:1.5px solid #fff;background:#ffb020;color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px #0003;pointer-events:auto;cursor:pointer}
+.notepin svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.item>.notepin{transform:none;top:4px;right:4px}
+.lod .notepin{display:none}
+#noteFly{position:absolute;z-index:11;width:min(92vw,300px);padding:10px;background:#fffdf5;border:1px solid #f1e3b8;border-radius:14px;box-shadow:var(--sh2)}
+.nfh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.nfh b{font-size:14px;padding-left:2px}
+.nfh button{min-height:32px;font-size:13px;padding:0 10px}
+#noteTx{width:100%;min-height:110px;resize:vertical;font:inherit;font-size:15px;line-height:1.5;border:1px solid #f1e3b8;border-radius:10px;padding:9px 10px;background:#fff;outline:none;-webkit-user-select:text;user-select:text}
+#noteTx:focus{border-color:#ffb020;box-shadow:0 0 0 3px #ffb0202a}
+#noteFly small{display:block;margin-top:6px;color:var(--mut);font-size:11px}
+#nbNote.on,#itemBar [data-act="note"].on{color:#b76e00;background:#fff4d6}
+#layers{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 70px);bottom:14px;z-index:6;width:min(86vw,290px);display:flex;flex-direction:column;background:#ffffffef;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh2);overflow:hidden}
+.lyh{display:flex;align-items:center;padding:10px 8px 4px 14px}
+.lyh b{font-size:15px}
+.lyh button{border-color:transparent;background:none;min-height:32px;min-width:32px;padding:0;font-size:13px;color:var(--mut)}
+#lyIn{margin:4px 10px 6px;font:inherit;font-size:14px;border:1px solid transparent;border-radius:9px;padding:7px 10px;background:#f3f3f0;outline:none;-webkit-user-select:text;user-select:text}
+#lyIn:focus{background:#fff;border-color:var(--blue-line)}
+#lyBody{flex:1;overflow-y:auto;padding:0 6px 10px;-webkit-overflow-scrolling:touch}
+#lyBody h5{margin:12px 8px 4px;font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+#lyBody h5 small{font-weight:500}
+.lyr{display:flex;align-items:center;gap:6px;min-height:34px;padding-right:8px;border-radius:8px;cursor:pointer;font-size:14px}
+.lyr:hover{background:#f3f3f0}
+.lyr.on{background:var(--blue-soft);color:var(--blue)}
+.lyt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr small{color:var(--mut);font-size:11px;flex:none}
+.lyc{flex:none;width:18px;min-height:0;height:20px;padding:0;border:0;background:none;font-size:10px;color:var(--mut)}
+.lyd{flex:none;width:8px;height:8px;border-radius:50%}
+.lyk{flex:none;width:20px;text-align:center;color:var(--mut);font-size:13px}
+.lnote{flex:none;width:8px;height:8px;border-radius:2px;background:#ffb020}
+.layers-open #minimap{right:318px}
+@media (max-width:700px){.layers-open #minimap{display:none}}
+.present #layers,.present .notepin,.present #noteFly{display:none!important}
 </style>
 </head>
 <body>

@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -151,7 +151,7 @@ function info() {
   const walk = (id, d, col, side, hid) => {
     const n = cur.nodes[id], c = n.c || col;
     I.set(id, {d, col: c, side, hid});
-    (CH.get(id) || []).forEach((k, i) => walk(k.id, d + 1, d === 0 ? BR[i % BR.length] : c, d === 0 ? (k.s || 1) : side, hid || !!n.f));
+    (CH.get(id) || []).forEach((k, i) => walk(k.id, d + 1, d === 0 ? BR[i % BR.length] : c, d === 0 ? (cur.auto && layOf() !== 'lr' ? 1 : (k.s || 1)) : side, hid || !!n.f));
   };
   let fi = 0;
   for (const t of tops()) {
@@ -234,11 +234,35 @@ function layoutAll() {
       place(k.id, kidsOf(k), side); y += kh + VG;
     }
   };
+  if (layOf() === 'down') return layoutDown(kidsOf);
   for (const t of tops()) {
     const ks = kidsOf(t);
-    if (t.id === cur.root) { place(t.id, ks.filter(k => (k.s || 1) > 0), 1); place(t.id, ks.filter(k => (k.s || 1) < 0), -1); }
+    if (t.id === cur.root && layOf() === 'lr') { place(t.id, ks.filter(k => (k.s || 1) > 0), 1); place(t.id, ks.filter(k => (k.s || 1) < 0), -1); }
     else place(t.id, ks, 1);
   }
+}
+/* 지도 배치 방식: lr(양쪽, 기본) · right(오른쪽으로만) · down(아래로, 조직도) */
+const layOf = () => cur?.ly || 'lr';
+const DG = 26, DV = 54; // 아래로 배치: 옆 간격 · 단계 간격
+function layoutDown(kidsOf) {
+  const W = new Map();
+  const subW = id => {
+    if (W.has(id)) return W.get(id);
+    const s = sz.get(id) || {w: 80, h: 32}, ks = kidsOf(cur.nodes[id]);
+    const w = Math.max(s.w, ks.reduce((a, k) => a + subW(k.id), 0) + DG * Math.max(0, ks.length - 1));
+    W.set(id, w); return w;
+  };
+  const place = id => {
+    const n = cur.nodes[id], s = sz.get(id) || {w: 80, h: 32}, ks = kidsOf(n);
+    const tot = ks.reduce((a, k) => a + subW(k.id), 0) + DG * Math.max(0, ks.length - 1);
+    let x = n.x - tot / 2;
+    for (const k of ks) {
+      const kw = subW(k.id), ks2 = sz.get(k.id) || {w: 80, h: 32};
+      k.x = r1(x + kw / 2); k.y = r1(n.y + s.h / 2 + gapFor(k, DV) + ks2.h / 2);
+      place(k.id); x += kw + DG;
+    }
+  };
+  for (const t of tops()) place(t.id);
 }
 /* 박스 모양 · 연결선 종류 */
 const SHAPES = [['round', '둥근 사각'], ['fill', '색만 채움'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
@@ -250,10 +274,10 @@ const ARROWS = [['none', '없음'], ['end', '끝'], ['start', '시작'], ['both'
 const widthOf = n => n.lw || cur.st?.lw || 'auto';
 const arrowOf = n => n.ar || cur.st?.ar || 'none';
 // 화살표·굵은 선이면 박스 사이를 넓혀 촉이 보이게 함
-function gapFor(n) {
-  const a = arrowOf(n); if (a === 'none') return HG;
+function gapFor(n, base = HG) {
+  const a = arrowOf(n); if (a === 'none') return base;
   const L = 5 + linkW(n, INF.get(n.id)?.d || 2) * 2.6;
-  return HG + L * (a === 'both' ? 2 : 1);
+  return base + L * (a === 'both' ? 2 : 1);
 }
 function linkW(n, d) { const v = widthOf(n); return v === 'auto' ? (d === 1 ? 4 : d === 2 ? 2.6 : 1.8) : +v; }
 // 연결선 모양과 화살촉. 화살표가 있는 끝은 선을 조금 줄여 촉 밖으로 삐져나오지 않게 함
@@ -262,6 +286,8 @@ function linkGeo(n, w) {
   const side = Math.sign(n.x - p.x) || 1;
   // 밑줄 모양은 박스 아래 모서리에서 이어짐
   const ay = (m, s) => shapeOf(m) === 'underline' ? m.y + s.h / 2 : m.y;
+  // 아래로 배치(자동 정렬일 때): 부모 아래 가운데 → 자식 위 가운데
+  if (cur.auto && layOf() === 'down') return linkGeoDown(n, w, p, ps, cs);
   let x1 = p.x + side * ps.w / 2, y1 = ay(p, ps), x2 = n.x - side * cs.w / 2, y2 = ay(n, cs);
   const mx = (x1 + x2) / 2, t = lineOf(n), ar = arrowOf(n), f = r1;
   const L = 5 + w * 2.6, Hh = 3 + w * 1.6;
@@ -279,6 +305,25 @@ function linkGeo(n, w) {
     d = (!sy || r < 1) ? `M${f(x1)} ${f(y1)}H${f(mx)}V${f(y2)}H${f(x2)}`
       : `M${f(x1)} ${f(y1)}H${f(mx - side * r)}Q${f(mx)} ${f(y1)} ${f(mx)} ${f(y1 + sy * r)}V${f(y2 - sy * r)}Q${f(mx)} ${f(y2)} ${f(mx + side * r)} ${f(y2)}H${f(x2)}`;
   } else d = `M${f(x1)} ${f(y1)}C${f(mx)} ${f(y1)} ${f(mx)} ${f(y2)} ${f(x2)} ${f(y2)}`;
+  return {d, heads};
+}
+function linkGeoDown(n, w, p, ps, cs) {
+  let x1 = p.x, y1 = p.y + ps.h / 2, x2 = n.x, y2 = n.y - cs.h / 2;
+  const t = lineOf(n), ar = arrowOf(n), f = r1, L = 5 + w * 2.6, Hh = 3 + w * 1.6;
+  let dE = [0, 1], dS = [0, -1];
+  if (t === 'straight') { const len = Math.hypot(x2 - x1, y2 - y1) || 1; dE = [(x2 - x1) / len, (y2 - y1) / len]; dS = [-dE[0], -dE[1]]; }
+  const head = (tx, ty, d) => `M${f(tx)} ${f(ty)}L${f(tx - d[0] * L - d[1] * Hh)} ${f(ty - d[1] * L + d[0] * Hh)}L${f(tx - d[0] * L + d[1] * Hh)} ${f(ty - d[1] * L - d[0] * Hh)}Z`;
+  const heads = [], my0 = (y1 + y2) / 2, trim = Math.max(0, Math.abs(y2 - my0) - 2);
+  if (ar === 'end' || ar === 'both') { heads.push(head(x2, y2, dE)); const k = Math.min(L * 0.8, t === 'straight' ? L : trim); x2 -= dE[0] * k; y2 -= dE[1] * k; }
+  if (ar === 'start' || ar === 'both') { heads.push(head(x1, y1, dS)); const k = Math.min(L * 0.8, t === 'straight' ? L : trim); x1 -= dS[0] * k; y1 -= dS[1] * k; }
+  const my = (y1 + y2) / 2;
+  let d;
+  if (t === 'straight') d = `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`;
+  else if (t === 'elbow') {
+    const dx = x2 - x1, sx = Math.sign(dx), r = Math.min(10, Math.abs(dx) / 2, Math.abs(my - y1));
+    d = (!sx || r < 1) ? `M${f(x1)} ${f(y1)}V${f(my)}H${f(x2)}V${f(y2)}`
+      : `M${f(x1)} ${f(y1)}V${f(my - r)}Q${f(x1)} ${f(my)} ${f(x1 + sx * r)} ${f(my)}H${f(x2 - sx * r)}Q${f(x2)} ${f(my)} ${f(x2)} ${f(my + r)}V${f(y2)}`;
+  } else d = `M${f(x1)} ${f(y1)}C${f(x1)} ${f(my)} ${f(x2)} ${f(my)} ${f(x2)} ${f(y2)}`;
   return {d, heads};
 }
 function drawLinks() {
@@ -381,11 +426,12 @@ function hitNode(wx, wy, skip) {
 }
 
 /* ================= 되돌리기 · 저장 ================= */
-const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root});
+const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null});
 function mark() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; updateUndo(); }
 function restore(s) {
   const o = JSON.parse(s); cur.nodes = o.n; cur.ink = o.i; cur.auto = o.a; cur.st = o.st || null;
   cur.items = o.it || {}; cur.edges = o.e || {}; if (o.r !== undefined) cur.root = o.r;
+  if (o.ly) cur.ly = o.ly; else delete cur.ly;
   if (sel && !cur.nodes[sel] && !cur.items[sel] && !cur.edges[sel]) sel = null; render(); save();
 }
 function undo() { finishEdit(true); if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); updateUndo(); }
@@ -554,7 +600,20 @@ function renderStyleFly() {
     + (n.p ? '<h4>연결선 (이 주제로 들어오는 선)</h4><div class="opts">' + LINES.map(([k, l]) => `<button data-ln="${k}" class="${ln === k ? 'on' : ''}">${ic(LN_ICON[k])}${l}</button>`).join('') + '</div>'
       + '<h4>선 두께</h4><div class="opts">' + WIDTHS.map(([k, l]) => `<button data-lw="${k}" class="${widthOf(n) === k ? 'on' : ''}">${ic(k === 'auto' ? '<path d="M3 20C22 20 22 4 41 4" stroke-width="4"/><path d="M30 20h11" stroke-width="1.5"/>' : `<path d="M3 12H41" stroke-width="${k}"/>`)}${l}</button>`).join('') + '</div>'
       + '<h4>화살표</h4><div class="opts">' + ARROWS.map(([k, l]) => `<button data-ar="${k}" class="${arrowOf(n) === k ? 'on' : ''}">${ic(AR_ICON[k])}${l}</button>`).join('') + '</div>' : '')
-    + '<button class="all" data-all="1">이 모양·선을 모든 주제에 적용</button>';
+    + '<button class="all" data-all="1">이 모양·선을 모든 주제에 적용</button>'
+    + '<h4 style="margin-top:12px">지도 배치 (자동 정렬)</h4><div class="opts">' + LAYS.map(([k, l]) => `<button data-ly="${k}" class="${cur.auto && layOf() === k ? 'on' : ''}">${ic(LY_ICON[k])}${l}</button>`).join('') + '</div>';
+}
+const LAYS = [['lr', '양쪽으로'], ['right', '오른쪽으로'], ['down', '아래로']];
+const LY_ICON = {
+  lr: '<rect x="17" y="9" width="10" height="6" rx="2"/><path d="M17 12H10M27 12h7M10 6v12M34 6v12M10 6h-4M10 18h-4M34 6h4M34 18h4"/>',
+  right: '<rect x="3" y="9" width="10" height="6" rx="2"/><path d="M13 12h8M21 5v14M21 5h6M21 12h6M21 19h6"/>',
+  down: '<rect x="17" y="2" width="10" height="6" rx="2"/><path d="M22 8v5M10 13h24M10 13v4M22 13v4M34 13v4"/><rect x="6" y="17" width="8" height="5" rx="1.5"/><rect x="18" y="17" width="8" height="5" rx="1.5"/><rect x="30" y="17" width="8" height="5" rx="1.5"/>',
+};
+function setLayout(k) {
+  finishEdit(true); if (!cur) return;
+  mark(); if (k === 'lr') delete cur.ly; else cur.ly = k; cur.auto = true;
+  render(); save(); requestAnimationFrame(fit);
+  toast(`지도 배치: ${LAYS.find(l => l[0] === k)[1]}`);
 }
 $('nbStyle').onclick = e => {
   const f = $('styleFly'); if (!f.hidden) { f.hidden = true; return; }
@@ -564,6 +623,7 @@ $('nbStyle').onclick = e => {
 };
 $('styleFly').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !sel) return;
+  if (b.dataset.ly) { setLayout(b.dataset.ly); renderStyleFly(); return; }
   const n = cur.nodes[sel]; mark();
   if (b.dataset.sh) n.sh = b.dataset.sh;
   if (b.dataset.ln) n.ln = b.dataset.ln;
@@ -631,7 +691,8 @@ $('mKeys').onclick = () => {
     'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · F5: 프레젠테이션',
     'Shift+끌기: 범위로 여러 개 선택 · Shift+클릭: 선택에 더하기/빼기',
     'Ctrl+A: 모두 선택 · 여러 개 선택 후 방향키: 조금씩 옮기기',
-    'M: 미니맵 켜기/끄기 · P: 펜 모드 · ?: 이 안내'].join('\n'));
+    'M: 미니맵 켜기/끄기 · L: 개요 패널 · P: 펜 모드 · ?: 이 안내',
+    'Alt 누른 채 끌기: 안내선에 붙지 않기'].join('\n'));
 };
 $('mClearInk').onclick = () => {
   $('moreMenu').hidden = true; if (!cur.ink.length) return toast('지울 자유 필기가 없습니다');
@@ -672,6 +733,7 @@ function movePinch() {
   view = {k, x: mx - r.left - gest.wx * k, y: my - r.top - gest.wy * k}; applyView();
 }
 function revertDrag(g) {
+  window.clearGuides?.();
   g.ids.forEach((id, i) => { const n = cur.nodes[id]; if (n) { n.x = g.orig[i][0]; n.y = g.orig[i][1]; } });
   undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
   render();
@@ -806,7 +868,13 @@ stage.addEventListener('pointermove', e => {
       gest.ids = subtree(gest.nid); gest.orig = gest.ids.map(id => [cur.nodes[id].x, cur.nodes[id].y]);
       mark(); els.get(gest.nid)?.classList.add('dragging');
     }
-    gest.ids.forEach((id, i) => { const n = cur.nodes[id]; n.x = r1(gest.orig[i][0] + dx / view.k); n.y = r1(gest.orig[i][1] + dy / view.k); });
+    let ddx = dx / view.k, ddy = dy / view.k;
+    if (window.snapMove && !e.altKey) { // 다른 요소와 가장자리·가운데 맞춤 안내선
+      const o = gest.orig[0], s = sz.get(gest.nid) || {w: 0, h: 0};
+      const sn = snapMove({x0: o[0] - s.w / 2 + ddx, y0: o[1] - s.h / 2 + ddy, x1: o[0] + s.w / 2 + ddx, y1: o[1] + s.h / 2 + ddy}, new Set(gest.ids));
+      ddx += sn.dx; ddy += sn.dy;
+    }
+    gest.ids.forEach((id, i) => { const n = cur.nodes[id]; n.x = r1(gest.orig[i][0] + ddx); n.y = r1(gest.orig[i][1] + ddy); });
     position(); drawLinks();
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     const t = gest.nid === cur.root ? null : hitNode(wx, wy, new Set(gest.ids));
@@ -869,6 +937,7 @@ function tapEmpty(e) {
   if (sel) { sel = null; render(); }
 }
 function dropNode(g) {
+  window.clearGuides?.();
   els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
   const n = cur.nodes[g.nid], root = cur.nodes[cur.root];
   if (g.target) { // 다른 주제 위에 놓으면 그 주제의 하위로
