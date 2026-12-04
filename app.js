@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '2.0.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -55,12 +55,18 @@ const titleOf = m => m.named ? m.name : ((m.nodes[m.root]?.t || '').split('\n')[
 
 /* ================= 목록 화면 ================= */
 function preview(m) {
-  const ns = Object.values(m.nodes); if (!ns.length) return '';
+  const ns = Object.values(m.nodes), its = Object.values(m.items || {}); if (!ns.length && !its.length) return '';
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const n of ns) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+  for (const it of its) { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + (it.h || 40)); }
   const pad = 80; x0 -= pad; y0 -= pad / 2; x1 += pad; y1 += pad / 2;
   const w = Math.max(x1 - x0, 400), h = Math.max(y1 - y0, 200), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   let out = '';
+  for (const it of its.sort((a, b) => ((b.k === 'section' || b.k === 'frame') - (a.k === 'section' || a.k === 'frame')) || ((a.z || 0) - (b.z || 0)))) {
+    const fill = it.k === 'text' || it.k === 'icon' ? 'none' : it.k === 'frame' || it.k === 'card' || it.k === 'table' || it.k === 'link' ? '#fff' : (it.c || '#fff');
+    out += `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h || 40}" rx="${it.k === 'frame' ? 20 : 4}" fill="${fill}" stroke="${it.k === 'sticky' ? 'none' : '#adb5bd'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    if (it.k === 'text') out += `<rect x="${it.x}" y="${it.y + 8}" width="${it.w * 0.7}" height="8" fill="#ced4da"/>`;
+  }
   for (const n of ns) { const p = m.nodes[n.p]; if (p) out += `<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="#c9c5bb" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
   for (const n of ns) out += n.id === m.root
     ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="12" fill="#2b2f36"/>`
@@ -75,7 +81,7 @@ async function showHome() {
   const list = $('mapList');
   if (!maps.length) { list.innerHTML = '<p class="empty">아직 마인드맵이 없습니다. <b>＋ 새 마인드맵</b>을 눌러 시작하세요.</p>'; return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
-    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 주제 ${Object.keys(m.nodes).length}개</small></div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
     <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('');
 }
 $('mapList').addEventListener('click', async e => {
@@ -120,9 +126,12 @@ $('back').onclick = () => { location.hash = ''; };
 function openMap(m) {
   finishEdit(true);
   for (const n of Object.values(m.nodes)) if (n.p && !m.nodes[n.p]) n.p = null; // 끊긴 연결 정리
+  ensureBoard(m); connectFrom = null;
+  { const used = new Set(Object.values(m.items).map(i => i.img)); for (const k of Object.keys(m.imgs)) if (!used.has(k)) delete m.imgs[k]; } // 안 쓰는 사진 정리
   cur = m; sel = null; undoS = []; redoS = []; setMode('edit', true);
   $('home').hidden = true; $('editor').hidden = false; $('moreMenu').hidden = true; $('colorFly').hidden = true;
   for (const el of els.values()) el.remove(); els.clear(); sz.clear();
+  for (const el of ielS.values()) el.remove(); ielS.clear();
   render(); updateUndo();
   if (m.view) { view = {...m.view}; applyView(); } else fit();
   if (pendingEdit && m.nodes[pendingEdit]) { sel = pendingEdit; render(); startEdit(pendingEdit, false); }
@@ -164,7 +173,7 @@ function render() {
   CH = index(); INF = info();
   syncEls(); measure();
   if (cur.auto) layoutAll();
-  position(); drawLinks(); drawInk(); updateBars();
+  position(); drawLinks(); drawInk(); renderBoard(); updateBars();
   $('mapTitle').textContent = titleOf(cur);
 }
 function syncEls() {
@@ -282,6 +291,7 @@ function drawLinks() {
     for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${inf.col}" stroke="${inf.col}" stroke-width="1" stroke-linejoin="round"/>`);
   }
   $('links').innerHTML = out.join('');
+  drawEdges(); // 주제에 이어진 연결선도 함께 갱신
 }
 
 /* ---------- 펜 획 → 굵기가 변하는 외곽선 ---------- */
@@ -332,16 +342,17 @@ function bounds() {
   for (const s of cur.ink) for (let i = 0; i < s.p.length; i += 3) {
     x0 = Math.min(x0, s.p[i]); y0 = Math.min(y0, s.p[i + 1]); x1 = Math.max(x1, s.p[i]); y1 = Math.max(y1, s.p[i + 1]);
   }
+  boardBounds((a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); });
   return isFinite(x0) ? {x0, y0, x1, y1} : null;
 }
 const TOP = 112; // 위쪽 도구 막대에 가리는 높이
 function fit() {
   const r = stage.getBoundingClientRect(), b = bounds();
-  const W = r.width, H = r.height - TOP;
-  if (!b) { view = {x: W / 2, y: TOP + H / 2, k: 1}; applyView(); return; }
+  const L = 70, W = r.width - L, H = r.height - TOP; // 왼쪽 도구 막대 폭 제외
+  if (!b) { view = {x: L + W / 2, y: TOP + H / 2, k: 1}; applyView(); return; }
   const bw = b.x1 - b.x0 + 80, bh = b.y1 - b.y0 + 80;
-  const k = Math.max(0.15, Math.min(1.3, W / bw, H / bh));
-  view = {k, x: W / 2 - (b.x0 + b.x1) / 2 * k, y: TOP + H / 2 - (b.y0 + b.y1) / 2 * k};
+  const k = Math.max(0.1, Math.min(1.3, W / bw, H / bh));
+  view = {k, x: L + W / 2 - (b.x0 + b.x1) / 2 * k, y: TOP + H / 2 - (b.y0 + b.y1) / 2 * k};
   applyView(); saveViewSoon();
 }
 function ensureVisible(id) {
@@ -370,18 +381,19 @@ function hitNode(wx, wy, skip) {
 }
 
 /* ================= 되돌리기 · 저장 ================= */
-const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null});
+const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root});
 function mark() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; updateUndo(); }
 function restore(s) {
   const o = JSON.parse(s); cur.nodes = o.n; cur.ink = o.i; cur.auto = o.a; cur.st = o.st || null;
-  if (sel && !cur.nodes[sel]) sel = null; render(); save();
+  cur.items = o.it || {}; cur.edges = o.e || {}; if (o.r !== undefined) cur.root = o.r;
+  if (sel && !cur.nodes[sel] && !cur.items[sel] && !cur.edges[sel]) sel = null; render(); save();
 }
 function undo() { finishEdit(true); if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); updateUndo(); }
 function redo() { finishEdit(true); if (!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); updateUndo(); }
 function updateUndo() { $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length; $('autoBtn').classList.toggle('on', !!cur?.auto); }
 let saveT;
 function save() {
-  if (!cur) return; cur.updated = Date.now(); if (!cur.named) cur.name = titleOf(cur);
+  if (!cur) return; cur.updated = Date.now(); if (!cur.named) cur.name = titleOf(cur); pruneEdges();
   clearTimeout(saveT); const m = cur;
   saveT = setTimeout(() => { saveT = null; dbPut(m).catch(e => toast('저장 실패: ' + e.message)); }, 300);
   updateUndo();
@@ -443,7 +455,7 @@ function toggleFold(id) {
   const n = cur.nodes[id]; if (!n || !(index().get(id) || []).length) return;
   mark(); n.f = !n.f; render(); save();
 }
-function select(id) { if (sel === id) return; sel = id; $('colorFly').hidden = true; render(); }
+function select(id) { if (sel === id) return; sel = id; $('colorFly').hidden = true; $('itemFly').hidden = true; render(); }
 
 const CE = (() => { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; })();
 function startEdit(id, isNew, selectAll) {
@@ -458,6 +470,7 @@ function startEdit(id, isNew, selectAll) {
 }
 function finishEdit(keepEmpty) {
   if (!editing) return;
+  if (editEl) return boardFinishEdit(); // 보드 요소 편집 중
   const id = editing, el = els.get(id); editing = null;
   if (!el) return;
   const tx = el.children[0]; tx.contentEditable = 'false'; el.classList.remove('editing');
@@ -488,7 +501,7 @@ nodesEl.addEventListener('click', e => { const f = e.target.closest('.fold'); if
 /* ================= 도구 막대 ================= */
 function updateBars() {
   const show = mode === 'edit' && sel && cur?.nodes[sel];
-  $('nodeBar').hidden = !show; $('inkBar').hidden = mode !== 'ink';
+  $('nodeBar').hidden = !show; $('inkBar').hidden = mode !== 'ink'; boardBars();
   if (!show) { $('colorFly').hidden = true; $('styleFly').hidden = true; return; }
   const n = cur.nodes[sel], k = CH.get(sel)?.length || 0;
   $('nbSib').disabled = !n.p;
@@ -509,6 +522,7 @@ $('nbInk').onclick = () => {
 };
 $('nbFold').onclick = () => sel && toggleFold(sel);
 $('nbDel').onclick = () => sel && delNode(sel);
+$('nbConn').onclick = () => sel && startConnect(sel);
 $('nbColor').onclick = e => {
   const f = $('colorFly');
   if (!f.hidden) { f.hidden = true; return; }
@@ -570,7 +584,7 @@ $('colorFly').addEventListener('click', e => {
 
 function setMode(m, quiet) {
   mode = m; if (m === 'ink') finishEdit(true);
-  $('editor').classList.toggle('inkmode', m === 'ink');
+  $('editor').classList.toggle('inkmode', m === 'ink'); railUI();
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   renderPenBars(); if (!quiet) updateBars(); else { $('inkBar').hidden = m !== 'ink'; $('nodeBar').hidden = true; }
 }
@@ -672,6 +686,12 @@ function eraseAt(x, y) {
 stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button > 0) return;
   const rz = mode === 'edit' && e.target.closest('.rsz');
+  if (rz && !gest && rz.closest('.item')) { // 보드 요소 크기 조절
+    e.preventDefault(); finishEdit(true);
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch'});
+    boardResizeDown(e, rz.closest('.item').dataset.iid); return;
+  }
   if (rz && !gest) { // 크기 조절 손잡이
     e.preventDefault(); finishEdit(true);
     const id = rz.parentElement.dataset.id, n = cur.nodes[id], s = sz.get(id);
@@ -686,6 +706,7 @@ stage.addEventListener('pointerdown', e => {
     return;
   }
   if (editing && e.target.closest('.node.editing')) return; // 글자 사이 커서 이동
+  if (editEl && editEl.contains(e.target)) return;
   if (e.target.closest('.fold')) return;
   e.preventDefault();
   const isTouch = e.pointerType === 'touch';
@@ -700,12 +721,14 @@ stage.addEventListener('pointerdown', e => {
     else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
     return;
   }
-  if (isTouch && touchList().length === 2 && (!gest || ['pan', 'node', 'none'].includes(gest.type))) {
+  if (isTouch && touchList().length === 2 && (!gest || ['pan', 'node', 'none', 'item', 'edge'].includes(gest.type))) {
     if (gest?.type === 'node' && gest.moved) revertDrag(gest);
+    if (gest?.type === 'item' && gest.moved) boardRevert(gest);
     startPinch(); return;
   }
   if (gest) return;
   finishEdit();
+  if (mode === 'edit' && boardDown(e)) return; // 보드 요소·연결선
   const nodeEl = mode === 'edit' ? e.target.closest('.node') : null;
   if (nodeEl) gest = {type: 'node', id: e.pointerId, nid: nodeEl.dataset.id, sx: e.clientX, sy: e.clientY, moved: false};
   else gest = {type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false};
@@ -727,6 +750,7 @@ stage.addEventListener('pointermove', e => {
     drawLive(); return;
   }
   if (gest.type === 'erase') { const [x, y] = toWorld(e.clientX, e.clientY); eraseAt(x, y); return; }
+  if (gest.type === 'item' || gest.type === 'iresize' || gest.type === 'edge') { boardMove(e); return; }
   if (gest.type === 'resize') {
     const g = gest, n = cur.nodes[g.nid];
     if (!g.moved) { g.moved = true; mark(); }
@@ -765,6 +789,7 @@ function endPtr(e) {
   if (g.type === 'draw') { commitDraw(g); return; }
   if (g.type === 'erase') { if (g.changed) save(); return; }
   if (g.type === 'resize') { if (g.moved) { render(); save(); } return; }
+  if (g.type === 'item' || g.type === 'iresize' || g.type === 'edge') { boardEnd(g, e); return; }
   if (g.type === 'pan') { if (g.moved) saveViewSoon(); else if (e.type === 'pointerup') tapEmpty(e); return; }
   if (g.type === 'node') {
     if (!g.moved) { if (e.type === 'pointerup') tapNode(g.nid); return; }
@@ -787,11 +812,13 @@ stage.addEventListener('wheel', e => {
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault());
 
 function tapNode(id) {
+  if (connectFrom) { makeEdge(connectFrom, id); return; }
   const now = Date.now();
   if (sel === id) startEdit(id, false); else select(id);
   lastTap = {t: now, id};
 }
 function tapEmpty(e) {
+  if (connectFrom) { connectFrom = null; toast('연결을 취소했어요'); render(); return; }
   const now = Date.now(), [wx, wy] = toWorld(e.clientX, e.clientY);
   if (mode === 'edit' && lastTap && !lastTap.id && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
     lastTap = null; addFloating(wx, wy); return; // 빈 곳 두 번 탭 → 새 주제
@@ -823,6 +850,7 @@ document.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if (mode !== 'edit') return;
   if (!sel) { if (e.key.startsWith('Arrow') || e.key === 'Enter') { e.preventDefault(); select(cur.root); } return; }
+  if (!cur.nodes[sel]) { if (cur.items[sel] || cur.edges[sel]) boardKey(e); return; }
   const n = cur.nodes[sel]; if (!n) return;
   switch (e.key) {
     case 'Tab': e.preventDefault(); addChild(sel); return;
@@ -1014,6 +1042,7 @@ $('mPng').onclick = async () => {
   const cv = document.createElement('canvas'); cv.width = Math.ceil(W * sc); cv.height = Math.ceil(H * sc);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+  boardExport(ctx);
   ctx.lineCap = 'round';
   for (const p of $('links').querySelectorAll('path')) {
     if (p.classList.contains('ar')) { ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle = p.getAttribute('fill'); ctx.lineWidth = 1; ctx.lineJoin = 'round'; const P = new Path2D(p.getAttribute('d')); ctx.fill(P); ctx.stroke(P); continue; }
@@ -1033,6 +1062,5 @@ $('mJson').onclick = async () => {
 };
 
 /* ================= 시작 ================= */
-renderPenBars();
-route();
+window.addEventListener('DOMContentLoaded', () => { renderPenBars(); route(); }); // board.js·templates.js까지 읽은 뒤 시작
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

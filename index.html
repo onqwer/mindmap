@@ -119,6 +119,78 @@ dialog::backdrop{background:#0004}
 #padCands button{font-size:18px;min-height:46px}
 #padCands b{font-size:14px;color:var(--mut)}
 .hint{color:var(--mut);font-size:13px;margin:6px 2px 0}
+
+/* ---------- 보드 요소 ---------- */
+#items{position:absolute;left:0;top:0;width:10000px;height:0;pointer-events:none}
+.item{position:absolute;left:0;top:0;pointer-events:auto;font-size:16px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+.item.sel{outline:2.5px solid var(--blue);outline-offset:3px}
+.item.conn-src{outline:3px dashed var(--blue);outline-offset:4px}
+.item .itx{white-space:pre-wrap;outline:none;min-width:1em;position:relative}
+.item .itx:empty::before{content:attr(data-ph);color:#adb5bd}
+.item.editing .itx,.item td.editing{-webkit-user-select:text;user-select:text;cursor:text}
+.item td.editing{box-shadow:inset 0 0 0 2px var(--blue)}
+.item .rsz{display:none;pointer-events:auto}
+.item.sel:not(.editing) .rsz{display:block}
+.k-sticky{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;box-shadow:0 3px 8px #0002;border-radius:3px;font-size:18px;overflow:hidden}
+.k-text{padding:2px 4px}
+.k-shape{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 18px}
+.k-shape svg.shp{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.k-card{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:12px 14px 12px 22px;box-shadow:0 1px 4px #0001;font-size:15px}
+.k-card .strip{position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:8px 0 0 8px}
+.k-card .itx::first-line{font-weight:700;font-size:16px}
+.k-table table{border-collapse:collapse;width:100%;table-layout:fixed;background:#fff}
+.k-table td{border:1px solid #adb5bd;padding:7px 8px;height:36px;vertical-align:top;white-space:pre-wrap;outline:none;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.k-table tr:first-child td{background:#f1f3f5;font-weight:700}
+.k-image img{width:100%;height:100%;display:block;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.k-section,.k-frame{pointer-events:none}
+.k-section{border-radius:12px;border:1.5px solid #ced4da}
+.k-section .stitle,.k-frame .stitle{position:absolute;left:0;bottom:100%;margin-bottom:6px;font-weight:700;font-size:16px;padding:3px 12px;background:#fff;border:1.5px solid #ced4da;border-radius:8px;pointer-events:auto;white-space:nowrap}
+.k-frame .stitle{border:0;background:none;padding:2px 4px;color:#495057}
+.k-frame .dev{position:absolute;inset:0;border:3px solid #343a40;background:#fff;pointer-events:none}
+.dev-phone{border-radius:38px}
+.dev-phone::before{content:'';position:absolute;left:50%;top:10px;width:90px;height:22px;margin-left:-45px;border-radius:12px;background:#343a40}
+.dev-tablet{border-radius:26px}
+.dev-browser{border-radius:10px;border-top-width:34px!important}
+.dev-browser::before{content:'● ● ●';position:absolute;left:12px;top:-28px;color:#adb5bd;font-size:12px;letter-spacing:2px}
+.k-icon{display:flex;align-items:center;justify-content:center;line-height:1}
+.k-link{background:#fff;border:1px solid #dee2e6;border-radius:10px;padding:10px 12px 10px 40px;box-shadow:0 1px 3px #0001;font-size:15px;font-weight:700}
+.k-link::before{content:'🔗';position:absolute;left:12px;top:10px;font-size:18px}
+.k-link small{display:block;color:var(--mut);font-weight:400;font-size:12px;word-break:break-all}
+#edges .ehit{fill:none;stroke:transparent;stroke-width:20;pointer-events:stroke}
+
+/* ---------- 왼쪽 도구 막대 ---------- */
+#rail{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 66px);z-index:6;display:flex;flex-direction:column;gap:1px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 5px #0002;max-height:calc(100% - env(safe-area-inset-top) - 80px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#rail button{display:flex;flex-direction:column;align-items:center;gap:1px;width:52px;min-height:46px;padding:4px 0 3px;border:0;background:none;border-radius:10px;font-size:10px;color:#495057}
+#rail button.on{background:#e7efff;color:var(--blue)}
+#rail svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rail hr{border:0;border-top:1px solid var(--line);margin:3px 6px}
+#itemFly{position:absolute;z-index:7;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px #0002;max-width:min(94vw,440px)}
+#itemFly h4{margin:2px 2px 6px;font-size:13px;color:var(--mut)}
+#itemFly .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:8px}
+#itemFly .grid button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;min-height:56px;font-size:11px}
+#itemFly .grid svg{width:40px;height:26px;overflow:visible}
+#itemFly .sw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#itemFly .sw button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ced4da}
+#itemFly .sw button.on{box-shadow:0 0 0 3px var(--blue)}
+#itemFly .emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#itemFly .emo button{font-size:24px;min-height:44px;padding:0;border-color:transparent}
+
+/* ---------- 템플릿 ---------- */
+dialog#tplDlg{border:0;border-radius:16px;padding:0;width:min(96vw,1040px);height:min(90vh,800px);max-width:none;max-height:none;box-shadow:0 10px 40px #0004;overflow:hidden}
+.tplWrap{display:flex;height:100%}
+#tplCats{width:190px;flex:none;background:#2b2f36;padding:14px 10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+#tplCats button{border:0;background:none;color:#e9ecef;text-align:left;font-weight:700;border-radius:10px}
+#tplCats button.on{background:#495057}
+.tplMain{flex:1;display:flex;flex-direction:column;min-width:0;background:#f8f9fa}
+.tplMain header{display:flex;align-items:center;padding:16px 20px 8px}
+.tplMain h2{margin:0;font-size:22px;flex:1}
+#tplGrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:8px 20px 24px;align-content:start;grid-auto-rows:max-content}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;min-height:0;display:block}
+.tcard b{display:block;padding:10px 12px;font-size:15px;border-bottom:1px solid var(--line)}
+.tcard .tprev{height:150px;min-height:150px;padding:8px;background:#fff}
+.tcard svg{width:100%;height:100%}
+.tcard small{display:block;padding:0 12px 10px;color:var(--mut);font-size:12px}
+@media (max-width:700px){#tplCats{width:120px}}
 </style>
 </head>
 <body>
@@ -126,6 +198,7 @@ dialog::backdrop{background:#0004}
   <header class="hbar">
     <h1>마인드맵</h1><span class="sp"></span>
     <button id="importBtn">가져오기</button>
+    <button id="tplHome">템플릿으로 시작</button>
     <button id="newMap" class="pri">＋ 새 마인드맵</button>
   </header>
   <div id="mapList"></div>
@@ -135,6 +208,8 @@ dialog::backdrop{background:#0004}
 <section id="editor" hidden>
   <div id="stage">
     <div id="world">
+      <div id="items"></div>
+      <svg id="edges" class="layer" width="1" height="1"></svg>
       <svg id="links" class="layer" width="1" height="1"></svg>
       <div id="nodes"></div>
       <svg id="inkLayer" class="layer" width="1" height="1"></svg>
@@ -144,7 +219,7 @@ dialog::backdrop{background:#0004}
     <button id="back">‹ 목록</button>
     <button id="mapTitle" class="mtitle" title="이름 바꾸기"></button>
     <span class="sp"></span>
-    <div class="seg" id="modeSeg"><button data-m="edit" class="on">편집</button><button data-m="ink">필기</button></div>
+    <div class="seg" id="modeSeg" hidden><button data-m="edit" class="on">편집</button><button data-m="ink">필기</button></div>
     <button id="undo" class="ico" title="실행 취소">↶</button>
     <button id="redo" class="ico" title="다시 실행">↷</button>
     <button id="autoBtn" title="자동 정렬 켜기/끄기">자동 정렬</button>
@@ -159,11 +234,16 @@ dialog::backdrop{background:#0004}
     <button id="nbInk">손글씨</button>
     <button id="nbColor"><i id="nbColorDot" class="dot"></i>색</button>
     <button id="nbStyle">모양</button>
+    <button id="nbConn">연결</button>
     <button id="nbFold">접기</button>
     <span class="vsep"></span>
     <button id="nbDel" class="danger">삭제</button>
   </div>
   <div id="inkBar" class="subbar penbar" hidden></div>
+  <div id="itemBar" class="subbar" hidden></div>
+  <nav id="rail"></nav>
+  <div id="itemFly" hidden></div>
+  <input type="file" id="imgFile" accept="image/*" hidden>
   <div id="colorFly" hidden></div>
   <div id="styleFly" hidden></div>
   <div id="moreMenu" class="menu" hidden>
@@ -190,6 +270,18 @@ dialog::backdrop{background:#0004}
   <p class="hint" id="padHint"></p>
 </dialog>
 
+<dialog id="tplDlg">
+  <div class="tplWrap">
+    <aside id="tplCats"></aside>
+    <div class="tplMain">
+      <header><h2 id="tplHead">템플릿</h2><button id="tplClose">닫기</button></header>
+      <div id="tplGrid"></div>
+    </div>
+  </div>
+</dialog>
+
 <script src="app.js"></script>
+<script src="board.js"></script>
+<script src="templates.js"></script>
 </body>
 </html>
