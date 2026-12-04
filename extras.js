@@ -59,7 +59,7 @@ function extrasSoon() {
 }
 {
   const _render = render, _applyView = applyView, _select = select;
-  render = function () { _render(); if (cur) { paintMulti(); paintPins(); layersSoon(); extrasSoon(); } };
+  render = function () { _render(); if (cur) { drawAnchorInk(); paintMulti(); paintPins(); layersSoon(); extrasSoon(); penDockUI(); } };
   applyView = function () {
     _applyView();
     // 점 격자 바탕이 화면과 함께 움직이고 커지게 (너무 촘촘하면 간격을 두 배로)
@@ -816,3 +816,125 @@ document.addEventListener('keydown', e => {
   if (k === 'l' && !sel && !msel.size) { e.preventDefault(); e.stopImmediatePropagation(); setLayers(!layersOn); }
 }, true);
 window.addEventListener('hashchange', () => { closeNote(false); clearGuides(); });
+
+/* ================= 10. 펜슬은 언제나 쓰기, 손가락은 선택·이동 =================
+   편집 모드에서도 애플펜슬(pointerType 'pen')로 바로 쓴다.
+   박스·도형·주제 위에서 시작한 획은 그 요소에 붙어(cur.aink) 함께 움직인다. */
+let penWrites = ls.get('penWrite') ?? true;
+const ainkLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+ainkLayer.id = 'ainkLayer'; ainkLayer.setAttribute('class', 'layer'); ainkLayer.setAttribute('width', '1'); ainkLayer.setAttribute('height', '1');
+$('world').insertBefore(ainkLayer, $('inkLayer'));
+function anchorOrigin(id) {
+  const it = cur?.items[id]; if (it) return [it.x, it.y];
+  const n = cur?.nodes[id], el = els.get(id);
+  return n && el && !el.hidden ? [n.x, n.y] : null;
+}
+const strokeCache = new WeakMap();
+const strokeHTML = s => { let h = strokeCache.get(s); if (!h) { h = strokeEl(s); strokeCache.set(s, h); } return h; };
+function drawAnchorInk() {
+  if (!cur) return;
+  cur.aink ||= [];
+  if (cur.aink.some(s => !cur.items[s.a] && !cur.nodes[s.a])) cur.aink = cur.aink.filter(s => cur.items[s.a] || cur.nodes[s.a]); // 지워진 요소의 글씨 정리
+  const by = new Map();
+  for (const s of cur.aink) { if (!by.has(s.a)) by.set(s.a, []); by.get(s.a).push(s); }
+  let h = '';
+  for (const [a, list] of by) { const o = anchorOrigin(a); if (o) h += `<g data-a="${a}" transform="translate(${o[0]} ${o[1]})">${list.map(strokeHTML).join('')}</g>`; }
+  ainkLayer.innerHTML = h;
+}
+function moveAnchorInk() { // 끄는 동안에는 위치만
+  for (const g of ainkLayer.children) { const o = anchorOrigin(g.dataset.a); if (o) g.setAttribute('transform', `translate(${o[0]} ${o[1]})`); else g.remove(); }
+}
+{
+  const _position = position, _placeItems = placeItems;
+  position = function () { _position(); if (cur?.aink?.length) moveAnchorInk(); };
+  placeItems = function (ids) { _placeItems(ids); if (cur?.aink?.length) moveAnchorInk(); };
+  const _commitDraw = commitDraw;
+  commitDraw = function (g) {
+    const o = g.anchor && anchorOrigin(g.anchor);
+    if (!o) return _commitDraw(g);
+    if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+    if (gest === g) gest = null;
+    mark();
+    const P = g.s.p.slice();
+    for (let i = 0; i < P.length; i += 3) { P[i] = r1(P[i] - o[0]); P[i + 1] = r1(P[i + 1] - o[1]); }
+    (cur.aink ||= []).push({a: g.anchor, c: g.s.c, w: g.s.w, h: g.s.h, p: P});
+    $('liveInk')?.removeAttribute('d');
+    drawAnchorInk(); save();
+  };
+  const _eraseAt = eraseAt;
+  eraseAt = function (x, y) {
+    _eraseAt(x, y);
+    if (!cur.aink?.length) return;
+    const r = 10 / view.k, hit = new Set();
+    cur.aink.forEach((s, j) => {
+      const o = anchorOrigin(s.a); if (!o) return;
+      const P = s.p, lim = r + (s.h ? s.w * 1.5 : s.w / 2);
+      for (let i = 0; i < P.length; i += 3) if (Math.hypot(P[i] + o[0] - x, P[i + 1] + o[1] - y) < lim) { hit.add(j); break; }
+    });
+    if (!hit.size) return;
+    if (!gest.changed) { mark(); gest.changed = true; }
+    cur.aink = cur.aink.filter((s, j) => !hit.has(j)); drawAnchorInk();
+  };
+}
+window.exportAnchorInk = ctx => {
+  for (const s of cur.aink || []) { const o = anchorOrigin(s.a); if (!o) continue; ctx.save(); ctx.translate(o[0], o[1]); fillStroke(ctx, s); ctx.restore(); }
+};
+// 펜 끝이 놓인 요소 (섹션·프레임은 안의 것을 감싸는 틀이라 제외 → 자유 필기)
+function penAnchor(target) {
+  const el = target.closest('.node,.item'); if (!el) return null;
+  const id = el.dataset.id || el.dataset.iid, it = cur.items[id];
+  if (it && isBack(it)) return null;
+  return id;
+}
+const PEN_SKIP = '.rsz,.fold,.notepin,#band';
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'pen' || !penWrites || !cur || presenting || mode !== 'edit' || $('editor').hidden) return;
+  if (!e.target.closest('#stage') || e.target.closest(PEN_SKIP)) return;
+  if (editing && e.target.closest('.node.editing')) return; // 글자 고치는 중(스크리블)
+  if (editEl && editEl.contains(e.target)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!ls.get('penSeen')) { ls.set('penSeen', 1); toast('펜슬로 바로 쓸 수 있어요 · 선택·이동은 손가락으로'); }
+  finishEdit(true); clearMulti(true); if (connectFrom) { connectFrom = null; render(); }
+  if (gest?.type === 'draw') commitDraw(gest);
+  gest = null; for (const [id, p] of ptrs) if (p.touch) ptrs.delete(id); // 손바닥 무시
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: false});
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false}; eraseAt(wx, wy); }
+  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, anchor: penAnchor(e.target), s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
+  penDockUI();
+}, true);
+// 아이패드 사파리가 펜슬 획을 스크롤·글자 선택으로 가로채지 않게 (편집 모드)
+for (const ev of ['touchstart', 'touchmove']) stage.addEventListener(ev, e => {
+  if (!penWrites || mode !== 'edit' || presenting) return;
+  if (e.target.closest?.('.editing,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+  if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault();
+}, {passive: false});
+
+/* 편집 모드용 펜 도구 (펜슬을 한 번이라도 쓰면 아래에 나타남) */
+const penDock = document.createElement('div');
+penDock.id = 'penDock'; penDock.className = 'penbar'; penDock.hidden = true;
+$('editor').appendChild(penDock);
+for (const ev of ['pointerdown', 'mousedown']) penDock.addEventListener(ev, e => e.preventDefault());
+function penDockUI() {
+  const show = penWrites && !!ls.get('penSeen') && mode === 'edit' && !!cur && !presenting;
+  penDock.hidden = !show;
+  if (show && !penDock.firstChild) penDock.innerHTML = penBarHTML();
+}
+{
+  const _renderPenBars = renderPenBars;
+  renderPenBars = function () { _renderPenBars(); penDock.innerHTML = penBarHTML(); };
+  const _setMode = setMode;
+  setMode = function (m, quiet) { _setMode(m, quiet); penDockUI(); };
+}
+function setPenWrites(on) {
+  penWrites = on; ls.set('penWrite', on); if (on) ls.set('penSeen', 1);
+  $('mPenWrite').textContent = '펜슬로 바로 쓰기: ' + (on ? '켜짐' : '꺼짐');
+  penDockUI(); toast(on ? '펜슬은 쓰기, 손가락은 선택·이동' : '펜슬도 선택·이동 (쓰려면 펜 모드)');
+}
+{
+  const b = document.createElement('button'); b.id = 'mPenWrite'; b.textContent = '펜슬로 바로 쓰기: ' + (penWrites ? '켜짐' : '꺼짐');
+  b.onclick = () => { $('moreMenu').hidden = true; setPenWrites(!penWrites); };
+  $('mPng').before(b);
+}
+COMMANDS.push(['펜슬로 바로 쓰기 켜기/끄기', '', '애플펜슬 필기 손글씨 손가락', () => setPenWrites(!penWrites)]);

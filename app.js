@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -426,12 +426,13 @@ function hitNode(wx, wy, skip) {
 }
 
 /* ================= 되돌리기 · 저장 ================= */
-const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null});
+const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null, ak: cur.aink || []});
 function mark() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; updateUndo(); }
 function restore(s) {
   const o = JSON.parse(s); cur.nodes = o.n; cur.ink = o.i; cur.auto = o.a; cur.st = o.st || null;
   cur.items = o.it || {}; cur.edges = o.e || {}; if (o.r !== undefined) cur.root = o.r;
   if (o.ly) cur.ly = o.ly; else delete cur.ly;
+  cur.aink = o.ak || []; // 요소에 붙은 펜 글씨
   if (sel && !cur.nodes[sel] && !cur.items[sel] && !cur.edges[sel]) sel = null; render(); save();
 }
 function undo() { finishEdit(true); if (!undoS.length) return; redoS.push(snap()); restore(undoS.pop()); updateUndo(); }
@@ -1172,6 +1173,7 @@ $('mPng').onclick = async () => {
   ctx.setLineDash([]);
   for (const [id, el] of els) if (!el.hidden && cur.nodes[id] && sz.get(id)) drawNodeTo(ctx, cur.nodes[id], sz.get(id), el);
   cur.ink.forEach(s => fillStroke(ctx, s));
+  window.exportAnchorInk?.(ctx); // 박스·도형에 붙은 펜 글씨
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   await shareFile(blob, fileBase() + '.png');
 };
