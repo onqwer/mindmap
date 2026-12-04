@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -636,6 +636,20 @@ function revertDrag(g) {
   undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
   render();
 }
+// 그리던 획을 그 자리에서 확정: 화면에 그려진 선을 지우고 다시 만들지 않고 그대로 굳힘
+function commitDraw(g) {
+  if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+  if (gest === g) gest = null;
+  mark(); cur.ink.push(g.s);
+  const layer = $('inkLayer'), lp = $('liveInk');
+  if (lp) {
+    lp.removeAttribute('id');
+    lp.setAttribute('d', strokePath(g.s)); lp.setAttribute('fill', g.s.c);
+    if (g.s.h) lp.setAttribute('fill-opacity', '.35'); else lp.removeAttribute('fill-opacity');
+    const np = document.createElementNS('http://www.w3.org/2000/svg', 'path'); np.id = 'liveInk'; layer.appendChild(np);
+  } else drawInk();
+  save();
+}
 function drawLive() {
   if (liveRaf) return;
   liveRaf = requestAnimationFrame(() => {
@@ -680,6 +694,7 @@ stage.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch {}
   const [wx, wy] = toWorld(e.clientX, e.clientY);
   if (mode === 'ink' && !isTouch) {
+    if (gest?.type === 'draw') commitDraw(gest); // 손을 뗀 신호를 못 받았어도 앞 획은 살림
     gest = null; for (const [id, p] of ptrs) if (p.touch) ptrs.delete(id);
     if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false}; eraseAt(wx, wy); }
     else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
@@ -747,10 +762,7 @@ function endPtr(e) {
   }
   if (e.pointerId !== gest.id) return;
   const g = gest; gest = null;
-  if (g.type === 'draw') {
-    $('liveInk')?.removeAttribute('d');
-    mark(); cur.ink.push(g.s); drawInk(); save(); return;
-  }
+  if (g.type === 'draw') { commitDraw(g); return; }
   if (g.type === 'erase') { if (g.changed) save(); return; }
   if (g.type === 'resize') { if (g.moved) { render(); save(); } return; }
   if (g.type === 'pan') { if (g.moved) saveViewSoon(); else if (e.type === 'pointerup') tapEmpty(e); return; }
@@ -762,6 +774,10 @@ function endPtr(e) {
 }
 stage.addEventListener('pointerup', endPtr);
 stage.addEventListener('pointercancel', endPtr);
+stage.addEventListener('lostpointercapture', e => { if (gest?.type === 'draw' && e.pointerId === gest.id) endPtr(e); });
+// 아이패드 사파리가 펜슬 획을 스크롤·선택 동작으로 가로채 취소하지 않게 함
+stage.addEventListener('touchstart', e => { if (mode === 'ink' && [...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, {passive: false});
+stage.addEventListener('touchmove', e => { if (mode === 'ink' && [...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, {passive: false});
 stage.addEventListener('wheel', e => {
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
