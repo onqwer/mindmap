@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -607,6 +607,27 @@ function rename() {
 }
 $('mapTitle').onclick = rename;
 $('mRename').onclick = () => { $('moreMenu').hidden = true; rename(); };
+// PC(엣지·크롬)에서 앱으로 설치
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('mInstall').hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; $('mInstall').hidden = true; toast('앱으로 설치했어요'); });
+$('mInstall').onclick = async () => {
+  $('moreMenu').hidden = true; if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('mInstall').hidden = true;
+};
+$('mKeys').onclick = () => {
+  $('moreMenu').hidden = true;
+  alert(['[마우스]',
+    '휠: 확대/축소 · Shift+휠: 좌우 이동',
+    '가운데·오른쪽 버튼 끌기, 또는 스페이스+끌기: 화면 이동',
+    '빈 곳 더블클릭: 새 주제 · 주제 클릭 두 번: 글자 고치기',
+    '', '[키보드]',
+    'Tab: 하위 주제 · Enter: 같은 단계 주제 · Space/F2: 글자 고치기',
+    'Delete: 지우기 · 방향키: 주제 이동 · Esc: 선택 해제',
+    'Ctrl+Z / Ctrl+Y: 되돌리기 / 다시',
+    'Ctrl + / Ctrl - : 확대/축소 · Ctrl+0: 전체 맞춤',
+    'Ctrl+D: 보드 요소 복제'].join('\n'));
+};
 $('mClearInk').onclick = () => {
   $('moreMenu').hidden = true; if (!cur.ink.length) return toast('지울 자유 필기가 없습니다');
   mark(); cur.ink = []; drawInk(); save(); toast('자유 필기를 지웠습니다 (↶로 되돌리기)');
@@ -683,7 +704,17 @@ function eraseAt(x, y) {
   cur.ink = cur.ink.filter((s, j) => !hitIdx.has(j)); drawInk();
 }
 
+/* PC 마우스: 가운데·오른쪽 버튼 끌기 또는 스페이스+끌기 = 화면 이동 */
+let spaceDown = false;
+stage.addEventListener('contextmenu', e => { if (!e.target.closest('.editing,[contenteditable="true"]')) e.preventDefault(); });
 stage.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || (e.button === 0 && spaceDown))) {
+    if (gest) return; e.preventDefault();
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: false});
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+    gest = {type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: true, mpan: true};
+    stage.classList.add('panning'); return;
+  }
   if (e.pointerType === 'mouse' && e.button > 0) return;
   const rz = mode === 'edit' && e.target.closest('.rsz');
   if (rz && !gest && rz.closest('.item')) { // 보드 요소 크기 조절
@@ -790,6 +821,7 @@ function endPtr(e) {
   if (g.type === 'erase') { if (g.changed) save(); return; }
   if (g.type === 'resize') { if (g.moved) { render(); save(); } return; }
   if (g.type === 'item' || g.type === 'iresize' || g.type === 'edge') { boardEnd(g, e); return; }
+  if (g.mpan) stage.classList.remove('panning');
   if (g.type === 'pan') { if (g.moved) saveViewSoon(); else if (e.type === 'pointerup') tapEmpty(e); return; }
   if (g.type === 'node') {
     if (!g.moved) { if (e.type === 'pointerup') tapNode(g.nid); return; }
@@ -805,8 +837,13 @@ stage.addEventListener('touchstart', e => { if (mode === 'ink' && [...e.changedT
 stage.addEventListener('touchmove', e => { if (mode === 'ink' && [...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, {passive: false});
 stage.addEventListener('wheel', e => {
   e.preventDefault();
-  if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
-  else { view.x -= e.deltaX; view.y -= e.deltaY; applyView(); }
+  // 마우스 휠(줄 단위이거나 한 칸이 큼) = 확대/축소, 터치패드 두 손가락 = 이동, Ctrl+휠·터치패드 집기 = 확대/축소
+  const line = e.deltaMode === 1, dy = line ? e.deltaY * 33 : e.deltaY, dx = line ? e.deltaX * 33 : e.deltaX;
+  const wheelish = line || (!e.deltaX && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+  if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-dy * 0.01));
+  else if (e.shiftKey) { view.x -= dx || dy; applyView(); }
+  else if (wheelish) zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.0022));
+  else { view.x -= dx; view.y -= dy; applyView(); }
   saveViewSoon();
 }, {passive: false});
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault());
@@ -841,11 +878,19 @@ function dropNode(g) {
   sel = g.nid; render(); save();
 }
 
-/* 키보드 (아이패드 키보드 연결 시) */
+/* 키보드 (PC · 아이패드 키보드 연결 시) */
+document.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; stage.classList.remove('grab'); } });
+window.addEventListener('blur', () => { spaceDown = false; stage.classList.remove('grab'); });
 document.addEventListener('keydown', e => {
   if (!cur || $('editor').hidden || $('padDlg').open || editing) return;
-  if (e.target.matches?.('input,textarea')) return;
+  if (e.target.matches?.('input,textarea,[contenteditable="true"]')) return;
   const mod = e.metaKey || e.ctrlKey;
+  if (mod && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) { // 앱 화면 확대/축소 (브라우저 확대 대신)
+    e.preventDefault(); const r = stage.getBoundingClientRect();
+    if (e.key === '0') fit(); else zoomAt(r.left + r.width / 2, r.top + r.height / 2, e.key === '-' ? 1 / 1.2 : 1.2);
+    saveViewSoon(); return;
+  }
+  if (e.code === 'Space' && !sel && !mod) { e.preventDefault(); if (!spaceDown) { spaceDown = true; stage.classList.add('grab'); } return; }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if (mode !== 'edit') return;

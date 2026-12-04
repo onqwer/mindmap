@@ -47,6 +47,8 @@ button:disabled{opacity:.35}
 .seg button{border:0;border-radius:0;min-width:58px}
 .ico{min-width:40px;padding:0 8px;font-size:18px}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none;background:var(--bg)}
+#stage.grab{cursor:grab}#stage.panning,#stage.panning *{cursor:grabbing!important}
+@media (hover:hover) and (pointer:fine){.node:hover{box-shadow:0 0 0 3px #0a84ff22,0 1px 2px #0001}.menu button:hover,.card:hover{filter:brightness(.97)}}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 .layer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 #links .ln{fill:none;stroke-linecap:round}
@@ -250,6 +252,8 @@ dialog#tplDlg{border:0;border-radius:16px;padding:0;width:min(96vw,1040px);heigh
     <button id="mRename">이름 바꾸기</button>
     <button id="mPng">PNG 이미지로 저장</button>
     <button id="mJson">백업 파일(JSON) 저장</button>
+    <button id="mInstall" hidden>이 기기에 앱으로 설치</button>
+    <button id="mKeys">마우스·단축키 안내</button>
     <button id="mClearInk" class="danger">자유 필기 모두 지우기</button>
     <small id="mVer"></small>
   </div>
