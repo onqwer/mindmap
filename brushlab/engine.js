@@ -26,9 +26,9 @@ uniform sampler2D u_grain; uniform float u_grainAmt; uniform float u_grainScale;
 out vec4 o;
 float cover(){
   float d = length(v_uv);
-  if (d >= 1.0) return 0.0;
+  if (u_useShape == 0 && d >= 1.0) return 0.0;
   float aa = min(1.0, 2.5 / max(v_size, 1.0));
-  float a = (u_useShape == 1) ? texture(u_shape, v_uv * 0.5 + 0.5).r * (1.0 - smoothstep(1.0 - aa, 1.0, d))
+  float a = (u_useShape == 1) ? texture(u_shape, v_uv * 0.5 + 0.5).r   // 가져온 모양은 사각형 전체를 씀
                               : 1.0 - smoothstep(min(u_hard, 1.0 - aa), 1.0, d);
   if (u_wet > 0.0) a = min(1.0, a * mix(1.0, 0.55 + 0.9 * smoothstep(0.45, 0.92, d), u_wet));
   if (u_grainAmt > 0.0) {
@@ -146,8 +146,9 @@ class BrushEngine {
     this.setInstOffset(0);
     gl.bindVertexArray(null);
     // 질감
-    this.grain = this.texR8(tileNoise(256, 3), 256, true);
-    this.shapes = {pencil: this.texR8(shapeTex('pencil'), 128, false), charcoal: this.texR8(shapeTex('charcoal'), 128, false)};
+    this.grain = this.texR8(tileNoise(256, 3), 256, 256, true);
+    this.grains = {};
+    this.shapes = {pencil: this.texR8(shapeTex('pencil'), 128, 128, false), charcoal: this.texR8(shapeTex('charcoal'), 128, 128, false)};
     this.undoS = []; this.redoS = []; this.undoBytes = 0;
     this.active = null;
   }
@@ -159,12 +160,12 @@ class BrushEngine {
     for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
     return {p, u};
   }
-  texR8(data, n, repeat) {
+  texR8(data, w, h, repeat) {
     const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+    const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
     return t;
   }
   target(w, h, forceRGBA8) {
@@ -182,6 +183,10 @@ class BrushEngine {
     }
     return {t, fb, w, h};
   }
+  // 가져온 브러시의 모양·질감 (밝을수록 물감이 묻음)
+  setShape(id, m) { if (this.shapes[id]) this.gl.deleteTexture(this.shapes[id]); this.shapes[id] = this.texR8(m.data, m.w, m.h, false); }
+  setGrain(id, m) { if (this.grains[id]) this.gl.deleteTexture(this.grains[id]); this.grains[id] = this.texR8(m.data, m.w, m.h, true); }
+  dropTex(id) { for (const M of [this.shapes, this.grains]) if (M[id]) { this.gl.deleteTexture(M[id]); delete M[id]; } }
   drop(tg) { if (!tg) return; this.gl.deleteFramebuffer(tg.fb); this.gl.deleteTexture(tg.t); }
   clearTarget(tg) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, tg.fb); gl.viewport(0, 0, tg.w, tg.h); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   setDoc(W, H) {
@@ -219,8 +224,8 @@ class BrushEngine {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh || this.shapes.pencil); gl.uniform1i(P.u.u_shape, 0);
     gl.uniform1i(P.u.u_useShape, sh ? 1 : 0);
     gl.uniform1f(P.u.u_hard, b.hard ?? 0.8);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.grain); gl.uniform1i(P.u.u_grain, 1);
-    gl.uniform1f(P.u.u_grainAmt, b.grain || 0); gl.uniform1f(P.u.u_grainScale, 256 * (b.grainScale || 1));
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (b.grainTex && this.grains[b.grainTex]) || this.grain); gl.uniform1i(P.u.u_grain, 1);
+    gl.uniform1f(P.u.u_grainAmt, b.grain || 0); gl.uniform1f(P.u.u_grainScale, (b.grainPx || 256) * (b.grainScale || 1));
     gl.uniform1f(P.u.u_wet, b.wet || 0);
   }
 

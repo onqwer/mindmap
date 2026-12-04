@@ -29,7 +29,54 @@ let brush = brushes.find(b => b.id === ls.get('brush')) || brushes[0];
 const set = {gamma: 1, predict: true, stats: true, paper: '#ffffff', ...(ls.get('set') || {})};
 let color = ls.get('color') || {h: 220, s: 0.85, v: 0.35};
 const SWATCHES = ['#1d1d1f', '#5a5a5e', '#ffffff', '#c0392b', '#e8590c', '#f2c12e', '#2f9e44', '#0c8599', '#1c62d6', '#5f3dc4', '#c2255c', '#8d5524', '#f8d5c2', '#a5d8ff', '#b2f2bb', '#ffd8a8'];
-function saveBrush() { const o = {}; for (const b of brushes) { const p = PRESETS.find(x => x.id === b.id), d = {}; for (const k in b) if (b[k] !== p[k]) d[k] = b[k]; if (Object.keys(d).length) o[b.id] = d; } ls.set('brushes', o); ls.set('brush', brush.id); }
+function saveBrush() {
+  const o = {};
+  for (const b of brushes) { if (b.imp) continue; const p = PRESETS.find(x => x.id === b.id), d = {}; for (const k in b) if (b[k] !== p[k]) d[k] = b[k]; if (Object.keys(d).length) o[b.id] = d; }
+  ls.set('brushes', o); ls.set('brush', brush.id);
+  if (brush.imp) saveImported(brush);
+}
+/* ---------- 가져온 Procreate 브러시 ---------- */
+const impRecs = new Map();
+const PKEYS = ['name', 'size', 'min', 'max', 'opacity', 'flow', 'spacing', 'hard', 'mode', 'streamline', 'sizeP', 'opP', 'tiltSize', 'tiltOp', 'angle', 'angleV', 'aspect', 'jitter', 'rotJ', 'scatter', 'taper', 'grain', 'grainScale', 'wet', 'shapeInv', 'grainInv'];
+function brushFromRec(rec) {
+  return {...rec.params, id: rec.id, imp: true, desc: rec.src + (rec.missing?.length ? ` · ${rec.missing.join('·')} 이미지 없음` : ''),
+    shape: rec.shape ? rec.id : undefined, grainTex: rec.grain ? rec.id : undefined, grainPx: rec.grain ? rec.grain.w : 256,
+    thumbUrl: rec.thumb ? URL.createObjectURL(rec.thumb) : ''};
+}
+function uploadImpTex(b) {
+  const rec = impRecs.get(b.id); if (!rec) return;
+  if (rec.shape) eng.setShape(b.id, b.shapeInv ? invMask(rec.shape) : rec.shape);
+  if (rec.grain) eng.setGrain(b.id, b.grainInv ? invMask(rec.grain) : rec.grain);
+}
+function registerImported(rec) {
+  impRecs.set(rec.id, rec);
+  const b = brushFromRec(rec); uploadImpTex(b);
+  const i = brushes.findIndex(x => x.id === rec.id); if (i >= 0) brushes[i] = b; else brushes.push(b);
+  return b;
+}
+let impSaveT;
+function saveImported(b) {
+  const rec = impRecs.get(b.id); if (!rec) return;
+  for (const k of PKEYS) rec.params[k] = b[k];
+  clearTimeout(impSaveT); impSaveT = setTimeout(() => idb('readwrite', s => s.put(rec), 'brushes').catch(() => {}), 500);
+}
+async function importFiles(files) {
+  let added = [], fails = [];
+  for (const f of files) {
+    try {
+      for (const rec of await importBrushFile(f)) { await idb('readwrite', s => s.put(rec), 'brushes'); added.push(registerImported(rec)); }
+    } catch (e) { fails.push(`${f.name}: ${e.message}`); }
+  }
+  if (added.length) { brush = added[0]; brushChanged(); renderBrushList(); toast(`브러시 ${added.length}개를 가져왔어요 · 설정은 비슷하게 맞췄어요`); }
+  if (fails.length) alert('가져오지 못한 파일\n' + fails.join('\n'));
+}
+async function deleteImported(id) {
+  const b = brushes.find(x => x.id === id); if (!b || !confirm(`'${b.name}' 브러시를 지울까요?`)) return;
+  await idb('readwrite', s => s.delete(id), 'brushes').catch(() => {});
+  impRecs.delete(id); eng.dropTex(id); brushes.splice(brushes.indexOf(b), 1);
+  if (brush === b) brush = brushes[0];
+  brushChanged(); renderBrushList();
+}
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function hsv2rgb({h, s, v}) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; }
 function rgb2hsv([r, g, b]) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return {h, s: mx ? d / mx : 0, v: mx}; }
@@ -255,8 +302,12 @@ function doRedo() { if (stroke) return; if (eng.redo()) { toast('다시 실행')
 $('undoB').onclick = doUndo; $('redoB').onclick = doRedo;
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); } });
 let dbp;
-const db = () => dbp ||= new Promise((res, rej) => { const r = indexedDB.open('brushlab', 1); r.onupgradeneeded = () => r.result.createObjectStore('doc'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function idb(mode, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('doc', mode), q = fn(t.objectStore('doc')); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); }
+const db = () => dbp ||= new Promise((res, rej) => {
+  const r = indexedDB.open('brushlab', 2);
+  r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('doc')) d.createObjectStore('doc'); if (!d.objectStoreNames.contains('brushes')) d.createObjectStore('brushes', {keyPath: 'id'}); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function idb(mode, fn, store = 'doc') { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(store, mode), q = fn(t.objectStore(store)); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); }
 let saveT;
 function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 2500); }
 async function saveNow() {
@@ -296,10 +347,20 @@ $('brushB').onclick = () => { renderBrushList(); togglePanel('brushP', $('brushB
 $('colorB').onclick = () => { togglePanel('colorP'); drawSV(); };
 $('setB').onclick = () => { renderSettings(); togglePanel('setP', $('setB')); };
 $('fitB').onclick = fit;
+const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function renderBrushList() {
-  $('blist').innerHTML = brushes.map(b => `<button data-b="${b.id}" class="${b === brush ? 'on' : ''}"><b>${b.name}</b><small>${b.desc}</small></button>`).join('');
+  const card = b => `<button data-b="${b.id}" class="${b === brush ? 'on' : ''}${b.imp ? ' imp' : ''}">${b.thumbUrl ? `<img src="${b.thumbUrl}" alt="">` : ''}<b>${escH(b.name)}</b><small>${escH(b.desc)}</small>${b.imp ? `<span class="del" data-del="${b.id}" title="지우기">✕</span>` : ''}</button>`;
+  const imp = brushes.filter(b => b.imp);
+  $('blist').innerHTML = brushes.filter(b => !b.imp).map(card).join('')
+    + `<div class="bsub">가져온 브러시${imp.length ? ` · ${imp.length}개` : ''}</div>` + imp.map(card).join('')
+    + `<button class="impB" id="impB">＋ Procreate 브러시 가져오기<small>.brush · .brushset 파일 (여러 개 선택 가능)</small></button>`;
 }
-$('blist').onclick = e => { const t = e.target.closest('[data-b]'); if (!t) return; brush = brushes.find(b => b.id === t.dataset.b); brushChanged(); renderBrushList(); };
+$('blist').onclick = e => {
+  const d = e.target.closest('[data-del]'); if (d) { e.stopPropagation(); deleteImported(d.dataset.del); return; }
+  if (e.target.closest('#impB')) { $('impFile').click(); return; }
+  const t = e.target.closest('[data-b]'); if (!t) return; brush = brushes.find(b => b.id === t.dataset.b); brushChanged(); renderBrushList();
+};
+$('impFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); };
 function brushChanged() { $('brushB').textContent = brush.name; updSize(); updOp(); saveBrush(); }
 
 // 브러시 세부 설정
@@ -320,18 +381,31 @@ const BSET = [
 function renderSettings() {
   $('setH').textContent = `브러시 설정 · ${brush.name}`;
   $('bset').innerHTML = BSET.map(([k, l, a, b, st]) => `<div class="row"><label>${l}</label><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${brush[k] ?? 0}"><output>${BSET.find(x => x[0] === k)[5](brush[k] ?? 0)}</output></div>`).join('')
-    + `<div class="row"><label>겹침 방식</label><select data-k="mode" style="flex:1;font:inherit;background:#1c1c1e;color:#fff;border-radius:8px;padding:6px"><option value="build"${brush.mode === 'build' ? ' selected' : ''}>겹칠수록 진하게</option><option value="wash"${brush.mode === 'wash' ? ' selected' : ''}>한 획 안에서는 고르게</option></select></div>`;
+    + `<div class="row"><label>겹침 방식</label><select data-k="mode" style="flex:1;font:inherit;background:#1c1c1e;color:#fff;border-radius:8px;padding:6px"><option value="build"${brush.mode === 'build' ? ' selected' : ''}>겹칠수록 진하게</option><option value="wash"${brush.mode === 'wash' ? ' selected' : ''}>한 획 안에서는 고르게</option></select></div>`
+    + (brush.imp ? impSettingsHTML(brush) : '');
   $('gamma').value = set.gamma; $('gammaV').textContent = set.gamma.toFixed(2);
   $('predict').checked = set.predict; $('statsOn').checked = set.stats; $('paper').value = set.paper;
   $('info').textContent = `그림 ${eng.W}×${eng.H}px · 저장 형식 ${eng.format}${eng.half ? ' (부드러운 농도 단계)' : ''} · 두 손가락 탭: 실행 취소 · 세 손가락 탭: 다시 실행 · 두 손가락 벌리기: 확대`;
 }
+function impSettingsHTML(b) {
+  const rec = impRecs.get(b.id); if (!rec) return '';
+  const keys = Object.entries(rec.keys || {});
+  return `<div class="row"><label>모양 반전</label><input type="checkbox" data-k="shapeInv"${b.shapeInv ? ' checked' : ''}${rec.shape ? '' : ' disabled'}> <span style="color:var(--mut);font-size:12px">${rec.shape ? '붓 끝이 네모로 찍히면 켜기' : '모양 이미지 없음'}</span></div>`
+    + `<div class="row"><label>질감 반전</label><input type="checkbox" data-k="grainInv"${b.grainInv ? ' checked' : ''}${rec.grain ? '' : ' disabled'}> <span style="color:var(--mut);font-size:12px">${rec.grain ? '질감이 거꾸로 보이면 켜기' : '질감 이미지 없음'}</span></div>`
+    + `<details class="raw"><summary>원본 설정값 ${keys.length}개 보기</summary><div>${keys.map(([k, v]) => `<code>${escH(k)}</code> ${escH(typeof v === 'number' ? +v.toFixed(4) : v)}`).join('<br>')}</div></details>`;
+}
 $('bset').addEventListener('input', e => {
   const k = e.target.dataset.k; if (!k) return;
+  if (k === 'shapeInv' || k === 'grainInv') { brush[k] = e.target.checked; uploadImpTex(brush); saveBrush(); return; }
   brush[k] = k === 'mode' ? e.target.value : +e.target.value;
   const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = BSET.find(x => x[0] === k)[5](brush[k]);
   saveBrush();
 });
-$('bReset').onclick = () => { const p = PRESETS.find(x => x.id === brush.id); for (const k of Object.keys(brush)) delete brush[k]; Object.assign(brush, p); brushChanged(); renderSettings(); toast('기본값으로 되돌렸어요'); };
+$('bReset').onclick = () => {
+  if (brush.imp) { const rec = impRecs.get(brush.id); Object.assign(brush, rec.defaults); uploadImpTex(brush); }
+  else { const p = PRESETS.find(x => x.id === brush.id); for (const k of Object.keys(brush)) delete brush[k]; Object.assign(brush, p); }
+  brushChanged(); renderSettings(); toast('기본값으로 되돌렸어요');
+};
 $('gamma').oninput = e => { set.gamma = +e.target.value; $('gammaV').textContent = set.gamma.toFixed(2); ls.set('set', set); };
 $('predict').onchange = e => { set.predict = e.target.checked; ls.set('set', set); };
 $('statsOn').onchange = e => { set.stats = e.target.checked; ls.set('set', set); $('stats').hidden = !set.stats; };
@@ -370,6 +444,8 @@ cv.addEventListener('pointerdown', () => closePanels(), true);
   if (doc?.blob) {
     try { const bmp = await createImageBitmap(doc.blob); eng.loadImage(bmp); } catch { /* 저장본을 못 읽으면 빈 그림 */ }
   }
+  try { for (const rec of await idb('readonly', s => s.getAll(), 'brushes')) registerImported(rec); } catch { /* 가져온 브러시 없음 */ }
+  brush = brushes.find(b => b.id === ls.get('brush')) || brush;
   brushChanged(); colorChanged(); $('stats').hidden = !set.stats;
   fit();
   if (!ls.get('seen')) { toast('애플펜슬로 그려 보세요 · 두 손가락 탭 = 실행 취소'); ls.set('seen', 1); }
