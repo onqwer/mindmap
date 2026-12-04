@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="브러시 실험실">
+<meta name="theme-color" content="#1c1c1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>브러시 실험실</title>
+<style>
+:root{--bg:#1c1c1e;--panel:#2c2c2e;--line:#3a3a3c;--tx:#f2f2f7;--mut:#8e8e93;--blue:#0a84ff;
+  font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{position:fixed;inset:0}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 11px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button.on{background:#0a84ff33;border-color:var(--blue);color:#fff}
+.top{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;display:flex;gap:6px;align-items:center;z-index:5}
+.top .sw{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0006}
+.left{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:18px;align-items:center;z-index:5}
+.vs{position:relative;width:34px;height:200px;border-radius:17px;background:var(--panel);border:1px solid var(--line);touch-action:none}
+.vs i{position:absolute;left:3px;right:3px;bottom:3px;border-radius:14px;background:#5a5a5e;pointer-events:none}
+.vs b{position:absolute;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008;pointer-events:none}
+.vs small{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:10px;color:var(--mut)}
+.left .ub{width:44px;padding:0}
+.panel{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:10px;z-index:6;width:min(92vw,380px);max-height:calc(100vh - 80px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008}
+.panel h3{margin:4px 2px 10px;font-size:15px}
+.blist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.blist button{display:flex;flex-direction:column;align-items:flex-start;padding:8px 10px;min-height:58px;text-align:left}
+.blist small{color:var(--mut);font-size:11px;margin-top:2px}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.row label{flex:0 0 112px;color:#d1d1d6}
+.row input[type=range]{flex:1;accent-color:var(--blue)}
+.row output{flex:0 0 42px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.sep{border-top:1px solid var(--line);margin:12px 0 8px}
+#svBox{position:relative;width:100%;aspect-ratio:1.4;border-radius:10px;overflow:hidden;touch-action:none}
+#svBox canvas{width:100%;height:100%;display:block}
+#hueBar{position:relative;height:28px;margin-top:10px;border-radius:14px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red);touch-action:none}
+.knob{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0008;pointer-events:none}
+#hueBar .knob{top:50%}
+.sws{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}
+.sws button{aspect-ratio:1;min-height:0;padding:0;border-radius:8px;border:1px solid #0006}
+#stats{position:fixed;left:62px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:4;font:12px/1.4 ui-monospace,Menlo,monospace;color:#d1d1d6;background:#000a;padding:6px 9px;border-radius:8px;pointer-events:none;white-space:pre}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 15px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;display:flex;align-items:center;gap:8px}
+#toast.on{opacity:1}
+#cursor{position:fixed;left:0;top:0;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000a;pointer-events:none;z-index:7;opacity:0;transition:opacity .25s}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;z-index:20;background:var(--bg)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="left">
+  <div class="vs" id="sizeS"><i></i><b></b><small>크기</small></div>
+  <div class="vs" id="opS"><i></i><b></b><small>불투명</small></div>
+  <button class="ub" id="undoB" title="실행 취소 (두 손가락 탭)">↶</button>
+  <button class="ub" id="redoB" title="다시 실행 (세 손가락 탭)">↷</button>
+</div>
+
+<div class="top">
+  <button id="brushB">브러시</button>
+  <button id="colorB" class="sw" title="색"></button>
+  <button id="fitB">맞춤</button>
+  <button id="saveB">저장</button>
+  <button id="setB">⚙</button>
+</div>
+
+<div class="panel" id="brushP" hidden><h3>브러시</h3><div class="blist" id="blist"></div></div>
+<div class="panel" id="colorP" hidden>
+  <h3>색</h3>
+  <div id="svBox"><canvas id="svCv" width="300" height="214"></canvas><i class="knob" id="svK"></i></div>
+  <div id="hueBar"><i class="knob" id="hueK"></i></div>
+  <div class="sws" id="sws"></div>
+  <p style="color:var(--mut);font-size:12px;margin:10px 2px 0">캔버스를 손가락으로 길게 누르면 그 자리 색을 가져옵니다.</p>
+</div>
+<div class="panel" id="setP" hidden>
+  <h3 id="setH">브러시 설정</h3>
+  <div id="bset"></div>
+  <button id="bReset" style="width:100%;margin-top:6px">이 브러시 기본값으로</button>
+  <div class="sep"></div>
+  <h3>필기 공통</h3>
+  <div class="row"><label>압력 곡선</label><input type="range" id="gamma" min="0.4" max="2.2" step="0.05"><output id="gammaV"></output></div>
+  <div class="row"><label>예측 선</label><input type="checkbox" id="predict"> <span style="color:var(--mut);font-size:12px">펜 끝 지연을 줄여 보이게</span></div>
+  <div class="row"><label>측정값 표시</label><input type="checkbox" id="statsOn"></div>
+  <div class="row"><label>종이 색</label><input type="color" id="paper"></div>
+  <div class="sep"></div>
+  <button id="clearB" style="width:100%;color:#ff6961">그림 모두 지우기</button>
+  <p id="info" style="color:var(--mut);font-size:12px;margin:10px 2px 0;line-height:1.5"></p>
+</div>
+
+<div id="stats"></div>
+<div id="toast"></div>
+<div id="cursor"></div>
+<div id="err" hidden></div>
+
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
