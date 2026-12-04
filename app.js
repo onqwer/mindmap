@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -188,6 +188,7 @@ function syncEls() {
     el.style.setProperty('--c', inf.col);
     el.style.setProperty('--bd', mixHex(inf.col, '#ffffff', 0.5));
     el.style.setProperty('--bg1', mixHex(inf.col, '#ffffff', 0.12));
+    el.style.setProperty('--bg2', mixHex(inf.col, '#ffffff', 0.3));
     const tx = el.children[0];
     if (editing !== n.id) { const t = n.t || ''; if (tx.textContent !== t) tx.textContent = t; tx.classList.toggle('ph', !t && !n.ink); }
     const ik = el.children[1], key = n.ink ? String(n.ink.v) : '';
@@ -231,7 +232,7 @@ function layoutAll() {
   }
 }
 /* 박스 모양 · 연결선 종류 */
-const SHAPES = [['round', '둥근 사각'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
+const SHAPES = [['round', '둥근 사각'], ['fill', '색만 채움'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
 const LINES = [['curve', '곡선'], ['straight', '직선'], ['elbow', '꺾은선'], ['dash', '점선']];
 const shapeOf = n => n.sh || cur.st?.sh || 'round';
 const lineOf = n => n.ln || cur.st?.ln || 'curve';
@@ -517,7 +518,7 @@ $('nbColor').onclick = e => {
 };
 // 모양 고르기 창
 const SH_ICON = {
-  round: '<rect x="4" y="4" width="36" height="16" rx="5"/>', rect: '<rect x="4" y="4" width="36" height="16" rx="1"/>',
+  round: '<rect x="4" y="4" width="36" height="16" rx="5"/>', fill: '<rect x="4" y="4" width="36" height="16" rx="5" fill="currentColor" fill-opacity=".35" stroke="none"/>', rect: '<rect x="4" y="4" width="36" height="16" rx="1"/>',
   pill: '<rect x="4" y="4" width="36" height="16" rx="8"/>', ellipse: '<ellipse cx="22" cy="12" rx="19" ry="9"/>',
   underline: '<line x1="4" y1="20" x2="40" y2="20"/>', none: '<text x="22" y="17" text-anchor="middle" font-size="13" stroke="none" fill="currentColor">가나</text>',
 };
