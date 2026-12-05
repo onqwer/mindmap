@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '3.0.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -67,10 +67,17 @@ function preview(m) {
     out += `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h || 40}" rx="${it.k === 'frame' ? 20 : 4}" fill="${fill}" stroke="${it.k === 'sticky' ? 'none' : '#adb5bd'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     if (it.k === 'text') out += `<rect x="${it.x}" y="${it.y + 8}" width="${it.w * 0.7}" height="8" fill="#ced4da"/>`;
   }
-  for (const n of ns) { const p = m.nodes[n.p]; if (p) out += `<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="#c9c5bb" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
+  // 가지 색 (테마 색) — 첫 단계 가지마다 다른 색
+  const T = window.themeOf?.(m), pal = T?.pal || BR, col = new Map();
+  { const kids = ns.filter(n => n.p === m.root).sort((a, b) => a.o - b.o); kids.forEach((k, i) => col.set(k.id, k.c || pal[i % pal.length]));
+    const get = n => { if (col.has(n.id)) return col.get(n.id); const p = m.nodes[n.p]; const c = p && p.id !== m.root ? (n.c || get(p)) : '#9aa0a6'; col.set(n.id, c); return c; };
+    ns.forEach(get); }
+  for (const n of ns) { const p = m.nodes[n.p]; if (p) out += `<path d="M${p.x} ${p.y}C${(p.x + n.x) / 2} ${p.y} ${(p.x + n.x) / 2} ${n.y} ${n.x} ${n.y}" fill="none" stroke="${col.get(n.id)}" stroke-width="${p.id === m.root ? 3.2 : 2}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
+  const base = T?.base || '#ffffff';
   for (const n of ns) out += n.id === m.root
-    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="12" fill="#2b2f36"/>`
-    : `<rect x="${n.x - 36}" y="${n.y - 12}" width="72" height="24" rx="8" fill="#fff" stroke="#9aa0a6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="14" fill="${T?.root || '#2b2f36'}"/>`
+    : `<rect x="${n.x - 36}" y="${n.y - 12}" width="72" height="24" rx="8" fill="${mixHex(col.get(n.id), base, n.p === m.root ? 0.16 : 0.06)}" stroke="${col.get(n.id)}" stroke-opacity=".7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  if (T?.bg) out = `<rect x="${cx - w}" y="${cy - h}" width="${w * 2}" height="${h * 2}" fill="${T.bg}"/>` + out;
   return `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
 }
 const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -146,17 +153,20 @@ function index() {
   return M;
 }
 const tops = () => Object.values(cur.nodes).filter(n => !n.p).sort((a, b) => (a.id === cur.root ? -1 : b.id === cur.root ? 1 : 0));
+// 테마(theme.js)가 있으면 그 색을 씀
+const PAL = () => window.themePal?.() || BR;
+const ROOTC = () => window.themeRoot?.() || '#2b2f36';
 function info() {
   const I = new Map();
   const walk = (id, d, col, side, hid) => {
     const n = cur.nodes[id], c = n.c || col;
     I.set(id, {d, col: c, side, hid});
-    (CH.get(id) || []).forEach((k, i) => walk(k.id, d + 1, d === 0 ? BR[i % BR.length] : c, d === 0 ? (cur.auto && layOf() !== 'lr' ? 1 : (k.s || 1)) : side, hid || !!n.f));
+    (CH.get(id) || []).forEach((k, i) => walk(k.id, d + 1, d === 0 ? PAL()[i % PAL().length] : c, d === 0 ? (cur.auto && layOf() !== 'lr' ? 1 : (k.s || 1)) : side, hid || !!n.f));
   };
   let fi = 0;
   for (const t of tops()) {
-    if (t.id === cur.root) walk(t.id, 0, '#2b2f36', 1, false);
-    else walk(t.id, 1, BR[(fi++ + 3) % BR.length], 1, false); // 따로 떨어진 주제
+    if (t.id === cur.root) walk(t.id, 0, ROOTC(), 1, false);
+    else walk(t.id, 1, PAL()[(fi++ + 3) % PAL().length], 1, false); // 따로 떨어진 주제
   }
   return I;
 }
@@ -195,9 +205,10 @@ function syncEls() {
     if (el.style.width !== wv) { el.style.width = wv; el.style.maxWidth = n.w ? 'none' : ''; }
     if (el.style.minHeight !== hv) el.style.minHeight = hv;
     el.style.setProperty('--c', inf.col);
-    el.style.setProperty('--bd', mixHex(inf.col, '#ffffff', 0.5));
-    el.style.setProperty('--bg1', mixHex(inf.col, '#ffffff', 0.12));
-    el.style.setProperty('--bg2', mixHex(inf.col, '#ffffff', 0.3));
+    const NB = window.themeBase?.() || '#ffffff';
+    el.style.setProperty('--bd', mixHex(inf.col, NB, 0.5));
+    el.style.setProperty('--bg1', mixHex(inf.col, NB, 0.12));
+    el.style.setProperty('--bg2', mixHex(inf.col, NB, 0.3));
     const tx = el.children[0];
     if (editing !== n.id) { const t = n.t || ''; if (tx.textContent !== t) tx.textContent = t; tx.classList.toggle('ph', !t && !n.ink); }
     const ik = el.children[1], key = n.ink ? String(n.ink.v) : '';
@@ -267,8 +278,8 @@ function layoutDown(kidsOf) {
 /* 박스 모양 · 연결선 종류 */
 const SHAPES = [['round', '둥근 사각'], ['fill', '색만 채움'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
 const LINES = [['curve', '곡선'], ['straight', '직선'], ['elbow', '꺾은선'], ['dash', '점선']];
-const shapeOf = n => n.sh || cur.st?.sh || 'round';
-const lineOf = n => n.ln || cur.st?.ln || 'curve';
+const shapeOf = n => n.sh || cur.st?.sh || window.themeShape?.(n) || 'round';
+const lineOf = n => n.ln || cur.st?.ln || window.themeLine?.(n) || 'curve';
 const WIDTHS = [['auto', '자동'], ['1.5', '얇게'], ['3', '보통'], ['5', '굵게'], ['8', '아주 굵게']];
 const ARROWS = [['none', '없음'], ['end', '끝'], ['start', '시작'], ['both', '양쪽']];
 const widthOf = n => n.lw || cur.st?.lw || 'auto';
@@ -332,6 +343,8 @@ function drawLinks() {
     if (!n.p) continue;
     const inf = INF.get(n.id); if (!inf || inf.hid || !sz.get(n.id) || !sz.get(n.p)) continue;
     const w = linkW(n, inf.d), g = linkGeo(n, w);
+    const tp = window.taperPath?.(n, w, g.d); // 가지가 끝으로 갈수록 가늘어짐 (테마)
+    if (tp) { out.push(`<path class="ln tp" d="${tp}" fill="${inf.col}" style="fill:${inf.col}"/>`); continue; }
     out.push(`<path class="ln" d="${g.d}" stroke="${inf.col}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
     for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${inf.col}" stroke="${inf.col}" stroke-width="1" stroke-linejoin="round"/>`);
   }
@@ -465,12 +478,13 @@ function hitNode(wx, wy, skip) {
 }
 
 /* ================= 되돌리기 · 저장 ================= */
-const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null, ak: cur.aink || []});
+const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null, ak: cur.aink || [], th: cur.th || null});
 function mark() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; updateUndo(); }
 function restore(s) {
   const o = JSON.parse(s); cur.nodes = o.n; cur.ink = o.i; cur.auto = o.a; cur.st = o.st || null;
   cur.items = o.it || {}; cur.edges = o.e || {}; if (o.r !== undefined) cur.root = o.r;
   if (o.ly) cur.ly = o.ly; else delete cur.ly;
+  if (o.th) cur.th = o.th; else delete cur.th; // 지도 테마
   cur.aink = o.ak || []; // 요소에 붙은 펜 글씨
   if (sel && !cur.nodes[sel] && !cur.items[sel] && !cur.edges[sel]) sel = null; render(); save();
 }
@@ -612,7 +626,7 @@ $('nbConn').onclick = () => sel && startConnect(sel);
 $('nbColor').onclick = e => {
   const f = $('colorFly');
   if (!f.hidden) { f.hidden = true; return; }
-  f.innerHTML = BR.map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('') + '<button data-c="" title="기본 색" style="background:#fff;font-size:12px">기본</button>';
+  f.innerHTML = PAL().map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('') + '<button data-c="" title="기본 색" style="background:#fff;font-size:12px">기본</button>';
   const r = e.currentTarget.getBoundingClientRect();
   f.hidden = false; f.style.top = (r.bottom + 8) + 'px'; f.style.left = Math.max(8, Math.min(innerWidth - f.offsetWidth - 8, r.left + r.width / 2 - f.offsetWidth / 2)) + 'px';
 };
@@ -1199,11 +1213,12 @@ $('mPng').onclick = async () => {
   const M = 40, x0 = b.x0 - M, y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, H = b.y1 - b.y0 + 2 * M;
   let sc = 2; if (W * H * sc * sc > 16e6) sc = Math.sqrt(16e6 / (W * H));
   const cv = document.createElement('canvas'); cv.width = Math.ceil(W * sc); cv.height = Math.ceil(H * sc);
-  const ctx = cv.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = window.themeBg?.() || '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   boardExport(ctx);
   ctx.lineCap = 'round';
   for (const p of $('links').querySelectorAll('path')) {
+    if (p.classList.contains('tp')) { ctx.fillStyle = p.getAttribute('fill'); ctx.fill(new Path2D(p.getAttribute('d'))); continue; }
     if (p.classList.contains('ar')) { ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle = p.getAttribute('fill'); ctx.lineWidth = 1; ctx.lineJoin = 'round'; const P = new Path2D(p.getAttribute('d')); ctx.fill(P); ctx.stroke(P); continue; }
     ctx.strokeStyle = p.getAttribute('stroke'); ctx.lineWidth = +p.getAttribute('stroke-width');
     ctx.setLineDash((p.getAttribute('stroke-dasharray') || '').split(' ').filter(Boolean).map(Number));

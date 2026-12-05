@@ -120,7 +120,7 @@ function drawMini() {
   }
   for (const id of els.keys()) {
     const b = elemBox(id); if (!b) continue;
-    R(b, id === cur.root ? '#2b2f36' : (INF.get(id)?.col || '#868e96'));
+    R(b, id === cur.root ? ROOTC() : (INF.get(id)?.col || '#868e96'));
   }
   // 보이는 영역
   ctx.fillStyle = '#1c62d61a'; ctx.strokeStyle = '#1c62d6'; ctx.lineWidth = 1.5;
@@ -1265,7 +1265,8 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
     ['itemFly', () => !$('itemFly').hidden, () => { $('itemFly').hidden = true; $('itemFly')._insert = null; }],
     ['moreMenu', () => !$('moreMenu').hidden, () => { $('moreMenu').hidden = true; }],
     ['findBox', () => !findBox.hidden, () => closeFind()],
-    ['layers', () => !layers.hidden, () => { layers.hidden = true; $('layersBtn')?.classList.remove('on'); }],
+    ['insp', () => !$('insp').hidden, () => window.closeInspector?.()],
+    ['layers', () => !layers.hidden, () => setLayers(false)],
     ['select', () => !!cur && !$('editor').hidden && (sel != null || msel.size > 0), () => { clearMulti?.(true); select(null); }],
   ].filter(o => o[1]);
   const anyOpen = () => OV.some(o => { try { return o[1](); } catch { return false; } });
@@ -1289,7 +1290,7 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   window.androidBackTest = () => (watcher ? (watcher.requestClose(), true) : false); // 시험용: 뒤로 가기 흉내
   const mo = new MutationObserver(() => queueMicrotask(sync));
   mo.observe($('editor'), {attributes: true, attributeFilter: ['hidden', 'class']});
-  for (const el of [noteFly, $('colorFly'), $('styleFly'), $('itemFly'), $('moreMenu'), findBox, layers, $('nodeBar'), $('itemBar')]) mo.observe(el, {attributes: true, attributeFilter: ['hidden']});
+  for (const el of [noteFly, $('colorFly'), $('styleFly'), $('itemFly'), $('moreMenu'), findBox, layers, $('insp'), $('nodeBar'), $('itemBar')]) mo.observe(el, {attributes: true, attributeFilter: ['hidden']});
   if (isAndroid) for (const ev of ['pointerup', 'keyup', 'hashchange']) window.addEventListener(ev, () => setTimeout(sync, 0));
 
   // '목록으로' 단추: 목록에서 들어왔으면 기록을 되돌린다

@@ -457,6 +457,96 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
   .mtitle{max-width:34vw}
   .tbar::after{content:'';flex:0 0 2px}
 }
+/* ---------- 지도 테마 · 디자인 다듬기 (v3.0) ---------- */
+.node.d0{background:var(--root,#2b2f36);border-color:var(--root,#2b2f36);color:var(--rootTx,#fff)}
+.node.d0.sh-fill{background:var(--root,#2b2f36)}
+.node.d0.sh-underline{border-bottom-color:var(--root,#2b2f36)}
+.node.sh-underline{border-bottom-color:var(--c)}
+.node.d1:not(.sh-underline):not(.sh-none):not(.sh-fill){box-shadow:0 1px 2px #0000000d,0 3px 10px -4px color-mix(in srgb,var(--c) 35%,transparent)}
+.node.sel,.item.sel{outline:2px solid var(--blue);outline-offset:3px;box-shadow:0 0 0 6px #3366ff1f}
+#links .tp{stroke:none}
+.penbar,.subbar,#rail,#colorFly{scrollbar-width:none}
+.penbar::-webkit-scrollbar,.subbar::-webkit-scrollbar,#rail::-webkit-scrollbar,#colorFly::-webkit-scrollbar{display:none}
+/* 테마 고르기 */
+.thopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.thopts button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 5px;min-height:0;font-size:12px;font-weight:600;border-radius:12px}
+.thopts button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+#styleFly .thopts svg{width:100%;height:auto;max-width:110px;border-radius:7px;box-shadow:0 0 0 1px #0000000f}
+/* 자연스러운 가지 */
+.th-organic .node.d1{font-size:18px}
+.th-organic .node.sh-underline{border-bottom-width:3px}
+/* 파스텔 */
+.th-pastel .node.sh-fill{color:#2c2f3a}
+/* 비즈니스 */
+.th-business .node{font-weight:500}
+.th-business .node.d0{border-radius:6px}
+/* 다크 */
+.th-dark #stage{background-color:#16181c;background-image:radial-gradient(circle,#2b2f37 1.1px,transparent 1.3px)}
+.th-dark.lod #stage,.th-dark #stage.nodots{background-image:none}
+.th-dark .node{background:var(--bg1);color:#e9ecf1;box-shadow:none}
+.th-dark .node.sh-underline,.th-dark .node.sh-none{color:#e9ecf1}
+.th-dark .node.d0{color:var(--rootTx);background:var(--root);border-color:var(--root)}
+.th-dark .node.sh-fill{background:var(--bg2)}
+.th-dark .node.d0 .tx.ph:empty::before{color:#0007}
+.th-dark .node .tx.ph:empty::before{color:#fff6}
+.th-dark .fold{background:#2a2e35;color:#e9ecf1;border-color:#3a3f48}
+.th-dark #inkLayer path[fill="#1d1d1f"],.th-dark .node .ik path[fill="#1d1d1f"],.th-dark #liveInk[fill="#1d1d1f"]{fill:#eef0f3}
+.th-dark .item.k-text,.th-dark .item.k-icon{color:#e9ecf1}
+/* 노트 */
+.th-paper #stage{background-color:#fbf7ec;background-image:linear-gradient(#ece3cb 1px,transparent 1px);background-size:100% 30px}
+.th-paper .node{color:#2f2a24}
+.th-paper .node.d0{color:var(--rootTx)}
+/* ---------- 서식 패널 · 글꼴 · 확대 막대 · 테마로 시작 (v3.0) ---------- */
+#world{font-family:var(--mapFont,inherit)}
+.font-hand #world .node,.font-hand #world .item{font-size-adjust:.56}
+#insp{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 70px);bottom:14px;z-index:8;width:min(88vw,320px);display:flex;flex-direction:column;background:#ffffffef;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh3,0 12px 40px #0003);overflow:hidden}
+.insph{display:flex;align-items:center;gap:6px;padding:10px 8px 8px 10px;border-bottom:1px solid var(--line2)}
+.inspt{display:flex;background:#f1f1ee;border-radius:10px;padding:3px}
+.inspt button{min-height:30px;border:0;background:none;border-radius:8px;padding:0 16px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.inspt button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.inspx{border-color:transparent!important;background:none!important;min-height:32px;min-width:32px;padding:0;color:var(--mut)}
+.inspbody{flex:1;overflow-y:auto;padding:4px 14px 16px;scrollbar-width:thin}
+.inspbody h4{margin:14px 2px 8px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.inspbody .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.inspbody .opts button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;min-height:56px;font-size:11.5px;border-radius:11px}
+.inspbody .opts svg{width:40px;height:22px}
+.inspbody .thopts{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.inspbody .thopts svg{width:100%;max-width:150px;height:auto;border-radius:8px;box-shadow:0 0 0 1px #0000000f}
+.inspbody .all{width:100%;margin-top:10px;font-size:13px}
+.inspbody .all.ghost{background:none;border-style:dashed;color:var(--mut)}
+.inspbody .sw{display:flex;flex-wrap:wrap;gap:7px}
+.inspbody .sw button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.inspbody .sw button.on{box-shadow:0 0 0 2.5px var(--blue)}
+.inspbody .sw button.auto{width:auto;border-radius:15px;padding:0 10px;font-size:12px;background:#fff}
+.inspempty{color:var(--mut);font-size:14px;line-height:1.6;margin:18px 4px}
+.fontlist{display:flex;flex-direction:column;gap:4px}
+.fontlist button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border-radius:11px;text-align:left}
+.fontlist .fp{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fontlist small{color:var(--mut);font-size:11px;white-space:nowrap;font-family:var(--ui-font,inherit)}
+.fontlist button.on{background:var(--blue-soft);border-color:var(--blue)}
+.insp-open #minimap,.insp-open #zoomBar{right:346px}
+@media (max-width:700px){
+  #insp{left:8px;right:8px;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);width:auto;height:min(58vh,520px);border-radius:20px}
+  .insp-open #minimap,.insp-open #zoomBar{display:none}
+}
+#zoomBar{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;display:flex;align-items:center;padding:3px;gap:1px;background:#ffffffeb;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh2)}
+#zoomBar button{min-height:32px;min-width:32px;padding:0;border:0;background:none;border-radius:9px;display:grid;place-items:center;color:var(--ink)}
+#zoomBar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#zoomBar .zp{min-width:54px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#minimap{bottom:calc(env(safe-area-inset-bottom) + 60px)}
+.present #zoomBar,.present #insp{display:none!important}
+#editor .island .tx-btn{white-space:nowrap}
+@media (min-width:701px){.insp-open .subbar:not(.moved){left:calc(50% - 130px);max-width:calc(100vw - 460px)}}
+#inspBtn.on{background:var(--blue-soft);color:var(--blue)}
+#themeStart{margin:0 28px 18px;padding:14px 16px 16px;background:var(--panel,#fff);border:1px solid var(--line2,#eee);border-radius:18px;box-shadow:var(--sh1)}
+.tsh{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tsh b{font-size:15px}
+.tsh span{color:var(--mut);font-size:13px}
+.tsl{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.tsl::-webkit-scrollbar{display:none}
+.tsl button{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 6px 8px;min-height:0;border-radius:14px;font-size:12.5px;font-weight:600;background:#fff}
+.tsl svg{width:118px;height:auto;border-radius:9px;box-shadow:0 0 0 1px #0000000f}
+@media (max-width:560px){#themeStart{margin:0 14px 14px}.tsl svg{width:96px}}
 </style>
 </head>
 <body>
@@ -499,6 +589,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
     <div class="island">
       <button id="autoBtn" class="tx-btn" title="자동 정렬 켜기/끄기"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="6" height="4" rx="1"/><rect x="15" y="4" width="6" height="4" rx="1"/><rect x="15" y="16" width="6" height="4" rx="1"/><path d="M9 12h3m0-6v12m0-12h3m-3 12h3"/></svg><span>자동 정렬</span></button>
       <button id="fitBtn" class="ico" title="전체 보기 (Ctrl+0)"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+      <button id="inspBtn" class="ico" title="서식 (테마·글꼴·모양)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
       <button id="moreBtn" class="ico" title="메뉴"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
     </div>
   </header>
@@ -532,6 +623,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
     <button id="mClearInk" class="danger">자유 필기 모두 지우기</button>
     <small id="mVer"></small>
   </div>
+  <aside id="insp" hidden><div class="insph"><div class="inspt"><button data-tab="map">지도</button><button data-tab="topic">주제</button></div><span class="sp"></span><button class="inspx ico" title="닫기">✕</button></div><div class="inspbody"></div></aside>
   <div id="toast"></div>
 </section>
 
@@ -564,5 +656,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 <script src="templates.js"></script>
 <script src="sync.js"></script>
 <script src="extras.js"></script>
+<script src="theme.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
