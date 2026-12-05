@@ -385,6 +385,25 @@ dialog#padDlg,dialog#tplDlg{border-radius:18px;box-shadow:var(--sh3)}
 .pdt{min-width:30px!important;padding:0!important;color:var(--mut)}
 .penbar.min>:not(.pdt):not(.pc.on):not([data-pt].on){display:none}
 #inkBar.min,#penDock.min{gap:0}
+
+/* ---------- 필기 설정 (v2.6) ---------- */
+dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px);max-width:none;max-height:92vh;box-shadow:var(--sh3)}
+#inkDlg h2{margin:0 0 6px;font-size:19px}
+#inkDlg section{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line2)}
+#inkDlg section:first-of-type{border-top:0}
+#inkDlg strong{font-size:14px}
+#inkDlg p{margin:0;color:var(--mut);font-size:13px;line-height:1.5}
+#inkDlg .seg{align-self:start;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#inkDlg .seg button{border:0;border-radius:0;min-width:64px}
+#inkDlg .seg button.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+#inkDlg .rng{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+#inkDlg .rng input{flex:1;accent-color:var(--blue)}
+#inkDlg output{width:3.5em;text-align:right;color:var(--mut);font-weight:500}
+#inkDlg .chk{display:flex;align-items:center;gap:8px;font-size:14px}
+#inkDlg .chk input{width:18px;height:18px;accent-color:var(--blue)}
+#testPad{width:100%;aspect-ratio:500/170;background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block}
+#inkDlg .row{display:flex;gap:8px;align-items:center}
+.penbar .pset{font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>

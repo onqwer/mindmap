@@ -901,7 +901,7 @@ document.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch {}
   const [wx, wy] = toWorld(e.clientX, e.clientY);
   if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false}; eraseAt(wx, wy); }
-  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, anchor: penAnchor(e.target), s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
+  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, anchor: penAnchor(e.target), s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
   penDockUI();
 }, true);
 // 아이패드 사파리가 펜슬 획을 스크롤·글자 선택으로 가로채지 않게 (편집 모드)
@@ -959,7 +959,7 @@ document.addEventListener('pointerdown', e => {
   try { stage.setPointerCapture(e.pointerId); } catch {}
   const [wx, wy] = toWorld(e.clientX, e.clientY);
   if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false, finger: true}; eraseAt(wx, wy); }
-  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, finger: true, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), 50]}}; drawLive(); }
+  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, finger: true, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: [r1(wx), r1(wy), 50]}}; drawLive(); }
 }, true);
 
 /* ================= 12. 손바닥 무시 강화 =================
@@ -1023,4 +1023,89 @@ function penToggleHTML() {
     ls.set('penMin', !ls.get('penMin')); renderPenBars();
   });
   renderPenBars();
+}
+
+/* ================= 14. 필기 설정 — 펜슬 다이어리와 같은 항목 =================
+   펜 종류 · 떨림 보정 · 모서리 살리기 · 압력 감도 · 최소 굵기 · 획 끝 가늘게 + 시험 패드.
+   바꾸면 이미 쓴 글씨에도 바로 적용된다 (획은 점과 압력만 저장하고 그릴 때 계산). */
+const inkDlg = document.createElement('dialog');
+inkDlg.id = 'inkDlg';
+inkDlg.innerHTML = `<h2>필기 설정</h2>
+  <section><strong>펜 종류</strong><div class="seg" id="inkKind">${PEN_KINDS.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
+    <p>볼펜: 고른 굵기 · 만년필: 누르는 힘에 따라 굵기가 크게 변함 · 연필: 힘에 따라 진하기가 변함 · 마커: 일정한 굵기</p></section>
+  <section><label class="rng">떨림 보정 <input type="range" id="inkSmooth" min="0" max="3" step="1"><output id="inkSmoothV"></output></label>
+    <p>높일수록 매끄럽지만 글씨가 흘려 보일 수 있습니다. 또박또박 쓰려면 "끄기"나 "약하게"를 고르세요.</p>
+    <label class="chk"><input type="checkbox" id="inkCorner"> 꺾이는 모서리 살리기 (ㄱ·ㄴ·ㅁ 같은 획을 또렷하게)</label></section>
+  <section><strong>압력 감도</strong><div class="seg" id="inkPress"><button data-p="soft">둔하게</button><button data-p="normal">보통</button><button data-p="strong">민감하게</button></div>
+    <label class="rng">최소 굵기 <input type="range" id="inkMin" min="0.5" max="3" step="0.1"><output id="inkMinV"></output></label>
+    <label class="chk"><input type="checkbox" id="inkTaper"> 획 끝을 붓처럼 가늘게</label></section>
+  <section><strong>시험 패드</strong><p>여기에 써 보고 설정을 바꾸면 바로 다시 그려집니다. 보드에 이미 쓴 글씨에도 함께 적용됩니다.</p>
+    <svg id="testPad" viewBox="0 0 500 170"><g id="tpLines"></g><g id="tpInk"></g></svg>
+    <div class="row"><button id="tpClear">패드 지우기</button><span class="sp"></span><button id="inkReset">기본값</button><button id="inkClose" class="pri">닫기</button></div></section>`;
+document.body.appendChild(inkDlg);
+$('tpLines').innerHTML = [44, 88, 132].map(y => `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#d6e0f0" stroke-width="1"/>`).join('');
+let tpStrokes = [], tpLive = null, tpLast = 0;
+function drawTestPad() { $('tpInk').innerHTML = [...tpStrokes, ...(tpLive ? [tpLive] : [])].map(strokeEl).join(''); }
+function inkUI() {
+  $('inkSmooth').value = INK.smooth; $('inkSmoothV').textContent = ['끄기', '약하게', '보통', '강하게'][INK.smooth];
+  $('inkCorner').checked = INK.corner; $('inkTaper').checked = INK.taper;
+  $('inkMin').value = INK.minW; $('inkMinV').textContent = INK.minW.toFixed(1) + '배';
+  inkDlg.querySelectorAll('#inkPress button').forEach(b => b.classList.toggle('on', b.dataset.p === INK.press));
+  inkDlg.querySelectorAll('#inkKind button').forEach(b => b.classList.toggle('on', b.dataset.k === (pen.k || 'ball')));
+}
+function redrawAllInk() {
+  if (cur) {
+    drawInk();
+    if (cur.aink) cur.aink = cur.aink.map(s => ({...s})); // 붙은 글씨 그림 캐시 비우기
+    for (const el of els.values()) { const ik = el.children[1]; if (ik) ik.dataset.v = ''; } // 손글씨 주제 다시 그리기
+    render();
+  }
+  if ($('padDlg').open) drawPad();
+}
+function inkChanged() { ls.set('ink', INK); inkUI(); drawTestPad(); redrawAllInk(); }
+function openInkSettings() { finishEdit(true); closePalette(); inkUI(); drawTestPad(); inkDlg.showModal(); }
+$('inkSmooth').oninput = e => { INK.smooth = +e.target.value; inkChanged(); };
+$('inkMin').oninput = e => { INK.minW = +e.target.value; inkChanged(); };
+$('inkCorner').onchange = e => { INK.corner = e.target.checked; inkChanged(); };
+$('inkTaper').onchange = e => { INK.taper = e.target.checked; inkChanged(); };
+$('inkPress').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { INK.press = b.dataset.p; inkChanged(); } });
+$('inkKind').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  pen.k = b.dataset.k; if (pen.t !== 'pen') pen.t = 'pen'; ls.set('pen', pen); renderPenBars(); inkUI();
+  tpStrokes = tpStrokes.map(s => s.h ? s : {...s, t: pen.k === 'ball' ? undefined : pen.k}); drawTestPad(); // 시험 패드는 새 펜으로 다시
+});
+$('inkReset').onclick = () => { INK = {...INK_DEF}; inkChanged(); };
+$('inkClose').onclick = () => inkDlg.close();
+$('tpClear').onclick = () => { tpStrokes = []; drawTestPad(); };
+inkDlg.addEventListener('click', e => { if (e.target === inkDlg) inkDlg.close(); });
+{
+  const tp = $('testPad');
+  const tpPt = e => { const r = tp.getBoundingClientRect(), k = 500 / r.width; return [r1((e.clientX - r.left) * k), r1((e.clientY - r.top) * k), Math.round((e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5) * 100)]; };
+  tp.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { tp.setPointerCapture(e.pointerId); } catch {}
+    tpLast = e.timeStamp; tpLive = {c: pen.t === 'er' ? PENC[0] : pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: tpPt(e)}; drawTestPad();
+  });
+  tp.addEventListener('pointermove', e => {
+    if (!tpLive) return; e.preventDefault();
+    const list = e.getCoalescedEvents?.() || [];
+    for (const ce of (list.length ? list : [e])) { if (ce.timeStamp <= tpLast) continue; tpLast = ce.timeStamp; tpLive.p.push(...tpPt(ce)); }
+    drawTestPad();
+  });
+  const end = () => { if (tpLive) { tpStrokes.push(tpLive); tpLive = null; drawTestPad(); } };
+  tp.addEventListener('pointerup', end); tp.addEventListener('pointercancel', end);
+  tp.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
+}
+// 펜 막대마다 [설정] 단추, 메뉴·명령 팔레트에도
+{
+  const _r = renderPenBars;
+  renderPenBars = function () {
+    _r();
+    const kind = (PEN_KINDS.find(k => k[0] === (pen.k || 'ball')) || PEN_KINDS[0])[1];
+    for (const bar of [$('inkBar'), penDock, $('padPen')]) bar.insertAdjacentHTML('beforeend', `<span class="vsep"></span><button class="pset" title="필기 설정">${kind} ⚙</button>`);
+  };
+  document.addEventListener('click', e => { if (e.target.closest('.pset')) openInkSettings(); });
+  renderPenBars();
+  const b = document.createElement('button'); b.textContent = '필기 설정 (펜 종류·떨림 보정·압력)'; b.onclick = () => { $('moreMenu').hidden = true; openInkSettings(); };
+  $('mPenWrite').after(b);
+  COMMANDS.push(['필기 설정', '', '펜 종류 떨림 보정 압력 감도 굵기 붓 만년필 연필 마커 볼펜', openInkSettings]);
 }

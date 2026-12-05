@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.6.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -340,22 +340,61 @@ function drawLinks() {
 }
 
 /* ---------- 펜 획 → 굵기가 변하는 외곽선 ---------- */
-function strokePath(s) {
-  const P = s.p, n = P.length / 3, base = s.h ? s.w * 3 : s.w;
-  const rad = i => s.h ? base / 2 : base / 2 * (0.35 + 0.65 * Math.min(1, (P[i * 3 + 2] ?? 50) / 100 * 1.4));
-  const f = v => Math.round(v * 10) / 10;
-  if (n < 2) { const r = rad(0); return `M${f(P[0] - r)} ${f(P[1])}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`; }
-  const X = [], Y = [], R = [];
-  for (let i = 0; i < n; i++) {
-    if (i === 0 || i === n - 1) { X.push(P[i * 3]); Y.push(P[i * 3 + 1]); }
-    else { X.push((P[i * 3 - 3] + 2 * P[i * 3] + P[i * 3 + 3]) / 4); Y.push((P[i * 3 - 2] + 2 * P[i * 3 + 1] + P[i * 3 + 4]) / 4); }
-    R.push(rad(i));
+/* 필기 설정 (펜슬 다이어리와 같은 방식·같은 기본값)
+   smooth: 떨림 보정 0~3 · corner: 모서리 살리기 · press: 압력 감도 · taper: 획 끝 가늘게 · minW: 최소 굵기 배율 */
+const INK_DEF = {smooth: 1, corner: true, press: 'normal', taper: false, minW: 1};
+let INK = {...INK_DEF, ...(ls.get('ink') || {})};
+const PRESS_G = {soft: 0.6, normal: 1, strong: 1.7};
+const PEN_KINDS = [['ball', '볼펜'], ['fountain', '만년필'], ['pencil', '연필'], ['marker', '마커']];
+const penKindProp = () => pen.k && pen.k !== 'ball' && pen.t !== 'hl' ? {t: pen.k} : {};
+// 압력(0~1) → [굵기, 진하기]
+function penWA(s, p) {
+  const b = s.w * 1.1;
+  if (s.h) return [s.w * 3, 0.35];                           // 형광펜: 일정한 굵기, 반투명
+  switch (s.t) {
+    case 'fountain': return [b * (0.2 + 1.6 * p), 1];         // 만년필: 압력에 민감
+    case 'pencil': return [b * (0.5 + 0.5 * p), 0.3 + 0.55 * p]; // 연필: 압력에 따라 진하기
+    case 'marker': return [b * 1.6, 1];                       // 마커: 일정한 굵기
+    default: return [b * (0.5 + 0.6 * p), 1];                 // 볼펜
   }
-  for (let i = 1; i < n - 1; i++) R[i] = (R[i - 1] + 2 * R[i] + R[i + 1]) / 4;
+}
+const strokeAlpha = s => {
+  if (s.h) return 0.35; if (s.t !== 'pencil') return 1;
+  const P = s.p; let a = 0, n = 0; for (let i = 2; i < P.length; i += 3) { a += penWA(s, (P[i] ?? 50) / 100)[1]; n++; } return n ? Math.round(a / n * 100) / 100 : 1;
+};
+function strokePath(s) {
+  const P = s.p, n = P.length / 3, f = v => Math.round(v * 10) / 10;
+  const X = new Float64Array(n), Y = new Float64Array(n), Pr = new Float64Array(n);
+  for (let i = 0; i < n; i++) { X[i] = P[i * 3]; Y[i] = P[i * 3 + 1]; Pr[i] = P[i * 3 + 2] ?? 50; }
+  const passes = n >= 3 ? INK.smooth : 0;
+  for (let pass = 0; pass < passes; pass++) {                 // 위치 다듬기 (양끝 고정, 꺾이는 모서리는 그대로)
+    let px = X[0], py = Y[0];
+    for (let i = 1; i < n - 1; i++) {
+      const cx = X[i], cy = Y[i];
+      if (INK.corner) {
+        const ax = cx - px, ay = cy - py, bx = X[i + 1] - cx, by = Y[i + 1] - cy, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (la > 0.5 && lb > 0.5 && (ax * bx + ay * by) / (la * lb) < 0.35) { px = cx; py = cy; continue; }
+      }
+      X[i] = .25 * px + .5 * cx + .25 * X[i + 1]; Y[i] = .25 * py + .5 * cy + .25 * Y[i + 1]; px = cx; py = cy;
+    }
+  }
+  const pw = n >= 3 ? Math.min(2, INK.smooth) : 0;            // 압력 다듬기
+  if (pw) { const q = Pr.slice(); for (let i = 0; i < n; i++) { let a = 0, c = 0; for (let j = Math.max(0, i - pw); j <= Math.min(n - 1, i + pw); j++) { a += q[j]; c++; } Pr[i] = a / c; } }
+  const gma = PRESS_G[INK.press] || 1, floor = s.h ? 0 : s.w * 1.1 * 0.2 * INK.minW;
+  const R = [];
+  for (let i = 0; i < n; i++) {
+    const pp = Math.pow(Math.max(0, Math.min(1, Pr[i] / 100)), gma);
+    let rr = Math.max(0.6, penWA(s, pp)[0], floor) / 2;
+    if (INK.taper && !s.h && n > 8) { const e = Math.min(i, n - 1 - i); if (e < 6) rr *= 0.35 + 0.65 * e / 6; }
+    R.push(rr);
+  }
+  if (n < 2) { const r = R[0]; return `M${f(X[0] - r)} ${f(Y[0])}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`; }
   const L = [], Rt = [];
+  let nx = 0, ny = -1;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-    const dx = X[b] - X[a], dy = Y[b] - Y[a], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const dx = X[b] - X[a], dy = Y[b] - Y[a], len = Math.hypot(dx, dy);
+    if (len > 1e-6) { nx = -dy / len; ny = dx / len; } // 제자리 점은 앞 방향 유지
     L.push([X[i] + nx * R[i], Y[i] + ny * R[i]]); Rt.push([X[i] - nx * R[i], Y[i] - ny * R[i]]);
   }
   let d = `M${f(L[0][0])} ${f(L[0][1])}`;
@@ -369,7 +408,7 @@ function strokePath(s) {
   const rs = f(R[0]); d += s.h ? 'Z' : `A${rs} ${rs} 0 0 0 ${f(L[0][0])} ${f(L[0][1])}Z`;
   return d;
 }
-const strokeEl = s => `<path d="${strokePath(s)}" fill="${s.c}"${s.h ? ' fill-opacity=".35"' : ''}/>`;
+const strokeEl = s => { const a = strokeAlpha(s); return `<path d="${strokePath(s)}" fill="${s.c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`; };
 const inkSVG = ink => `<svg viewBox="0 0 ${ink.w} ${ink.h}" width="${r1(ink.w * INK_K)}" height="${r1(ink.h * INK_K)}">${ink.s.map(strokeEl).join('')}</svg>`;
 function drawInk() { $('inkLayer').innerHTML = cur.ink.map(strokeEl).join('') + '<path id="liveInk"/>'; }
 
@@ -748,7 +787,7 @@ function commitDraw(g) {
   if (lp) {
     lp.removeAttribute('id');
     lp.setAttribute('d', strokePath(g.s)); lp.setAttribute('fill', g.s.c);
-    if (g.s.h) lp.setAttribute('fill-opacity', '.35'); else lp.removeAttribute('fill-opacity');
+    const al = strokeAlpha(g.s); if (al < 1) lp.setAttribute('fill-opacity', al); else lp.removeAttribute('fill-opacity');
     const np = document.createElementNS('http://www.w3.org/2000/svg', 'path'); np.id = 'liveInk'; layer.appendChild(np);
   } else drawInk();
   save();
@@ -757,7 +796,7 @@ function drawLive() {
   if (liveRaf) return;
   liveRaf = requestAnimationFrame(() => {
     liveRaf = 0; const lp = $('liveInk'); if (!lp || !gest || gest.type !== 'draw') return;
-    const s = gest.s; lp.setAttribute('d', strokePath(s)); lp.setAttribute('fill', s.c); lp.setAttribute('fill-opacity', s.h ? .35 : 1);
+    const s = gest.s; lp.setAttribute('d', strokePath(s)); lp.setAttribute('fill', s.c); lp.setAttribute('fill-opacity', strokeAlpha(s));
   });
 }
 function eraseAt(x, y) {
@@ -817,7 +856,7 @@ stage.addEventListener('pointerdown', e => {
     if (gest?.type === 'draw') commitDraw(gest); // 손을 뗀 신호를 못 받았어도 앞 획은 살림
     gest = null; for (const [id, p] of ptrs) if (p.touch) ptrs.delete(id);
     if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false}; eraseAt(wx, wy); }
-    else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
+    else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: [r1(wx), r1(wy), pr(e)]}}; drawLive(); }
     return;
   }
   if (isTouch && touchList().length === 2 && (!gest || ['pan', 'node', 'none', 'item', 'edge'].includes(gest.type))) {
@@ -841,9 +880,9 @@ stage.addEventListener('pointermove', e => {
   if (gest.type === 'draw') {
     const list = e.getCoalescedEvents?.() || [];
     for (const ce of (list.length ? list : [e])) {
-      if (ce.timeStamp < gest.last) continue; gest.last = ce.timeStamp;
+      if (ce.timeStamp <= gest.last) continue; gest.last = ce.timeStamp; // iPad Safari가 이전 좌표를 다시 넘기는 경우 건너뜀
       const [x, y] = toWorld(ce.clientX, ce.clientY), P = gest.s.p;
-      if (Math.hypot(x - P[P.length - 3], y - P[P.length - 2]) < 0.8 / view.k) continue;
+      if (Math.hypot(x - P[P.length - 3], y - P[P.length - 2]) < 0.25 / view.k) continue; // 작은 글씨도 끊기지 않게 촘촘히
       P.push(r1(x), r1(y), pr(ce));
     }
     drawLive(); return;
@@ -1059,16 +1098,16 @@ pad.addEventListener('pointerdown', e => {
   try { pad.setPointerCapture(e.pointerId); } catch {}
   padLast = e.timeStamp;
   if (pen.t === 'er') { padLive = 'er'; padErase(e); return; }
-  padLive = {c: pen.c, w: PENW[pen.z] * PAD_W, h: pen.t === 'hl' ? 1 : 0, p: padPt(e)};
-  $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', padLive.h ? .35 : 1);
+  padLive = {c: pen.c, w: PENW[pen.z] * PAD_W, h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: padPt(e)};
+  $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', strokeAlpha(padLive));
 });
 pad.addEventListener('pointermove', e => {
   if (!padLive) return; e.preventDefault();
   if (padLive === 'er') { padErase(e); return; }
   const list = e.getCoalescedEvents?.() || [];
   for (const ce of (list.length ? list : [e])) {
-    if (ce.timeStamp < padLast) continue; padLast = ce.timeStamp;
-    const q = padPt(ce), P = padLive.p; if (Math.hypot(q[0] - P[P.length - 3], q[1] - P[P.length - 2]) < 0.8) continue;
+    if (ce.timeStamp <= padLast) continue; padLast = ce.timeStamp;
+    const q = padPt(ce), P = padLive.p; if (Math.hypot(q[0] - P[P.length - 3], q[1] - P[P.length - 2]) < 0.25) continue;
     P.push(...q);
   }
   $('padLive').setAttribute('d', strokePath(padLive));
@@ -1115,7 +1154,7 @@ function wrapText(ctx, text, W) {
   }
   return out;
 }
-function fillStroke(ctx, s) { ctx.globalAlpha = s.h ? 0.35 : 1; ctx.fillStyle = s.c; ctx.fill(new Path2D(strokePath(s))); ctx.globalAlpha = 1; }
+function fillStroke(ctx, s) { ctx.globalAlpha = strokeAlpha(s); ctx.fillStyle = s.c; ctx.fill(new Path2D(strokePath(s))); ctx.globalAlpha = 1; }
 function drawNodeTo(ctx, n, s, el) {
   const cs = getComputedStyle(el), x = n.x - s.w / 2, y = n.y - s.h / 2;
   const shp = shapeOf(n), bw = parseFloat(cs.borderTopWidth) || 0;
