@@ -135,7 +135,7 @@ function drawMini() {
     const s = stage.getBoundingClientRect();
     view.x = s.width / 2 - wx * view.k; view.y = s.height / 2 - wy * view.k; applyView();
   };
-  miniCv.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); drag = true; miniCv.setPointerCapture(e.pointerId); go(e); });
+  miniCv.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); drag = true; try { miniCv.setPointerCapture(e.pointerId); } catch {} go(e); });
   miniCv.addEventListener('pointermove', e => { if (drag) go(e); });
   const up = () => { if (drag) { drag = false; saveViewSoon(); } };
   miniCv.addEventListener('pointerup', up); miniCv.addEventListener('pointercancel', up);
@@ -1296,7 +1296,7 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   // '목록으로' 단추: 목록에서 들어왔으면 기록을 되돌린다
   let fromHome = !location.hash;
   window.addEventListener('hashchange', e => {
-    const was = new URL(e.oldURL).hash, now = location.hash;
+    let was = ''; try { was = new URL(e.oldURL).hash; } catch {} const now = location.hash;
     if (/^#m-/.test(now)) fromHome = !was; else if (!now) fromHome = true;
   });
   $('back').onclick = () => { if (fromHome && /^#m-/.test(location.hash) && history.length > 1) history.back(); else location.hash = ''; };
@@ -1317,4 +1317,45 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
 
   // 길게 누르기 메뉴 막기 (글 고치는 곳·입력 칸은 그대로)
   $('editor').addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,.editing,[contenteditable="true"],[contenteditable="plaintext-only"]')) e.preventDefault(); });
+}
+
+/* ================= 18. 쓰는 동안 미니맵·확대 막대가 손바닥에 눌리지 않게 =================
+   - 펜슬이 화면에 닿으면 오른쪽 아래 미니맵·확대 막대를 흐리게 하고 손이 닿아도 반응하지 않게 (뗀 뒤 1.5초 지나면 원래대로)
+   - 손바닥이 펜슬보다 먼저 미니맵에 닿아 화면이 움직였으면, 곧이어 펜슬이 닿을 때 화면 위치를 되돌림 */
+{
+  const ed = $('editor'), WRITE_HOLD = 1500;
+  let writeT = 0, miniTouch = null; // {id, t, view, cancelled}
+  const quietEls = () => [document.getElementById('minimap'), document.getElementById('zoomBar')].filter(el => el && !el.hidden && el.offsetParent !== null);
+  // 흐려진 동안엔 손이 그 자리(아래 화면)에 닿아도 손바닥으로 봄
+  const isQuiet = (el, x, y) => el?.closest?.('#minimap,#zoomBar') || (ed.classList.contains('writing') && quietEls().some(q => { const r = q.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; }));
+  const palmIds = new Set();
+  window.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen') {
+      if (e.target.closest?.('#stage') && (mode === 'ink' || penWrites)) { clearTimeout(writeT); ed.classList.add('writing'); } // 펜슬로 선택하는 설정이면 흐리지 않음
+      // 손바닥이 먼저 미니맵을 건드린 경우 → 그 이동을 되돌리고 남은 움직임은 무시
+      if (miniTouch && !miniTouch.cancelled && performance.now() - miniTouch.t < PALM_BEFORE) {
+        view = {...miniTouch.view}; applyView(); miniTouch.cancelled = true; window.extrasSoon?.();
+      }
+      return;
+    }
+    if (e.pointerType !== 'touch' || !isQuiet(e.target, e.clientX, e.clientY)) return;
+    // 쓰는 중이거나 막 뗀 직후의 손 = 손바닥
+    if (penDown || performance.now() - penUpAt < PALM_AFTER || ed.classList.contains('writing')) { e.preventDefault(); e.stopImmediatePropagation(); palmIds.add(e.pointerId); return; }
+    miniTouch = {id: e.pointerId, t: performance.now(), view: {...view}, cancelled: false};
+  }, true);
+  for (const t of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, e => {
+    if (e.pointerType !== 'touch') return;
+    if (palmIds.has(e.pointerId)) { e.stopImmediatePropagation(); if (t !== 'pointermove') palmIds.delete(e.pointerId); return; }
+    if (miniTouch?.cancelled && e.pointerId === miniTouch.id) { e.stopImmediatePropagation(); if (t !== 'pointermove') miniTouch = null; }
+  }, true);
+  const penLift = e => {
+    if (e.pointerType !== 'pen') return;
+    clearTimeout(writeT); writeT = setTimeout(() => ed.classList.remove('writing'), WRITE_HOLD);
+  };
+  window.addEventListener('pointerup', penLift, true);
+  window.addEventListener('pointercancel', penLift, true);
+  const endWrite = () => { clearTimeout(writeT); ed.classList.remove('writing'); };
+  window.addEventListener('hashchange', endWrite);
+  window.addEventListener('blur', endWrite); // 앱 전환·화면 잠금으로 펜 뗌 신호가 안 와도 풀림
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endWrite(); });
 }
