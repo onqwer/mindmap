@@ -78,8 +78,12 @@ function inspTopicHTML() {
   const n = cur.nodes[sel];
   if (!n) return '<p class="inspempty">주제를 하나 고르면 그 주제의 색·모양·선을 바꿀 수 있어요.<br><small>여러 주제에 한 번에 적용하려면 고른 뒤 아래 "모든 주제에 적용"을 누르세요.</small></p>';
   const sh = shapeOf(n), ln = lineOf(n);
-  return (n.p ? '<h4>색</h4><div class="sw">' + PAL().map(c => `<button data-c="${c}" class="${n.c === c ? 'on' : ''}" style="background:${c}"></button>`).join('')
-      + `<button data-c="" class="auto${n.c ? '' : ' on'}" title="가지 색 따르기">자동</button></div>` : '')
+  // 중심 주제(처음 상자)는 진한 색 몇 가지 + 테마 색, '자동' = 테마의 중심 색
+  const isRoot = n.id === cur.root; // 부모 없는 떨어진 주제와 구분
+  const cols = isRoot ? ROOT_COLS() : PAL();
+  return (isRoot ? '<h4>중심 주제</h4><p class="insphint">처음 만든 상자예요. 색·모양을 바꿔도 가지 색은 그대로예요.</p>' : '')
+    + '<h4>색</h4><div class="sw">' + cols.map(c => `<button data-c="${c}" class="${n.c === c ? 'on' : ''}" style="background:${c}"></button>`).join('')
+      + `<button data-c="" class="auto${n.c ? '' : ' on'}" title="${isRoot ? '테마 기본 색' : '가지 색 따르기'}">자동</button></div>`
     + '<h4>상자 모양</h4><div class="opts">' + SHAPES.map(([k, l]) => `<button data-sh="${k}" class="${sh === k ? 'on' : ''}">${icn(SH_ICON[k])}${l}</button>`).join('') + '</div>'
     + (n.p ? '<h4>들어오는 선</h4><div class="opts">' + LINES.map(([k, l]) => `<button data-ln="${k}" class="${ln === k ? 'on' : ''}">${icn(LN_ICON[k])}${l}</button>`).join('') + '</div>'
       + '<h4>선 두께</h4><div class="opts">' + WIDTHS.map(([k, l]) => `<button data-lw="${k}" class="${widthOf(n) === k ? 'on' : ''}">${icn(k === 'auto' ? '<path d="M3 20C22 20 22 4 41 4" stroke-width="4"/><path d="M30 20h11" stroke-width="1.5"/>' : `<path d="M3 12H41" stroke-width="${k}"/>`)}${l}</button>`).join('') + '</div>'

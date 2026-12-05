@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.0.1';
+const APP_VERSION = '3.1.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -13,6 +13,8 @@ const ls = {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const r1 = v => Math.round(v * 10) / 10;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// 배경색 위에 읽히는 글자색 (밝으면 진한 글자)
+function inkOn(hex) { const v = parseInt(hex.slice(1), 16); const L = (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) / 255; return L > 0.62 ? '#1b1d21' : '#ffffff'; }
 function mixHex(a, b, t) { // a를 t만큼, b를 1-t만큼 섞음
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const A = p(a), B = p(b);
@@ -75,7 +77,7 @@ function preview(m) {
   for (const n of ns) { const p = m.nodes[n.p]; if (p) out += `<path d="M${p.x} ${p.y}C${(p.x + n.x) / 2} ${p.y} ${(p.x + n.x) / 2} ${n.y} ${n.x} ${n.y}" fill="none" stroke="${col.get(n.id)}" stroke-width="${p.id === m.root ? 3.2 : 2}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
   const base = T?.base || '#ffffff';
   for (const n of ns) out += n.id === m.root
-    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="14" fill="${T?.root || '#2b2f36'}"/>`
+    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="14" fill="${n.c || T?.root || '#2b2f36'}"/>`
     : `<rect x="${n.x - 36}" y="${n.y - 12}" width="72" height="24" rx="8" fill="${mixHex(col.get(n.id), base, n.p === m.root ? 0.16 : 0.06)}" stroke="${col.get(n.id)}" stroke-opacity=".7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
   if (T?.bg) out = `<rect x="${cx - w}" y="${cy - h}" width="${w * 2}" height="${h * 2}" fill="${T.bg}"/>` + out;
   return `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
@@ -156,6 +158,8 @@ const tops = () => Object.values(cur.nodes).filter(n => !n.p).sort((a, b) => (a.
 // 테마(theme.js)가 있으면 그 색을 씀
 const PAL = () => window.themePal?.() || BR;
 const ROOTC = () => window.themeRoot?.() || '#2b2f36';
+// 중심 주제에 고를 수 있는 색: 진한 색 몇 가지 + 흰색·노랑 + 테마 가지 색
+const ROOT_COLS = () => [...new Set(['#2b2f36', '#1b2f4a', '#3d405b', '#5b3a29', '#ffffff', '#fff3a3', ...PAL()])];
 function info() {
   const I = new Map();
   const walk = (id, d, col, side, hid) => {
@@ -205,6 +209,8 @@ function syncEls() {
     if (el.style.width !== wv) { el.style.width = wv; el.style.maxWidth = n.w ? 'none' : ''; }
     if (el.style.minHeight !== hv) el.style.minHeight = hv;
     el.style.setProperty('--c', inf.col);
+    if (inf.d === 0 && n.c) { el.style.setProperty('--rc', n.c); el.style.setProperty('--rtx', inkOn(n.c)); } // 중심 주제 색 직접 고름
+    else if (el.style.getPropertyValue('--rc')) { el.style.removeProperty('--rc'); el.style.removeProperty('--rtx'); }
     const NB = window.themeBase?.() || '#ffffff';
     el.style.setProperty('--bd', mixHex(inf.col, NB, 0.5));
     el.style.setProperty('--bg1', mixHex(inf.col, NB, 0.12));
@@ -605,7 +611,7 @@ function updateBars() {
   if (!show) { $('colorFly').hidden = true; $('styleFly').hidden = true; return; }
   const n = cur.nodes[sel], k = CH.get(sel)?.length || 0;
   $('nbSib').disabled = !n.p;
-  $('nbColor').hidden = sel === cur.root;
+  $('nbColor').hidden = false; // 중심 주제도 색을 고를 수 있음
   $('nbFold').hidden = !k; $('nbFold').textContent = n.f ? `펼치기 (${k})` : '접기';
   $('nbColorDot').style.background = INF.get(sel)?.col || '#888';
   $('nbDel').disabled = sel === cur.root;
@@ -626,7 +632,7 @@ $('nbConn').onclick = () => sel && startConnect(sel);
 $('nbColor').onclick = e => {
   const f = $('colorFly');
   if (!f.hidden) { f.hidden = true; return; }
-  f.innerHTML = PAL().map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('') + '<button data-c="" title="기본 색" style="background:#fff;font-size:12px">기본</button>';
+  f.innerHTML = (sel === cur.root ? ROOT_COLS() : PAL()).map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('') + '<button data-c="" title="기본 색" style="background:#fff;font-size:12px">기본</button>';
   const r = e.currentTarget.getBoundingClientRect();
   f.hidden = false; f.style.top = (r.bottom + 8) + 'px'; f.style.left = Math.max(8, Math.min(innerWidth - f.offsetWidth - 8, r.left + r.width / 2 - f.offsetWidth / 2)) + 'px';
 };

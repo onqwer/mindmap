@@ -120,7 +120,7 @@ function drawMini() {
   }
   for (const id of els.keys()) {
     const b = elemBox(id); if (!b) continue;
-    R(b, id === cur.root ? ROOTC() : (INF.get(id)?.col || '#868e96'));
+    R(b, id === cur.root ? (cur.nodes[id].c || ROOTC()) : (INF.get(id)?.col || '#868e96'));
   }
   // 보이는 영역
   ctx.fillStyle = '#1c62d61a'; ctx.strokeStyle = '#1c62d6'; ctx.lineWidth = 1.5;

@@ -458,9 +458,9 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
   .tbar::after{content:'';flex:0 0 2px}
 }
 /* ---------- 지도 테마 · 디자인 다듬기 (v3.0) ---------- */
-.node.d0{background:var(--root,#2b2f36);border-color:var(--root,#2b2f36);color:var(--rootTx,#fff)}
-.node.d0.sh-fill{background:var(--root,#2b2f36)}
-.node.d0.sh-underline{border-bottom-color:var(--root,#2b2f36)}
+.node.d0{background:var(--rc,var(--root,#2b2f36));border-color:var(--rc,var(--root,#2b2f36));color:var(--rtx,var(--rootTx,#fff))}
+.node.d0.sh-fill{background:var(--rc,var(--root,#2b2f36))}
+.node.d0.sh-underline{border-bottom-color:var(--rc,var(--root,#2b2f36))}
 .node.sh-underline{border-bottom-color:var(--c)}
 .node.d1:not(.sh-underline):not(.sh-none):not(.sh-fill){box-shadow:0 1px 2px #0000000d,0 3px 10px -4px color-mix(in srgb,var(--c) 35%,transparent)}
 .node.sel,.item.sel{outline:2px solid var(--blue);outline-offset:3px;box-shadow:0 0 0 6px #3366ff1f}
@@ -485,7 +485,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 .th-dark.lod #stage,.th-dark #stage.nodots{background-image:none}
 .th-dark .node{background:var(--bg1);color:#e9ecf1;box-shadow:none}
 .th-dark .node.sh-underline,.th-dark .node.sh-none{color:#e9ecf1}
-.th-dark .node.d0{color:var(--rootTx);background:var(--root);border-color:var(--root)}
+.th-dark .node.d0{color:var(--rtx,var(--rootTx));background:var(--rc,var(--root));border-color:var(--rc,var(--root))}
 .th-dark .node.sh-fill{background:var(--bg2)}
 .th-dark .node.d0 .tx.ph:empty::before{color:#0007}
 .th-dark .node .tx.ph:empty::before{color:#fff6}
@@ -495,7 +495,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 /* 노트 */
 .th-paper #stage{background-color:#fbf7ec;background-image:linear-gradient(#ece3cb 1px,transparent 1px);background-size:100% 30px}
 .th-paper .node{color:#2f2a24}
-.th-paper .node.d0{color:var(--rootTx)}
+.th-paper .node.d0{color:var(--rtx,var(--rootTx))}
 /* ---------- 서식 패널 · 글꼴 · 확대 막대 · 테마로 시작 (v3.0) ---------- */
 #world{font-family:var(--mapFont,inherit)}
 .font-hand #world .node,.font-hand #world .item{font-size-adjust:.56}
@@ -518,6 +518,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 .inspbody .sw button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .inspbody .sw button.on{box-shadow:0 0 0 2.5px var(--blue)}
 .inspbody .sw button.auto{width:auto;border-radius:15px;padding:0 10px;font-size:12px;background:#fff}
+.insphint{margin:-2px 2px 4px;color:var(--mut);font-size:12.5px;line-height:1.5}
 .inspempty{color:var(--mut);font-size:14px;line-height:1.6;margin:18px 4px}
 .fontlist{display:flex;flex-direction:column;gap:4px}
 .fontlist button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border-radius:11px;text-align:left}
