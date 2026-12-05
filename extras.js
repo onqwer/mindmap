@@ -895,7 +895,7 @@ document.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopImmediatePropagation();
   if (!ls.get('penSeen')) { ls.set('penSeen', 1); toast('펜슬로 바로 쓸 수 있어요 · 선택·이동은 손가락으로'); }
   finishEdit(true); clearMulti(true); if (connectFrom) { connectFrom = null; render(); }
-  if (gest?.type === 'draw') commitDraw(gest);
+  if (gest?.type === 'draw') commitDraw(gest); else revertPalm();
   gest = null; for (const [id, p] of ptrs) if (p.touch) ptrs.delete(id); // 손바닥 무시
   ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: false});
   try { stage.setPointerCapture(e.pointerId); } catch {}
@@ -938,3 +938,89 @@ function setPenWrites(on) {
   $('mPng').before(b);
 }
 COMMANDS.push(['펜슬로 바로 쓰기 켜기/끄기', '', '애플펜슬 필기 손글씨 손가락', () => setPenWrites(!penWrites)]);
+
+/* ================= 11. 필기(펜) 모드에서 손가락으로도 그리기 =================
+   손가락 하나 = 그리기, 두 손가락 = 이동·확대.
+   이 기기에서 애플펜슬을 쓴 적이 있으면 손바닥이 그려지지 않게 손가락 필기는 하지 않는다. */
+const fingerDraws = () => mode === 'ink' && !ls.get('penSeen');
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen' && !ls.get('penSeen')) { ls.set('penSeen', 1); penDockUI(); }
+  if (e.pointerType !== 'touch' || !cur || presenting || $('editor').hidden || !e.target.closest('#stage')) return;
+  // 손가락으로 그리던 중 두 번째 손가락 → 그리던 획을 버리고 확대·이동으로
+  if (gest?.finger) {
+    if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+    $('liveInk')?.removeAttribute('d');
+    if (gest.type === 'erase' && gest.changed) undo();
+    gest = null; return; // app.js가 두 손가락으로 보고 확대를 시작
+  }
+  if (!fingerDraws() || gest || [...ptrs.values()].some(p => p.touch)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: true});
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false, finger: true}; eraseAt(wx, wy); }
+  else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, finger: true, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, p: [r1(wx), r1(wy), 50]}}; drawLive(); }
+}, true);
+
+/* ================= 12. 손바닥 무시 강화 =================
+   브라우저는 펜촉(pointerType 'pen')과 손가락('touch')은 구분해 주지만, 손가락과 손바닥은 둘 다 'touch'다.
+   그래서 시간으로 가른다: 펜슬이 닿아 있는 동안과 뗀 뒤 잠깐은 닿는 손을 손바닥으로 본다.
+   손이 먼저 닿고 곧바로 펜슬이 오면, 그 손이 한 일(화면 이동·끌기)을 되돌린다. */
+const PALM_AFTER = 600, PALM_BEFORE = 350;
+let penDown = false, penUpAt = 0, lastTouch = null; // lastTouch: {t, sel, view}
+function revertPalm() {
+  if (!gest || !lastTouch || performance.now() - lastTouch.t > PALM_BEFORE) return;
+  if (gest.type === 'pan') { view = {...lastTouch.view}; applyView(); }
+  else if (gest.type === 'node' && gest.moved) revertDrag(gest);
+  else if (gest.type === 'item' && gest.moved) boardRevert(gest);
+  else if (gest.type === 'pinch' || gest.type === 'none') { view = {...lastTouch.view}; applyView(); }
+  if (sel !== lastTouch.sel) { sel = lastTouch.sel; render(); }
+  ls.set('palmHits', (ls.get('palmHits') || 0) + 1);
+}
+window.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') {
+    penDown = true;
+    // 필기 모드는 app.js가 처리 → 손이 먼저 만든 동작만 되돌림
+    if (mode === 'ink' && gest && gest.type !== 'draw') { revertPalm(); }
+    return;
+  }
+  if (e.pointerType !== 'touch' || !cur || !ls.get('penSeen') || !e.target.closest?.('#stage')) return;
+  if (penDown || performance.now() - penUpAt < PALM_AFTER) { e.preventDefault(); e.stopImmediatePropagation(); return; } // 손바닥
+  lastTouch = {t: performance.now(), sel, view: {...view}};
+}, true);
+const penUp = e => { if (e.pointerType === 'pen') { penDown = false; penUpAt = performance.now(); } };
+window.addEventListener('pointerup', penUp, true);
+window.addEventListener('pointercancel', penUp, true);
+// 손바닥으로 무시한 접촉의 나머지 이벤트도 막음
+for (const t of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, e => {
+  if (e.pointerType === 'touch' && !ptrs.has(e.pointerId) && (penDown || performance.now() - penUpAt < PALM_AFTER) && e.target.closest?.('#stage')) e.stopImmediatePropagation();
+}, true);
+
+/* ================= 13. 도구 접기·펼치기 =================
+   왼쪽 도구 막대와 펜 도구 막대(편집 모드·필기 모드 공용)를 접어 화면을 넓게 쓴다. 상태는 기기에 기억. */
+{
+  const CHEV_L = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', CHEV_R = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+  const tg = document.createElement('button'); tg.className = 'rtoggle'; tg.dataset.xtool = 'fold';
+  $('rail').prepend(tg);
+  const railUIx = () => { const m = !!ls.get('railMin'); $('editor').classList.toggle('rail-min', m); tg.innerHTML = (m ? CHEV_R : CHEV_L) + (m ? '펼치기' : '접기'); tg.title = m ? '도구 펼치기' : '도구 접기'; };
+  tg.addEventListener('pointerdown', e => e.preventDefault());
+  tg.onclick = () => { ls.set('railMin', !ls.get('railMin')); railUIx(); };
+  railUIx();
+}
+function penToggleHTML() {
+  const m = !!ls.get('penMin');
+  return `<button class="pdt" title="${m ? '펜 도구 펼치기' : '펜 도구 접기'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>'}</svg></button>`;
+}
+{
+  const _r = renderPenBars;
+  renderPenBars = function () {
+    _r(); // inkBar·padPen·penDock 채움
+    const m = !!ls.get('penMin');
+    for (const bar of [$('inkBar'), penDock]) { bar.insertAdjacentHTML('afterbegin', penToggleHTML()); bar.classList.toggle('min', m); }
+  };
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.pdt')) return;
+    ls.set('penMin', !ls.get('penMin')); renderPenBars();
+  });
+  renderPenBars();
+}
