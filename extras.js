@@ -1116,62 +1116,104 @@ inkDlg.addEventListener('click', e => { if (e.target === inkDlg) inkDlg.close();
 const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
 const ORIENT = o => `<svg viewBox="0 0 24 24">${o === 'v' ? '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M8 4l4-2 4 2"/>' : '<rect x="9" y="3" width="6" height="18" rx="2"/><path d="M4 8l-2 4 2 4"/>'}</svg>`;
 const movers = [];
-function makeMovable(el, key, defO) {
-  const st = {x: null, y: null, o: defO, ...(ls.get(key) || {})};
+const RSZ = '<svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>';
+/* el: 옮길 창, key: 저장 이름, defO: 'v'|'h'(막대) 또는 'p'(설정창: 가로·세로 둘 다 크기 조절)
+   opt.orient: 가로/세로 단추, opt.auto: 내용이 다시 그려져도 손잡이를 자동으로 다시 붙임 */
+function makeMovable(el, key, defO, opt = {}) {
+  const panel = defO === 'p';
+  const st = {x: null, y: null, o: defO, len: null, w: null, h: null, ...(ls.get(key) || {})};
+  if (panel) st.o = 'p';
+  el.classList.add('movable', panel ? 'mpanel' : 'mbar');
   const save = () => ls.set(key, st);
+  const S = (k, v) => { if (el.style[k] !== v) el.style[k] = v; };
+  const ensure = () => {
+    if (!el.querySelector(':scope > .grip')) el.insertAdjacentHTML('afterbegin', `<button class="grip" title="끌어서 옮기기 (두 번 누르면 원래 자리·크기)">${GRIP}</button>` + (opt.orient ? '<button class="orient"></button>' : ''));
+    if (!el.querySelector(':scope > .rszb')) el.insertAdjacentHTML('beforeend', `<button class="rszb" title="끌어서 길이 늘이기·줄이기">${RSZ}</button>`);
+  };
   const apply = () => {
-    el.classList.toggle('vert', st.o === 'v'); el.classList.toggle('horz', st.o === 'h');
-    el.querySelectorAll(':scope > .orient').forEach(b => { b.innerHTML = ORIENT(st.o); b.title = st.o === 'v' ? '가로로 놓기' : '세로로 놓기'; });
-    if (st.x == null) { el.classList.remove('moved'); el.style.left = el.style.top = el.style.maxHeight = el.style.maxWidth = ''; return; }
-    el.classList.add('moved');
+    ensure();
+    if (!panel) { el.classList.toggle('vert', st.o === 'v'); el.classList.toggle('horz', st.o === 'h'); }
+    el.querySelectorAll(':scope > .orient').forEach(b => { const t = st.o === 'v' ? '가로로 놓기' : '세로로 놓기'; if (b.title !== t) { b.innerHTML = ORIENT(st.o); b.title = t; } });
     const ed = $('editor').getBoundingClientRect();
-    el.style.maxHeight = st.o === 'v' ? `${Math.max(120, ed.height - st.y - 10)}px` : '';
-    el.style.maxWidth = st.o === 'h' ? `${Math.max(160, ed.width - st.x - 10)}px` : '';
-    const r = el.getBoundingClientRect();
-    st.x = Math.round(Math.min(Math.max(4, st.x), Math.max(4, ed.width - r.width - 4)));
-    st.y = Math.round(Math.min(Math.max(4, st.y), Math.max(4, ed.height - r.height - 4)));
-    el.style.left = st.x + 'px'; el.style.top = st.y + 'px';
+    // 길이(크기)
+    if (panel) {
+      S('width', st.w ? Math.min(st.w, ed.width - 8) + 'px' : ''); S('maxWidth', st.w ? 'none' : '');
+      S('height', st.h ? Math.min(st.h, ed.height - 8) + 'px' : ''); S('maxHeight', st.h ? 'none' : '');
+      S('overflow', st.w || st.h ? 'auto' : '');
+    } else {
+      const main = st.o === 'v' ? 'height' : 'width', other = main === 'height' ? 'width' : 'height';
+      S(other, ''); S(main, st.len ? Math.min(st.len, (main === 'height' ? ed.height : ed.width) - 8) + 'px' : '');
+      S(main === 'height' ? 'maxHeight' : 'maxWidth', st.len ? 'none' : '');
+      S(main === 'height' ? 'maxWidth' : 'maxHeight', '');
+    }
+    // 위치
+    if (st.x == null) { el.classList.remove('moved'); if (!panel) { S('left', ''); S('top', ''); } return; }
+    el.classList.add('moved');
+    if (!el.hidden && el.offsetParent) {
+      if (!panel && !st.len) {
+        if (st.o === 'v') S('maxHeight', `${Math.max(120, ed.height - st.y - 10)}px`);
+        else S('maxWidth', `${Math.max(160, ed.width - st.x - 10)}px`);
+      }
+      const r = el.getBoundingClientRect();
+      st.x = Math.round(Math.min(Math.max(4, st.x), Math.max(4, ed.width - r.width - 4)));
+      st.y = Math.round(Math.min(Math.max(4, st.y), Math.max(4, ed.height - r.height - 4)));
+    }
+    S('left', st.x + 'px'); S('top', st.y + 'px');
   };
   let drag = null;
   el.addEventListener('pointerdown', e => {
-    const g = e.target.closest('.grip'); if (!g || g.parentElement !== el) return;
+    const g = e.target.closest('.grip, .rszb'); if (!g || g.parentElement !== el) return;
     e.preventDefault(); e.stopPropagation();
     const r = el.getBoundingClientRect(), ed = $('editor').getBoundingClientRect();
-    drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: r.left - ed.left, y0: r.top - ed.top, moved: false};
+    drag = {id: e.pointerId, rs: g.classList.contains('rszb'), sx: e.clientX, sy: e.clientY, x0: r.left - ed.left, y0: r.top - ed.top, w0: r.width, h0: r.height,
+      k: !el.classList.contains('moved') && getComputedStyle(el).transform !== 'none' ? 2 : 1, moved: false}; // 가운데 맞춤 막대는 양쪽으로 늘어남
     try { el.setPointerCapture(e.pointerId); } catch {}
   });
   el.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    drag.moved = true; st.x = drag.x0 + dx; st.y = drag.y0 + dy; apply();
+    drag.moved = true;
+    if (drag.rs) {
+      if (panel) { st.w = Math.round(Math.max(180, drag.w0 + dx)); st.h = Math.round(Math.max(90, drag.h0 + dy)); }
+      else if (st.o === 'v') st.len = Math.round(Math.max(110, drag.h0 + dy));
+      else st.len = Math.round(Math.max(130, drag.w0 + dx * drag.k));
+    } else { st.x = drag.x0 + dx; st.y = drag.y0 + dy; }
+    apply();
   });
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     const g = drag; drag = null;
-    if (g.moved) { save(); return; }
-    const now = Date.now(); // 손잡이를 두 번 누르면 원래 자리
-    if (el._gripTap && now - el._gripTap < 400) { st.x = st.y = null; apply(); save(); toast('원래 자리로 옮겼어요'); el._gripTap = 0; }
+    if (g.moved) { save(); el._dragEnd = Date.now(); return; }
+    if (g.rs) return;
+    const now = Date.now(); // 손잡이를 두 번 누르면 원래 자리·크기
+    if (el._gripTap && now - el._gripTap < 400) { st.x = st.y = st.len = st.w = st.h = null; apply(); save(); toast('원래 자리·크기로 돌렸어요'); el._gripTap = 0; }
     else el._gripTap = now;
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', e => {
+    if (e.target.closest('.grip, .rszb')?.parentElement === el) { e.stopPropagation(); return; }
     const b = e.target.closest('.orient'); if (!b || b.parentElement !== el) return;
-    st.o = st.o === 'v' ? 'h' : 'v'; apply(); save();
-  });
+    e.stopPropagation(); st.o = st.o === 'v' ? 'h' : 'v'; st.len = null; apply(); save();
+  }, true);
+  if (opt.auto) { // 내용을 새로 그리거나 다른 코드가 위치를 정해도 내가 정한 자리·크기를 지킴
+    let busy = false;
+    new MutationObserver(() => { if (busy) return; busy = true; try { apply(); } finally { Promise.resolve().then(() => busy = false); } })
+      .observe(el, {childList: true, attributes: true, attributeFilter: ['hidden', 'style']});
+  }
   const m = {el, st, apply}; movers.push(m); return m;
 }
-window.addEventListener('resize', () => movers.forEach(m => m.st.x != null && m.apply()));
-const moveBtns = () => `<button class="grip" title="끌어서 옮기기 (두 번 누르면 원래 자리)">${GRIP}</button><button class="orient"></button>`;
+window.addEventListener('resize', () => movers.forEach(m => m.apply()));
+const moveBtns = () => `<button class="grip" title="끌어서 옮기기 (두 번 누르면 원래 자리·크기)">${GRIP}</button><button class="orient"></button>`;
 
 // 왼쪽 도구 막대
 $('rail').insertAdjacentHTML('afterbegin', moveBtns());
 for (const b of $('rail').querySelectorAll(':scope > .grip, :scope > .orient')) b.addEventListener('pointerdown', e => { if (!b.classList.contains('grip')) e.preventDefault(); });
-const railMover = makeMovable($('rail'), 'railPos', 'v');
+const railMover = makeMovable($('rail'), 'railPos', 'v', {orient: true});
 railMover.apply();
 
 // 펜 도구 막대 (편집·필기 모드 공용) + 펜슬로 선택 켜기/끄기
-const penMover = makeMovable(penDock, 'penPos', 'h');
+const penMover = makeMovable(penDock, 'penPos', 'h', {orient: true});
 const pselHTML = () => `<button class="psel${penWrites ? '' : ' on'}" title="켜면 펜슬로 요소를 고르고 옮깁니다. 끄면 펜슬로 씁니다">${penWrites ? '펜슬 선택 끔' : '펜슬 선택 켬'}</button>`;
 {
   const _r = renderPenBars;
@@ -1194,3 +1236,11 @@ penDockUI = function () {
   if (show) penMover.apply();
 };
 renderPenBars(); penDockUI();
+
+/* ================= 16. 선택·설정 창도 옮기기 · 길이 조절 =================
+   선택 막대(노드·요소), 도구를 고르면 뜨는 설정창, 색·모양 창 */
+makeMovable($('nodeBar'), 'pos:nodeBar', 'h', {orient: true, auto: true});
+makeMovable($('itemBar'), 'pos:itemBar', 'h', {orient: true, auto: true});
+makeMovable($('colorFly'), 'pos:colorFly', 'h', {auto: true});
+makeMovable($('itemFly'), 'pos:itemFly', 'p', {auto: true});
+makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
