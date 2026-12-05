@@ -95,13 +95,7 @@ const themeHTML = () => '<h4>지도 테마</h4><div class="thopts">' + Object.en
   $('styleFly').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { e.stopPropagation(); setTheme(b.dataset.th); } }, true);
   // 더보기 메뉴에서 바로 고르는 테마 창 (주제를 고르지 않아도)
   const b = document.createElement('button'); b.id = 'mTheme'; b.textContent = '지도 테마 바꾸기';
-  b.onclick = () => { $('moreMenu').hidden = true; setTimeout(openThemeFly, 0); }; // 바깥 누름으로 바로 닫히지 않게 다음 차례에 엶
+  b.onclick = () => { $('moreMenu').hidden = true; window.openInspector?.('map'); }; // 서식 패널(ui.js)의 지도 탭
   $('mRename').after(b);
   for (const [k, T] of Object.entries(THEMES)) COMMANDS.push([`테마: ${T.name}`, '', `테마 색 디자인 스타일 ${T.desc}`, () => setTheme(k), () => !!cur]);
-}
-function openThemeFly() {
-  const f = $('styleFly');
-  f.innerHTML = themeHTML(); f.hidden = false;
-  const r = $('moreBtn').getBoundingClientRect();
-  f.style.top = (r.bottom + 8) + 'px'; f.style.left = Math.max(8, innerWidth - f.offsetWidth - 12) + 'px';
 }

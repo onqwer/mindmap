@@ -39,7 +39,7 @@ function applyFont() {
   const f = fontOf(cur);
   $('editor').style.setProperty('--mapFont', f[2] + FONT_FALLBACK);
   $('editor').classList.toggle('font-hand', f[4] === '손글씨');
-  if (!fontLoaded.has(f[0])) loadFont(f[0]).then(() => { if (cur && fontOf(cur)[0] === f[0]) { render(); window.miniSoon?.(); } });
+  if (!fontLoaded.has(f[0])) loadFont(f[0]).then(() => { if (cur && fontOf(cur)[0] === f[0]) { render(); if (typeof drawMini === 'function') drawMini(); } });
 }
 function setFont(k) {
   if (!cur || (cur.font || 'pretendard') === k) return;
@@ -61,7 +61,10 @@ function openInspector(tab) {
   inspRender();
 }
 function closeInspector() { insp.hidden = true; $('editor').classList.remove('insp-open'); $('inspBtn')?.classList.remove('on'); }
-window.closeInspector = closeInspector;
+window.closeInspector = closeInspector; window.openInspector = openInspector;
+{ // 개요 패널을 열면 서식 패널은 닫음 (같은 오른쪽 자리)
+  const _sl = setLayers; setLayers = function (on) { if (on && !insp.hidden) closeInspector(); _sl(on); };
+}
 const icn = (d, extra = '') => `<svg viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ${extra}>${d}</svg>`;
 function inspMapHTML() {
   const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard';
@@ -94,7 +97,7 @@ function inspRender() {
   body.scrollTop = top;
   if (inspTab === 'map') FONTS.forEach(f => loadFont(f[0], `${f[1]} 가나다 Aa`)); // 미리보기용 글자만 받기
 }
-const inspSoon = () => { if (insp.hidden || inspRaf) return; inspRaf = requestAnimationFrame(() => { inspRaf = 0; inspRender(); }); };
+const inspSoon = () => { if (insp.hidden || inspRaf) return; inspRaf = setTimeout(() => { inspRaf = 0; inspRender(); }, 30); }; // rAF는 화면이 가려지면 멈출 수 있어 타이머로
 insp.addEventListener('pointerdown', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }); // 글자 고치는 중에도 입력이 끊기지 않게
 insp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
