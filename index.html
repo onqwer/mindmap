@@ -552,6 +552,50 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 #minimap,#zoomBar{transition:opacity .2s}
 .writing #minimap,.writing #zoomBar{opacity:.12;pointer-events:none!important}
 .writing #minimap *,.writing #zoomBar *{pointer-events:none!important}
+/* ===== v3.2 편집 강화 ===== */
+#qadd{position:absolute;inset:0;pointer-events:none;z-index:5}
+#qadd button{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border:0;background:none;pointer-events:auto;display:grid;place-items:center;touch-action:none}
+#qadd button svg{width:22px;height:22px;border-radius:50%;background:var(--blue,#1c62d6);stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;box-shadow:0 1px 4px #0003;transition:transform .12s}
+#qadd button:hover svg,#qadd button:focus-visible svg{transform:scale(1.18)}
+#editor .subbar.anch:not(.moved){left:var(--ax)!important;top:var(--ay)!important;transform:none!important;max-width:calc(100% - 16px)}
+#editor.dragsel .subbar.anch,#editor.dragsel #qadd{visibility:hidden}
+.writing #qadd{opacity:.15;pointer-events:none}
+#rail [data-tool].armed{background:var(--blue-soft,#e7efff);color:var(--blue,#1c62d6);box-shadow:inset 0 0 0 2px var(--blue,#1c62d6)}
+#rail [data-xtool="lock"].on{background:var(--blue-soft,#e7efff);color:var(--blue,#1c62d6)}
+#stage.placing{cursor:crosshair}
+#replRow{display:flex;gap:4px;align-items:center;flex-basis:100%;margin-top:4px}
+#findBox.repl{flex-wrap:wrap}
+#replRow input{flex:1;min-width:0}
+#expDlg,#saveFailDlg{border:0;border-radius:16px;padding:20px 22px;width:min(440px,calc(100vw - 24px));box-shadow:0 12px 40px #0004}
+#expDlg::backdrop,#saveFailDlg::backdrop{background:#0004}
+#expDlg h3,#saveFailDlg h3{margin:0 0 12px;font-size:18px}
+#expDlg label{display:block;font-size:13px;color:#6b7280;margin:12px 0 6px}
+#expDlg [hidden]{display:none!important}
+.eseg{display:flex;flex-wrap:wrap;gap:6px}
+.eseg button{min-height:38px;padding:0 12px;border-radius:10px}
+.eseg button.on{background:var(--blue-soft,#e7efff);border-color:var(--blue,#1c62d6);color:var(--blue,#1c62d6);font-weight:600}
+.dlgBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.dlgBtns button{min-height:40px;padding:0 14px;border-radius:10px}
+#bkNudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 auto 14px;max-width:1100px;padding:10px 14px;border-radius:12px;background:#fff8e1;border:1px solid #f3d27a;font-size:14px}
+#bkNudge span{flex:1;min-width:200px}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--blue,#1c62d6);outline-offset:2px}
+.present #qadd{display:none}
+/* ===== v3.2 메뉴 색 ===== */
+button.on{background:var(--blue-soft,#e7efff);border-color:var(--blue-line,#9dbbf3)}
+button.pri{color:var(--blue-ink,#fff)}
+#insp .uiacc button{border-radius:50%}
+#insp .uimode{grid-template-columns:repeat(3,1fr)}
+body.ui-dark{--panel:#23262d;--ink:#e9ebef;--mut:#9aa0aa;--line:#3a3e47;--line2:#30333a;color-scheme:dark}
+body.ui-dark :is(.island,#rail,.subbar,#minimap,#zoomBar,.menu,#itemFly,#styleFly,#colorFly,#findBox,#layers,#insp,#penDock,#palDlg,#expDlg,#saveFailDlg,#noteFly,#toast){background:#23262df2!important;color:#e9ebef;border-color:#3a3e47!important}
+body.ui-dark :is(.island,#rail,.subbar,#minimap,#zoomBar,.menu,#itemFly,#styleFly,#colorFly,#findBox,#layers,#insp,#penDock,#palDlg,#expDlg,#saveFailDlg,#noteFly,#toast) button:not(.pri):not(.danger):not([style*="background"]){background:transparent;color:inherit;border-color:#3a3e47}
+body.ui-dark :is(.island,#rail,.subbar,#minimap,#zoomBar,.menu,#itemFly,#styleFly,#colorFly,#findBox,#layers,#insp,#penDock,#palDlg,#expDlg,#saveFailDlg,#noteFly,#toast) button.on:not([style*="background"]){background:var(--blue-soft)!important;color:var(--blue)!important;border-color:transparent}
+body.ui-dark :is(.island,#rail,.subbar,#minimap,#zoomBar,.menu,#itemFly,#styleFly,#colorFly,#findBox,#layers,#insp,#penDock,#palDlg,#expDlg,#saveFailDlg,#noteFly,#toast) :is(input,textarea){background:#2c3038;color:#e9ebef;border-color:#3a3e47}
+body.ui-dark :is(.island,#rail,.subbar,#minimap,#zoomBar,.menu,#itemFly,#styleFly,#colorFly,#findBox,#layers,#insp,#penDock,#palDlg,#expDlg,#saveFailDlg,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:#9aa0aa}
+body.ui-dark .mbar>.grip,body.ui-dark .mbar>.rszb{background:#23262df2!important}
+body.ui-dark .inspt{background:#2c3038}
+body.ui-dark .tbar .ttl,body.ui-dark #mapTitle{color:#e9ebef}
+body.ui-dark .vsep{background:#3a3e47}
+body.ui-dark #palList button.on{background:var(--blue-soft)}
 </style>
 </head>
 <body>
@@ -663,5 +707,6 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 <script src="extras.js"></script>
 <script src="theme.js"></script>
 <script src="ui.js"></script>
+<script src="edit.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.1.1';
+const APP_VERSION = '3.2.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -501,10 +501,10 @@ let saveT;
 function save() {
   if (!cur) return; cur.updated = Date.now(); if (!cur.named) cur.name = titleOf(cur); pruneEdges();
   clearTimeout(saveT); const m = cur;
-  saveT = setTimeout(() => { saveT = null; dbPut(m).then(() => window.onMapSaved?.()).catch(e => toast('저장 실패: ' + e.message)); }, 300);
+  saveT = setTimeout(() => { saveT = null; dbPut(m).then(() => window.onMapSaved?.()).catch(e => { toast('저장 실패: ' + e.message); window.onSaveFail?.(e); }); }, 300);
   updateUndo();
 }
-function flush() { if (saveT && cur) { clearTimeout(saveT); saveT = null; dbPut(cur).then(() => window.onMapSaved?.()).catch(() => {}); } }
+function flush() { if (saveT && cur) { clearTimeout(saveT); saveT = null; dbPut(cur).then(() => window.onMapSaved?.()).catch(e => window.onSaveFail?.(e)); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { finishEdit(true); flush(); } });
 window.addEventListener('pagehide', () => { finishEdit(true); flush(); });
 
@@ -746,9 +746,12 @@ $('mKeys').onclick = () => {
     'Delete: 지우기 · 방향키: 주제 이동 · Esc: 선택 해제',
     'Ctrl+Z / Ctrl+Y: 되돌리기 / 다시',
     'Ctrl + / Ctrl - : 확대/축소 · Ctrl+0: 전체 맞춤',
-    'Ctrl+D: 보드 요소 복제',
+    'Ctrl+D: 보드 요소 복제 · Ctrl+C/X/V: 복사·잘라내기·붙여넣기',
+    '목록 글(들여쓰기·- 글머리표·# 제목) 붙여넣기: 주제로 바뀜',
+    '보드 요소: Tab 오른쪽 상자 · Enter 아래 상자 · Alt+방향키 그 방향 상자 · ] [ 맨 앞/뒤',
+    'Shift+0: 100% · Shift+1: 전체 맞춤 · Shift+2: 선택한 곳 맞춤',
     '', '[찾기·선택·발표]',
-    'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · F5: 프레젠테이션',
+    'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · Ctrl+H: 찾아 바꾸기 · F5: 프레젠테이션',
     'Shift+끌기: 범위로 여러 개 선택 · Shift+클릭: 선택에 더하기/빼기',
     'Ctrl+A: 모두 선택 · 여러 개 선택 후 방향키: 조금씩 옮기기',
     'M: 미니맵 켜기/끄기 · L: 개요 패널 · P: 펜 모드 · ?: 이 안내',
@@ -1213,14 +1216,8 @@ async function shareFile(blob, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 const fileBase = () => titleOf(cur).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 40) || 'mindmap';
-$('mPng').onclick = async () => {
-  $('moreMenu').hidden = true; finishEdit(true);
-  const b = bounds(); if (!b) return;
-  const M = 40, x0 = b.x0 - M, y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, H = b.y1 - b.y0 + 2 * M;
-  let sc = 2; if (W * H * sc * sc > 16e6) sc = Math.sqrt(16e6 / (W * H));
-  const cv = document.createElement('canvas'); cv.width = Math.ceil(W * sc); cv.height = Math.ceil(H * sc);
-  const ctx = cv.getContext('2d'); ctx.fillStyle = window.themeBg?.() || '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+/* 지도 전체를 캔버스(또는 같은 함수를 가진 SVG 기록기)에 그린다 */
+function drawMapTo(ctx) {
   boardExport(ctx);
   ctx.lineCap = 'round';
   for (const p of $('links').querySelectorAll('path')) {
@@ -1234,8 +1231,23 @@ $('mPng').onclick = async () => {
   for (const [id, el] of els) if (!el.hidden && cur.nodes[id] && sz.get(id)) drawNodeTo(ctx, cur.nodes[id], sz.get(id), el);
   cur.ink.forEach(s => fillStroke(ctx, s));
   window.exportAnchorInk?.(ctx); // 박스·도형에 붙은 펜 글씨
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  await shareFile(blob, fileBase() + '.png');
+}
+/* opt: sc(배율), bg(배경색 또는 'none'), box(이 영역만, 세계 좌표) */
+async function exportPng(opt = {}) {
+  finishEdit(true);
+  const b = opt.box || bounds(); if (!b) return null;
+  const M = opt.box ? 16 : 40, x0 = b.x0 - M, y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, H = b.y1 - b.y0 + 2 * M;
+  let sc = opt.sc || 2; if (W * H * sc * sc > 16e6) sc = Math.sqrt(16e6 / (W * H));
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(W * sc); cv.height = Math.ceil(H * sc);
+  const ctx = cv.getContext('2d'), bg = opt.bg || window.themeBg?.() || '#ffffff';
+  if (bg !== 'none') { ctx.fillStyle = bg; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+  drawMapTo(ctx);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+$('mPng').onclick = async () => {
+  $('moreMenu').hidden = true;
+  const blob = await exportPng(); if (blob) await shareFile(blob, fileBase() + '.png');
 };
 $('mJson').onclick = async () => {
   $('moreMenu').hidden = true; finishEdit(true); flush();
