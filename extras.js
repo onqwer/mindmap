@@ -1149,16 +1149,19 @@ function makeMovable(el, key, defO, opt = {}) {
     // 위치
     if (st.x == null) { el.classList.remove('moved'); if (!panel) { S('left', ''); S('top', ''); } return; }
     el.classList.add('moved');
+    // 화면 안으로 맞춘 값은 저장값(st)을 바꾸지 않는다 → 안드로이드 키보드가 잠깐 화면을 줄여도 자리가 그대로
+    let x = st.x, y = st.y;
     if (!el.hidden && el.offsetParent) {
       if (!panel && !st.len) {
-        if (st.o === 'v') S('maxHeight', `${Math.max(120, ed.height - st.y - 10)}px`);
-        else S('maxWidth', `${Math.max(160, ed.width - st.x - 10)}px`);
+        if (st.o === 'v') S('maxHeight', `${Math.max(120, ed.height - Math.max(4, y) - 10)}px`);
+        else S('maxWidth', `${Math.max(160, ed.width - Math.max(4, x) - 10)}px`);
       }
       const r = el.getBoundingClientRect();
-      st.x = Math.round(Math.min(Math.max(4, st.x), Math.max(4, ed.width - r.width - 4)));
-      st.y = Math.round(Math.min(Math.max(4, st.y), Math.max(4, ed.height - r.height - 4)));
+      x = Math.round(Math.min(Math.max(4, x), Math.max(4, ed.width - r.width - 4)));
+      y = Math.round(Math.min(Math.max(4, y), Math.max(4, ed.height - r.height - 4)));
     }
-    S('left', st.x + 'px'); S('top', st.y + 'px');
+    el._cx = x; el._cy = y;
+    S('left', x + 'px'); S('top', y + 'px');
   };
   let drag = null;
   el.addEventListener('pointerdown', e => {
@@ -1180,6 +1183,7 @@ function makeMovable(el, key, defO, opt = {}) {
       else st.len = Math.round(Math.max(130, drag.w0 + dx * drag.k));
     } else { st.x = drag.x0 + dx; st.y = drag.y0 + dy; }
     apply();
+    if (!drag.rs && el._cx != null) { st.x = el._cx; st.y = el._cy; } // 끌어 놓은 자리는 화면 안 값으로 저장
   });
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -1244,3 +1248,72 @@ makeMovable($('itemBar'), 'pos:itemBar', 'h', {orient: true, auto: true});
 makeMovable($('colorFly'), 'pos:colorFly', 'h', {auto: true});
 makeMovable($('itemFly'), 'pos:itemFly', 'p', {auto: true});
 makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
+
+/* ================= 17. 안드로이드 대응 =================
+   - 뒤로 가기(제스처·버튼): 열린 창·메뉴·발표를 먼저 닫는다 (CloseWatcher, 크롬 120+)
+   - 화면 위 '목록으로' 단추가 기록을 쌓지 않게 (뒤로 가기 두 번 문제)
+   - 갤럭시 S펜 옆 단추를 누른 채 쓰면 지우개
+   - 길게 누를 때 뜨는 메뉴·글자 선택 막기 */
+{
+  // 닫을 수 있는 것들 (위에 있는 것부터)
+  const OV = [
+    ['presenting', () => presenting, () => endPresent()],
+    ['inkDlg', null, null], // dialog는 브라우저가 알아서 닫음
+    ['noteFly', () => !noteFly.hidden, () => closeNote()],
+    ['colorFly', () => !$('colorFly').hidden, () => { $('colorFly').hidden = true; }],
+    ['styleFly', () => !$('styleFly').hidden, () => { $('styleFly').hidden = true; }],
+    ['itemFly', () => !$('itemFly').hidden, () => { $('itemFly').hidden = true; $('itemFly')._insert = null; }],
+    ['moreMenu', () => !$('moreMenu').hidden, () => { $('moreMenu').hidden = true; }],
+    ['findBox', () => !findBox.hidden, () => closeFind()],
+    ['layers', () => !layers.hidden, () => { layers.hidden = true; $('layersBtn')?.classList.remove('on'); }],
+    ['select', () => !!cur && !$('editor').hidden && (sel != null || msel.size > 0), () => { clearMulti?.(true); select(null); }],
+  ].filter(o => o[1]);
+  const anyOpen = () => OV.some(o => { try { return o[1](); } catch { return false; } });
+  let watcher = null;
+  const isAndroid = /Android/i.test(navigator.userAgent); // 데스크톱에선 Esc가 겹치지 않게 안드로이드만
+  const sync = () => {
+    if (!isAndroid || typeof CloseWatcher !== 'function') return;
+    if (anyOpen() && !watcher) {
+      try {
+        watcher = new CloseWatcher();
+        watcher.onclose = () => {
+          watcher = null;
+          const o = OV.find(o => { try { return o[1](); } catch { return false; } });
+          if (o) o[2]();
+          setTimeout(sync, 0); // 아직 열린 게 있으면 다음 뒤로 가기도 받기
+        };
+      } catch { watcher = null; }
+    } else if (!anyOpen() && watcher) { const w = watcher; watcher = null; w.onclose = null; w.destroy(); }
+  };
+  window.androidBackSync = sync;
+  window.androidBackTest = () => (watcher ? (watcher.requestClose(), true) : false); // 시험용: 뒤로 가기 흉내
+  const mo = new MutationObserver(() => queueMicrotask(sync));
+  mo.observe($('editor'), {attributes: true, attributeFilter: ['hidden', 'class']});
+  for (const el of [noteFly, $('colorFly'), $('styleFly'), $('itemFly'), $('moreMenu'), findBox, layers, $('nodeBar'), $('itemBar')]) mo.observe(el, {attributes: true, attributeFilter: ['hidden']});
+  if (isAndroid) for (const ev of ['pointerup', 'keyup', 'hashchange']) window.addEventListener(ev, () => setTimeout(sync, 0));
+
+  // '목록으로' 단추: 목록에서 들어왔으면 기록을 되돌린다
+  let fromHome = !location.hash;
+  window.addEventListener('hashchange', e => {
+    const was = new URL(e.oldURL).hash, now = location.hash;
+    if (/^#m-/.test(now)) fromHome = !was; else if (!now) fromHome = true;
+  });
+  $('back').onclick = () => { if (fromHome && /^#m-/.test(location.hash) && history.length > 1) history.back(); else location.hash = ''; };
+
+  // S펜 옆 단추(오른쪽 버튼) 또는 지우개 끝 → 그 획만 지우개
+  const penErase = e => e.pointerType === 'pen' && !!((e.buttons & 32) || (e.buttons & 2) || e.button === 5 || e.button === 2);
+  // 지우개로 바꿔 둔 상태는 펜을 떼거나(어느 펜 포인터든), 다음 펜 누름이 오면 반드시 되돌린다 (이벤트가 빠져도 'er'로 남지 않게)
+  let eraseKeep = null;
+  const eraseRestore = () => { if (eraseKeep !== null) { pen.t = eraseKeep; eraseKeep = null; } };
+  window.addEventListener('pointerdown', e => { // window capture = 펜 그리기 처리(document)보다 먼저
+    if (e.pointerType !== 'pen') return;
+    eraseRestore();
+    if (!penErase(e) || pen.t === 'er') return;
+    eraseKeep = pen.t; pen.t = 'er';
+  }, true);
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => { if (e.pointerType === 'pen') eraseRestore(); }, true);
+  window.addEventListener('blur', eraseRestore);
+
+  // 길게 누르기 메뉴 막기 (글 고치는 곳·입력 칸은 그대로)
+  $('editor').addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,.editing,[contenteditable="true"],[contenteditable="plaintext-only"]')) e.preventDefault(); });
+}

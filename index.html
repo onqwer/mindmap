@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -234,7 +234,7 @@ dialog#palDlg{border:0;border-radius:14px;padding:0;width:min(94vw,520px);max-wi
 /* =========== 디자인 다듬기 (v2.3) — 떠 있는 도구 묶음 · 점 격자 · 선 아이콘 =========== */
 :root{--bg:#f5f5f2;--panel:#ffffff;--ink:#1b1d21;--mut:#6b7079;--line:#e6e4de;--line2:#efede8;--blue:#3366ff;--blue-soft:#ebf0ff;--blue-line:#b8c9ff;--red:#e5484d;
   --r:12px;--sh1:0 1px 2px rgba(17,20,28,.06),0 1px 1px rgba(17,20,28,.04);--sh2:0 2px 6px rgba(17,20,28,.06),0 8px 24px rgba(17,20,28,.08);--sh3:0 12px 40px rgba(17,20,28,.18);
-  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 button{border-radius:10px;border-color:var(--line);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s}
 button:active:not(:disabled){transform:scale(.97)}
@@ -448,6 +448,15 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 .present .movable{display:none!important}
 .rail-min #rail>.rszb{display:none}
 #itemFly{width:min(calc(100vw - 24px),400px)}
+/* ---------- 안드로이드·좁은 화면 (v2.9) ---------- */
+@media (max-width:560px){
+  .tbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:6px;padding-left:8px;padding-right:8px;pointer-events:auto}
+  .tbar::-webkit-scrollbar{display:none}
+  .tbar>.island{flex:none}
+  .tbar>.sp{flex:0 0 0;min-width:0}
+  .mtitle{max-width:34vw}
+  .tbar::after{content:'';flex:0 0 2px}
+}
 </style>
 </head>
 <body>
