@@ -44,13 +44,22 @@ function shapePath(k, w, h) {
     default: return `M0 0H${w}V${h}H0Z`;
   }
 }
-const textColorOf = it => it.tc || (it.k === 'shape' && isDark(it.c) ? '#ffffff' : '#1f2328');
+/* 도형 채우기 방식: solid(채움) · outline(테두리만) · dashed(점선 테두리) · soft(옅은 채움) */
+function shapeStyle(it) {
+  const fl = it.fl || 'solid', c = it.c || '#ffffff', bc = it.bc === 'none' ? 'none' : (it.bc || '#343a40');
+  const line = c.toLowerCase() === '#ffffff' ? (bc === 'none' ? '#343a40' : bc) : c;
+  if (fl === 'outline') return {fill: 'none', stroke: line, w: 2.5, dash: ''};
+  if (fl === 'dashed') return {fill: 'none', stroke: line, w: 2.5, dash: '9 6'};
+  if (fl === 'soft') return {fill: mixHex(c, '#ffffff', 0.28), stroke: line, w: 2, dash: ''};
+  return {fill: c, stroke: bc, w: 2, dash: ''};
+}
+const textColorOf = it => it.tc || (it.k === 'shape' && (!it.fl || it.fl === 'solid') && isDark(it.c) ? '#ffffff' : '#1f2328');
 
 /* ---------- 그리기 ---------- */
 function itemHTML(it) {
   const t = esc(it.t || '');
   switch (it.k) {
-    case 'shape': return `<svg class="shp" viewBox="0 0 ${it.w} ${it.h}"><path d="${shapePath(it.sk, it.w, it.h)}" fill="${it.c}" stroke="${it.bc === 'none' ? 'none' : (it.bc || '#343a40')}" stroke-width="2" stroke-linejoin="round"/></svg><div class="itx">${t}</div>`;
+    case 'shape': { const S = shapeStyle(it); return `<svg class="shp" viewBox="0 0 ${it.w} ${it.h}"><path d="${shapePath(it.sk, it.w, it.h)}" fill="${S.fill}" stroke="${S.stroke}" stroke-width="${S.w}" stroke-linejoin="round"${S.dash ? ` stroke-dasharray="${S.dash}"` : ''}/></svg><div class="itx">${t}</div>`; }
     case 'card': return `<i class="strip" style="background:${it.c}"></i><div class="itx">${t}</div>`;
     case 'table': return `<table>${it.cells.map((row, r) => `<tr>${row.map((v, c) => `<td data-r="${r}" data-c="${c}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
     case 'image': return `<img src="${cur.imgs?.[it.img] || ''}" alt="">`;
@@ -69,7 +78,7 @@ function renderItems() {
     seen.add(it.id);
     let el = ielS.get(it.id);
     if (!el) { el = document.createElement('div'); el.dataset.iid = it.id; ielS.set(it.id, el); }
-    const sig = JSON.stringify([it.k, it.t, it.c, it.bc, it.sk, it.w, it.h, it.cells, it.img, cur.imgs?.[it.img]?.length, it.dev, it.u]);
+    const sig = JSON.stringify([it.k, it.t, it.c, it.bc, it.sk, it.fl, it.w, it.h, it.cells, it.img, cur.imgs?.[it.img]?.length, it.dev, it.u]);
     if (el._sig !== sig && editing !== it.id) {
       el._sig = sig; el.innerHTML = itemHTML(it) + '<div class="rsz" title="크기 조절"></div>';
       const tx = el.querySelector('.itx'); if (tx) tx.dataset.ph = PH[it.k] ?? '';
@@ -558,7 +567,7 @@ function boardExport(ctx) {
       case 'section': rr(12, it.c, '#ced4da'); break;
       case 'frame': { const r = it.dev === 'phone' ? 38 : it.dev === 'tablet' ? 26 : 10; ctx.beginPath(); ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#343a40'; ctx.stroke(); if (it.dev === 'browser') { ctx.fillStyle = '#343a40'; ctx.fillRect(x, y, w, 34); } if (it.dev === 'phone') { ctx.beginPath(); ctx.roundRect(x + w / 2 - 45, y + 10, 90, 22, 12); ctx.fillStyle = '#343a40'; ctx.fill(); } break; }
       case 'sticky': ctx.shadowColor = '#0003'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; rr(3, it.c); ctx.shadowColor = 'transparent'; break;
-      case 'shape': { ctx.translate(x, y); const P = new Path2D(shapePath(it.sk, it.w, it.h)); ctx.fillStyle = it.c; ctx.fill(P); if (it.bc !== 'none') { ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = it.bc || '#343a40'; ctx.stroke(P); } break; }
+      case 'shape': { ctx.translate(x, y); const P = new Path2D(shapePath(it.sk, it.w, it.h)), S = shapeStyle(it); if (S.fill !== 'none') { ctx.fillStyle = S.fill; ctx.fill(P); } if (S.stroke !== 'none') { ctx.lineWidth = S.w; ctx.lineJoin = 'round'; ctx.strokeStyle = S.stroke; ctx.setLineDash(S.dash ? S.dash.split(' ').map(Number) : []); ctx.stroke(P); ctx.setLineDash([]); } break; }
       case 'card': rr(8, '#ffffff', '#dee2e6', 1); ctx.beginPath(); ctx.roundRect(x, y, 7, h, [8, 0, 0, 8]); ctx.fillStyle = it.c; ctx.fill(); break;
       case 'link': rr(10, '#ffffff', '#dee2e6', 1); ctx.font = `18px ${getComputedStyle(el).fontFamily}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillText('🔗', x + 12, y + 10); break;
       case 'image': { const im = el.querySelector('img'); if (im?.naturalWidth) { const k = Math.min(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k; ctx.drawImage(im, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); } break; }

@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -750,6 +750,9 @@ $('mKeys').onclick = () => {
     '목록 글(들여쓰기·- 글머리표·# 제목) 붙여넣기: 주제로 바뀜',
     '보드 요소: Tab 오른쪽 상자 · Enter 아래 상자 · Alt+방향키 그 방향 상자 · ] [ 맨 앞/뒤',
     'Shift+0: 100% · Shift+1: 전체 맞춤 · Shift+2: 선택한 곳 맞춤',
+    'Ctrl+G: 묶기 · Ctrl+Shift+G: 묶음 풀기 · Ctrl+Shift+L: 잠금',
+    'Ctrl+Alt+C / Ctrl+Alt+V: 서식 복사 / 붙이기 · ＋를 끌어 다른 요소에 놓으면 연결',
+    '개요 패널: 고른 줄을 한 번 더 누르면 글 고치기 · Enter 새 줄 · Tab/Shift+Tab 들여쓰기',
     '', '[찾기·선택·발표]',
     'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · Ctrl+H: 찾아 바꾸기 · F5: 프레젠테이션',
     'Shift+끌기: 범위로 여러 개 선택 · Shift+클릭: 선택에 더하기/빼기',

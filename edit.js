@@ -74,7 +74,7 @@ function placeQA() {
   const show = !!(cur && (it && !isBack(it) || n) && mode === 'edit' && !msel.size && !presenting && !connectFrom && !ED.classList.contains('dragsel'));
   const b = show && elemBox(sel);
   if (!b || (b.x1 - b.x0) * view.k < 18) { qa.hidden = true; return; }
-  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = 20;
+  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 20; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
   const dirs = qaDirs(), pos = {t: [cx, y0 - o], r: [x1 + o, cy], b: [cx, y1 + o], l: [x0 - o, cy]};
   qa.hidden = false;
   for (const btn of qa.children) {
@@ -134,7 +134,7 @@ window.addEventListener('hashchange', () => { qa.hidden = true; ED.classList.rem
 
 /* ---------- 3. 복사 · 잘라내기 · 붙여넣기 ---------- */
 let clip = null;
-const nodeLabel = n => (n.t || '').replace(/\s*\n\s*/g, ' / ').trim() || (n.ink ? '(손글씨)' : '');
+const nodeLabel = n => { const t = (n.t || '').replace(/\s*\n\s*/g, ' / ').trim() || (n.ink ? '(손글씨)' : ''); return t && ((n.ic ? n.ic + ' ' : '') + t + (n.pg != null ? ` (${n.pg}%)` : '') + (n.tg?.length ? ' ' + n.tg.map(x => '#' + x.replace(/\s+/g, '_')).join(' ') : '')); };
 function clipText(c) {
   const kids = new Map(), ids = new Set(c.nodes.map(n => n.id)), out = [];
   for (const n of c.nodes) if (ids.has(n.p)) { if (!kids.has(n.p)) kids.set(n.p, []); kids.get(n.p).push(n); }
@@ -183,9 +183,11 @@ function pasteClip(c = clip) {
   }
   if (!cur.root || !cur.nodes[cur.root]) cur.root = out.find(id => !cur.nodes[id].p) || cur.root;
   for (const [k, v] of Object.entries(c.imgs)) if (!cur.imgs[k]) cur.imgs[k] = v;
+  const gmap = new Map(); // 붙인 것끼리 새 묶음 (원래 묶음에 섞이지 않게)
   for (const it of c.items.slice().sort((a, b) => (a.z || 0) - (b.z || 0))) {
     const id = nid(it.id);
     cur.items[id] = {...JSON.parse(JSON.stringify(it)), id, x: r1(it.x + dx), y: r1(it.y + dy), z: isBack(it) ? minZ() - 1 : maxZ() + 1};
+    if (it.g) { if (!gmap.has(it.g)) gmap.set(it.g, uid()); cur.items[id].g = gmap.get(it.g); }
     out.push(id);
   }
   for (const e of c.edges) { const id = uid(); cur.edges[id] = {...e, id, a: nid(e.a), b: nid(e.b)}; }
@@ -324,6 +326,7 @@ async function clipPaste() {
   } catch { if (clip) pasteClip(); else toast('클립보드를 읽지 못했어요'); }
 }
 window.clipCopy = clipCopy; window.clipPaste = clipPaste;
+window.quickItem = quickItem; window.quickNode = quickNode; window.refreshSelUI = refreshNow; window.toEd = toEd;
 
 /* ---------- 5. 저장 보호 ---------- */
 (async () => { try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) ls.set('persist', await navigator.storage.persist()); } catch {} })();

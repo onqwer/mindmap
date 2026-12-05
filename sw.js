@@ -1,9 +1,9 @@
 // 앱 파일을 저장해 두어 오프라인에서도 열리게 함. 앱을 고치면 VERSION을 올릴 것.
-const VERSION = 'mindmap-v3.2.0';
-const SHELL = ['./', 'index.html', 'app.js', 'board.js', 'templates.js', 'sync.js', 'extras.js', 'theme.js', 'ui.js', 'edit.js','manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = 'mindmap-v3.3.0';
+const SHELL = ['./', 'index.html', 'app.js', 'board.js', 'templates.js', 'sync.js', 'extras.js', 'theme.js', 'ui.js', 'edit.js', 'power.js','manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))) /* 브라우저 HTTP 캐시의 옛 파일을 담지 않게 */.then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mindmap-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));

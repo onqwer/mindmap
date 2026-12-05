@@ -596,6 +596,36 @@ body.ui-dark .inspt{background:#2c3038}
 body.ui-dark .tbar .ttl,body.ui-dark #mapTitle{color:#e9ebef}
 body.ui-dark .vsep{background:#3a3e47}
 body.ui-dark #palList button.on{background:var(--blue-soft)}
+/* ===== v3.3 2차 편집 강화 ===== */
+#rsz8,#eends{position:absolute;inset:0;pointer-events:none;z-index:5}
+#rsz8 button,#eends button{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;touch-action:none;min-height:0;border-radius:0}
+#rsz8 button::after{content:'';position:absolute;left:9px;top:9px;width:12px;height:12px;background:#fff;border:2px solid var(--blue);border-radius:3px;box-sizing:border-box;box-shadow:0 1px 3px #0002}
+#rsz8 [data-h=n],#rsz8 [data-h=s]{cursor:ns-resize}#rsz8 [data-h=e],#rsz8 [data-h=w]{cursor:ew-resize}
+#rsz8 [data-h=nw],#rsz8 [data-h=se]{cursor:nwse-resize}#rsz8 [data-h=ne],#rsz8 [data-h=sw]{cursor:nesw-resize}
+#eends button{cursor:grab}
+#eends button::after{content:'';position:absolute;left:7px;top:7px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-sizing:border-box;box-shadow:0 1px 3px #0003}
+#ctmp{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;display:none;overflow:visible}
+#ctmp path{stroke:var(--blue);stroke-width:2;stroke-dasharray:6 5;fill:none}
+#editor.rsz8on .item.sel .rsz{display:none!important}
+#editor.dragsel #rsz8,#editor.dragsel #eends{visibility:hidden}
+.writing #rsz8,.writing #eends{opacity:.15;pointer-events:none}
+.present #rsz8,.present #eends,.present #ctmp{display:none!important}
+.item.locked::after{content:'🔒';position:absolute;right:-9px;top:-11px;font-size:13px;line-height:1;pointer-events:none}
+.item.grouped.msel{outline-style:dashed}
+body.painting #stage{cursor:copy}
+.node>.nic{position:absolute;left:-11px;top:-14px;font-size:19px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px #0003)}
+.node>.npg{position:absolute;right:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--pc,#3366ff) calc(var(--p)*1%),#e9ecef 0);box-shadow:0 0 0 2px #fff;font-size:11px;font-weight:700;color:#fff;display:grid;place-items:center;pointer-events:none}
+.node>.ntg{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px;pointer-events:none}
+.node>.ntg i{font-style:normal;font-size:11px;line-height:1.5;padding:0 7px;border-radius:9px;background:var(--bg2,#eef1f5);color:#1f2328}
+#insp .nicons{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#insp .nicons button{font-size:19px;min-height:38px;padding:0}
+#insp .nicons .nnone{grid-column:span 2;font-size:13px}
+#insp .pgopts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#insp .pgopts button{min-height:36px;font-size:13px}
+#insp .ntags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#insp .ntags button{min-height:30px;border-radius:15px;font-size:13px;padding:0 10px}
+#ntgIn{flex:1;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px}
+.lyt.olEdit{background:#fff;color:#1f2328;outline:2px solid var(--blue);border-radius:4px;padding:0 4px;-webkit-user-select:text;user-select:text;cursor:text}
 </style>
 </head>
 <body>
@@ -708,5 +738,6 @@ body.ui-dark #palList button.on{background:var(--blue-soft)}
 <script src="theme.js"></script>
 <script src="ui.js"></script>
 <script src="edit.js"></script>
+<script src="power.js"></script>
 </body>
 </html>
