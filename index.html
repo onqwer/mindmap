@@ -374,17 +374,37 @@ dialog#padDlg,dialog#tplDlg{border-radius:18px;box-shadow:var(--sh3)}
 #penDock button.on{background:var(--blue-soft);color:var(--blue)}
 #penDock .pc.on{background:none}
 /* 펜 막대가 위에 있으면 선택 막대·찾기·개요는 그 아래로 */
-#editor:has(#penDock:not([hidden])) .subbar,#editor:has(#penDock:not([hidden])) #findBox,#editor:has(#penDock:not([hidden])) #layers{top:calc(env(safe-area-inset-top) + 122px)}
-.present #penDock,.inkmode #penDock{display:none!important}
+#editor:has(#penDock:not([hidden]):not(.moved)) .subbar,#editor:has(#penDock:not([hidden]):not(.moved)) #findBox,#editor:has(#penDock:not([hidden]):not(.moved)) #layers{top:calc(env(safe-area-inset-top) + 122px)}
+.present #penDock{display:none!important}
+#inkBar{display:none!important} /* 필기 모드도 펜 막대(#penDock) 하나로 */
 
 /* ---------- 도구 접기·펼치기 (v2.5.1) ---------- */
 #rail .rtoggle{min-height:34px;font-size:10px;color:var(--mut)}
 #rail .rtoggle svg{width:18px;height:18px}
-.rail-min #rail>:not(.rtoggle):not([data-tool="pen"]){display:none}
+.rail-min #rail>:not(.rtoggle):not([data-tool="pen"]):not(.grip){display:none}
 .rail-min #rail{padding:4px}
 .pdt{min-width:30px!important;padding:0!important;color:var(--mut)}
-.penbar.min>:not(.pdt):not(.pc.on):not([data-pt].on){display:none}
+.penbar.min>:not(.pdt):not(.pc.on):not([data-pt].on):not(.grip):not(.psel){display:none}
 #inkBar.min,#penDock.min{gap:0}
+
+/* ---------- 도구 막대 옮기기 · 가로/세로 (v2.7) ---------- */
+#rail.moved,#penDock.moved{transform:none;right:auto;bottom:auto}
+.grip,.orient{min-height:0!important;color:var(--mut)!important}
+.grip{cursor:grab;touch-action:none}
+.grip:active{cursor:grabbing}
+.grip svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.orient svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rail .grip,#rail .orient{height:26px;width:54px}
+#penDock .grip,#penDock .orient{width:30px;padding:0!important}
+#rail.horz{flex-direction:row;align-items:center;max-height:none;overflow-x:auto;overflow-y:hidden;max-width:calc(100% - 24px)}
+#rail.horz hr{border-top:0;border-left:1px solid var(--line2);margin:6px 3px;align-self:stretch}
+#rail.horz .grip,#rail.horz .orient{width:26px;height:46px}
+#penDock.vert{flex-direction:column;max-width:none;max-height:calc(100% - 100px);overflow-y:auto;overflow-x:hidden}
+#penDock.vert .vsep{width:auto;height:1px;margin:3px 4px}
+#penDock.vert .grip,#penDock.vert .orient{width:38px;height:26px}
+#penDock .psel{font-size:13px;white-space:nowrap}
+#penDock .psel.on{background:#fff4d6;color:#b76e00}
+#penDock.inkmode-dock .psel{display:none}
 
 /* ---------- 필기 설정 (v2.6) ---------- */
 dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px);max-width:none;max-height:92vh;box-shadow:var(--sh3)}

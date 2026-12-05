@@ -1109,3 +1109,88 @@ inkDlg.addEventListener('click', e => { if (e.target === inkDlg) inkDlg.close();
   $('mPenWrite').after(b);
   COMMANDS.push(['필기 설정', '', '펜 종류 떨림 보정 압력 감도 굵기 붓 만년필 연필 마커 볼펜', openInkSettings]);
 }
+
+/* ================= 15. 도구 막대 옮기기 · 가로/세로 · 펜슬로 선택 켜기/끄기 =================
+   왼쪽 도구 막대와 펜 도구 막대에 손잡이(끌어서 옮기기, 두 번 누르면 원래 자리)와 가로/세로 단추.
+   필기 모드도 같은 펜 막대를 쓴다 (예전 위쪽 inkBar는 숨김). */
+const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+const ORIENT = o => `<svg viewBox="0 0 24 24">${o === 'v' ? '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M8 4l4-2 4 2"/>' : '<rect x="9" y="3" width="6" height="18" rx="2"/><path d="M4 8l-2 4 2 4"/>'}</svg>`;
+const movers = [];
+function makeMovable(el, key, defO) {
+  const st = {x: null, y: null, o: defO, ...(ls.get(key) || {})};
+  const save = () => ls.set(key, st);
+  const apply = () => {
+    el.classList.toggle('vert', st.o === 'v'); el.classList.toggle('horz', st.o === 'h');
+    el.querySelectorAll(':scope > .orient').forEach(b => { b.innerHTML = ORIENT(st.o); b.title = st.o === 'v' ? '가로로 놓기' : '세로로 놓기'; });
+    if (st.x == null) { el.classList.remove('moved'); el.style.left = el.style.top = el.style.maxHeight = el.style.maxWidth = ''; return; }
+    el.classList.add('moved');
+    const ed = $('editor').getBoundingClientRect();
+    el.style.maxHeight = st.o === 'v' ? `${Math.max(120, ed.height - st.y - 10)}px` : '';
+    el.style.maxWidth = st.o === 'h' ? `${Math.max(160, ed.width - st.x - 10)}px` : '';
+    const r = el.getBoundingClientRect();
+    st.x = Math.round(Math.min(Math.max(4, st.x), Math.max(4, ed.width - r.width - 4)));
+    st.y = Math.round(Math.min(Math.max(4, st.y), Math.max(4, ed.height - r.height - 4)));
+    el.style.left = st.x + 'px'; el.style.top = st.y + 'px';
+  };
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grip'); if (!g || g.parentElement !== el) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = el.getBoundingClientRect(), ed = $('editor').getBoundingClientRect();
+    drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: r.left - ed.left, y0: r.top - ed.top, moved: false};
+    try { el.setPointerCapture(e.pointerId); } catch {}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; st.x = drag.x0 + dx; st.y = drag.y0 + dy; apply();
+  });
+  const up = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const g = drag; drag = null;
+    if (g.moved) { save(); return; }
+    const now = Date.now(); // 손잡이를 두 번 누르면 원래 자리
+    if (el._gripTap && now - el._gripTap < 400) { st.x = st.y = null; apply(); save(); toast('원래 자리로 옮겼어요'); el._gripTap = 0; }
+    else el._gripTap = now;
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.orient'); if (!b || b.parentElement !== el) return;
+    st.o = st.o === 'v' ? 'h' : 'v'; apply(); save();
+  });
+  const m = {el, st, apply}; movers.push(m); return m;
+}
+window.addEventListener('resize', () => movers.forEach(m => m.st.x != null && m.apply()));
+const moveBtns = () => `<button class="grip" title="끌어서 옮기기 (두 번 누르면 원래 자리)">${GRIP}</button><button class="orient"></button>`;
+
+// 왼쪽 도구 막대
+$('rail').insertAdjacentHTML('afterbegin', moveBtns());
+for (const b of $('rail').querySelectorAll(':scope > .grip, :scope > .orient')) b.addEventListener('pointerdown', e => { if (!b.classList.contains('grip')) e.preventDefault(); });
+const railMover = makeMovable($('rail'), 'railPos', 'v');
+railMover.apply();
+
+// 펜 도구 막대 (편집·필기 모드 공용) + 펜슬로 선택 켜기/끄기
+const penMover = makeMovable(penDock, 'penPos', 'h');
+const pselHTML = () => `<button class="psel${penWrites ? '' : ' on'}" title="켜면 펜슬로 요소를 고르고 옮깁니다. 끄면 펜슬로 씁니다">${penWrites ? '펜슬 선택 끔' : '펜슬 선택 켬'}</button>`;
+{
+  const _r = renderPenBars;
+  renderPenBars = function () {
+    _r();
+    penDock.insertAdjacentHTML('afterbegin', moveBtns());
+    penDock.querySelector('.pdt')?.insertAdjacentHTML('afterend', pselHTML());
+    penMover?.apply();
+  };
+  penDock.addEventListener('click', e => { if (e.target.closest('.psel')) setPenWrites(!penWrites); });
+  const _setPW = setPenWrites;
+  setPenWrites = function (on) { _setPW(on); renderPenBars(); };
+}
+// 펜 막대 보이기: 필기 모드이거나, 펜슬을 쓴 기기의 편집 모드
+penDockUI = function () {
+  const show = !!cur && !presenting && (mode === 'ink' || !!ls.get('penSeen'));
+  penDock.hidden = !show;
+  penDock.classList.toggle('inkmode-dock', mode === 'ink');
+  if (show && !penDock.firstChild) renderPenBars();
+  if (show) penMover.apply();
+};
+renderPenBars(); penDockUI();
