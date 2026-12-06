@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.5.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -77,7 +77,7 @@ function preview(m) {
   for (const n of ns) { const p = m.nodes[n.p]; if (p) out += `<path d="M${p.x} ${p.y}C${(p.x + n.x) / 2} ${p.y} ${(p.x + n.x) / 2} ${n.y} ${n.x} ${n.y}" fill="none" stroke="${col.get(n.id)}" stroke-width="${p.id === m.root ? 3.2 : 2}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
   const base = T?.base || '#ffffff';
   for (const n of ns) out += n.id === m.root
-    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="14" fill="${n.c || T?.root || '#2b2f36'}"/>`
+    ? `<rect x="${n.x - 50}" y="${n.y - 18}" width="100" height="36" rx="14" fill="${n.c || (T?.dark ? T.root : (T?.base || '#ffffff'))}"${n.c || T?.dark ? '' : ' stroke="#1b1d21" stroke-width="2" vector-effect="non-scaling-stroke"'}/>`
     : `<rect x="${n.x - 36}" y="${n.y - 12}" width="72" height="24" rx="8" fill="${mixHex(col.get(n.id), base, n.p === m.root ? 0.16 : 0.06)}" stroke="${col.get(n.id)}" stroke-opacity=".7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
   if (T?.bg) out = `<rect x="${cx - w}" y="${cy - h}" width="${w * 2}" height="${h * 2}" fill="${T.bg}"/>` + out;
   return `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
@@ -484,13 +484,14 @@ function hitNode(wx, wy, skip) {
 }
 
 /* ================= 되돌리기 · 저장 ================= */
-const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null, ak: cur.aink || [], th: cur.th || null});
+const snap = () => JSON.stringify({n: cur.nodes, i: cur.ink, a: cur.auto, st: cur.st || null, it: cur.items, e: cur.edges, r: cur.root, ly: cur.ly || null, ak: cur.aink || [], th: cur.th || null, lv: cur.lvl || null});
 function mark() { undoS.push(snap()); if (undoS.length > 100) undoS.shift(); redoS = []; updateUndo(); }
 function restore(s) {
   const o = JSON.parse(s); cur.nodes = o.n; cur.ink = o.i; cur.auto = o.a; cur.st = o.st || null;
   cur.items = o.it || {}; cur.edges = o.e || {}; if (o.r !== undefined) cur.root = o.r;
   if (o.ly) cur.ly = o.ly; else delete cur.ly;
   if (o.th) cur.th = o.th; else delete cur.th; // 지도 테마
+  if (o.lv) cur.lvl = o.lv; else delete cur.lvl;
   cur.aink = o.ak || []; // 요소에 붙은 펜 글씨
   if (sel && !cur.nodes[sel] && !cur.items[sel] && !cur.edges[sel]) sel = null; render(); save();
 }

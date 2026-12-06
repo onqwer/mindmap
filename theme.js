@@ -28,7 +28,7 @@ const themeOf = m => THEMES[m?.th] || THEMES.basic;
 const TH = () => themeOf(cur);
 window.themeOf = themeOf;
 window.themePal = () => TH().pal;
-window.themeRoot = () => TH().root;
+window.themeRoot = () => TH().dark ? TH().root : '#1b1d21'; // 미니맵·가지 계산용(테두리 색)
 window.themeBase = () => TH().base;
 window.themeBg = () => TH().bg || '#ffffff';
 window.themeShape = n => { const f = TH().shape; return f ? f(INF.get(n.id)?.d ?? 1) : null; };
@@ -58,7 +58,8 @@ window.taperPath = (n, w, d) => {
 function applyThemeUI() {
   const ed = $('editor'), T = TH(), key = THEMES[cur?.th] ? cur.th : 'basic';
   for (const k of Object.keys(THEMES)) ed.classList.toggle('th-' + k, k === key);
-  ed.style.setProperty('--root', T.root); ed.style.setProperty('--rootTx', T.rootTx);
+  const ol = !T.dark; // 밝은 테마: 중심 주제는 흰 바탕·검은 테두리·검은 글씨가 기본 (색을 고르면 그 색으로 채움)
+  ed.style.setProperty('--root', ol ? (T.base || '#ffffff') : T.root); ed.style.setProperty('--rootTx', ol ? '#1b1d21' : T.rootTx); ed.style.setProperty('--rootBd', ol ? '#1b1d21' : T.root);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', !ed.hidden && T.bg ? T.bg : '#f6f5f1');
 }
 {
@@ -82,7 +83,7 @@ const themeThumb = k => {
       : `<rect x="50" y="${y - 5}" width="20" height="10" rx="${sh === 'rect' ? 1 : 3}" fill="${sh === 'fill' ? mixHex(col, T.base, .35) : mixHex(col, T.base, .12)}" stroke="${sh === 'fill' ? 'none' : col}" stroke-width="1.2"/>`;
     return `<path d="${path}" fill="none" stroke="${col}" stroke-width="${T.taper ? 2.6 : 1.6}" stroke-linecap="round"/>${box}`;
   };
-  return `<svg viewBox="0 0 78 52"><rect width="78" height="52" rx="6" fill="${bg}"/>${kid(12, c[0])}${kid(26, c[1])}${kid(40, c[2])}<rect x="6" y="19" width="26" height="14" rx="6" fill="${T.root}"/></svg>`;
+  return `<svg viewBox="0 0 78 52"><rect width="78" height="52" rx="6" fill="${bg}"/>${kid(12, c[0])}${kid(26, c[1])}${kid(40, c[2])}<rect x="6" y="19" width="26" height="14" rx="6" fill="${T.dark ? T.root : (T.base || '#fff')}"${T.dark ? '' : ' stroke="#1b1d21" stroke-width="1.6"'}/></svg>`;
 };
 const themeHTML = () => '<h4>지도 테마</h4><div class="thopts">' + Object.entries(THEMES).map(([k, T]) =>
   `<button data-th="${k}" class="${(cur?.th || 'basic') === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div>';
