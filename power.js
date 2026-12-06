@@ -930,3 +930,18 @@ document.addEventListener('pointerdown', e => {
   const inEd = (editEl && (editEl.contains(e.target) || ielS.get(editing)?.contains(e.target))) || e.target.closest?.('.node.editing');
   if (inEd) e.stopImmediatePropagation(); // 기본 동작(커서·스크리블)은 그대로
 }, true);
+
+/* v3.8.2: 두 손가락 확대 뒤 '손가락이 남아 있다'로 굳어 펜·손가락이 무반응이 되던 문제
+   - 화면 밖(도구 막대 등)에서 손을 떼 stage가 뗌 신호를 못 받으면 ptrs에 손가락이 남아 gest가 'none'으로 굳었다
+   - ① 어디서 떼든 window에서 받아 정리 ② 화면에 닿은 손가락이 0개(touchend)면 남은 손가락 기록을 비움 ③ 펜이 닿으면 굳은 확대 상태를 풂 */
+{
+  const unstick = why => {
+    let n = 0; for (const [id, p] of ptrs) if (p.touch) { ptrs.delete(id); n++; }
+    if (gest && (gest.type === 'none' || gest.type === 'pinch')) { gest = null; window.diag?.(`굳은 손가락 상태 풂(${why}, 남은 기록 ${n})`, true); saveViewSoon(); }
+  };
+  for (const ty of ['pointerup', 'pointercancel']) window.addEventListener(ty, e => {
+    if (ptrs.has(e.pointerId)) setTimeout(() => { if (ptrs.has(e.pointerId)) endPtr(e); }, 0); // stage가 못 받은 뗌
+  }, true);
+  for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (e.touches.length === 0) setTimeout(() => unstick('손 모두 뗌'), 0); }, {passive: true});
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'pen' && gest && (gest.type === 'none' || gest.type === 'pinch')) unstick('펜 닿음'); }, true);
+}
