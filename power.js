@@ -558,3 +558,145 @@ function drawBD() {
     ['요약 달기', '', '가지 요약 summary 괄호', () => { window.openInspector?.('topic'); setTimeout(() => $('nsmIn')?.focus(), 80); }, () => (CH.get(sel) || []).length]);
 }
 }
+
+/* ================= v3.4: 도구 모음 배치 바꾸기 · 미니맵 옮기기 =================
+   왼쪽 도구 모음: 순서 바꾸기(끌기 또는 ↑↓) · 숨기기 · 기본값 — 이 기기에 저장(ls 'railCfg')
+   미니맵·확대 막대: 손잡이를 끌어 원하는 곳에, 두 번 누르면 원래 자리 (화면 비율로 저장 → 가로·세로 돌려도 비슷한 자리) */
+{
+const rail = $('rail');
+const FIXED = el => el.classList.contains('grip') || el.classList.contains('orient') || el.classList.contains('rszb') || el.dataset.xtool === 'fold' || el.dataset.xtool === 'cust';
+// 구분선에 이름 붙이기 (처음 순서대로 s1, s2 …)
+let si = 0; for (const el of rail.children) if (el.tagName === 'HR') el.dataset.sep = 's' + (++si);
+const keyOf = el => el.dataset.tool ? 't:' + el.dataset.tool : el.dataset.xtool ? 'x:' + el.dataset.xtool : el.dataset.sep ? 'h:' + el.dataset.sep : null;
+const items = () => [...rail.children].filter(el => !FIXED(el) && keyOf(el));
+const DEFAULT = items().map(keyOf);
+const labelOf = el => el.tagName === 'HR' ? '── 구분선 ──' : el.textContent.trim() || el.title;
+const iconOf = el => el.querySelector('svg')?.outerHTML || '';
+const cfg = () => ({order: DEFAULT, hidden: [], ...(ls.get('railCfg') || {})});
+// 편집 단추 (도구 모음 끝)
+const cb = document.createElement('button'); cb.dataset.xtool = 'cust'; cb.title = '도구 모음 편집 (순서·숨기기)';
+cb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h7M4 17h10"/><path d="M17 14l3-3-3-3M20 11h-5"/></svg>편집';
+cb.addEventListener('pointerdown', e => e.preventDefault());
+cb.onclick = () => openRailEd();
+function applyRail() {
+  const c = cfg(), byKey = new Map(items().map(el => [keyOf(el), el]));
+  const order = [...c.order.filter(k => byKey.has(k)), ...DEFAULT.filter(k => byKey.has(k) && !c.order.includes(k))]; // 새로 생긴 도구는 기본 자리 쪽(끝)
+  const end = rail.querySelector(':scope > .rszb');
+  for (const k of order) { const el = byKey.get(k); rail.insertBefore(el, end); el.hidden = c.hidden.includes(k); }
+  rail.insertBefore(cb, end);
+  // 숨긴 것 때문에 구분선이 붙거나 맨 끝에 남으면 감춤
+  let prevSep = true;
+  for (const el of items()) { if (el.hidden) continue; if (el.tagName === 'HR') { if (prevSep) el.classList.add('sepoff'); else el.classList.remove('sepoff'); prevSep = !el.classList.contains('sepoff'); } else prevSep = false; }
+  const vis = items().filter(el => !el.hidden && !el.classList.contains('sepoff')); const last = vis[vis.length - 1]; if (last?.tagName === 'HR') last.classList.add('sepoff');
+}
+// 편집 창
+const dlg = document.createElement('dialog'); dlg.id = 'railDlg';
+dlg.innerHTML = '<h3>도구 모음 편집</h3><p class="hint">≡ 를 끌거나 ↑↓ 로 순서를 바꾸고, 눈 단추로 숨기세요. 이 기기에 저장됩니다.</p><div id="rlList"></div><div class="dlgBtns"><button data-x="reset">기본값으로</button><button data-x="sep">구분선 하나 더</button><button data-x="close" class="pri">완료</button></div>';
+document.body.appendChild(dlg);
+const save2 = c => { ls.set('railCfg', c); applyRail(); renderEd(); };
+function renderEd() {
+  const c = cfg(), byKey = new Map(items().map(el => [keyOf(el), el]));
+  const order = items().map(keyOf);
+  $('rlList').innerHTML = order.map((k, i) => {
+    const el = byKey.get(k), hid = c.hidden.includes(k);
+    return `<div class="rlr${hid ? ' off' : ''}" data-k="${k}"><span class="rlh" title="끌어서 옮기기">≡</span><span class="rli">${el.tagName === 'HR' ? '' : iconOf(el)}</span><span class="rlt">${esc(labelOf(el))}</span>`
+      + `<button data-mv="-1" ${i ? '' : 'disabled'} aria-label="위로">↑</button><button data-mv="1" ${i < order.length - 1 ? '' : 'disabled'} aria-label="아래로">↓</button>`
+      + `<button data-hide="1" class="rleye${hid ? '' : ' on'}" aria-label="${hid ? '보이기' : '숨기기'}" title="${hid ? '숨김 — 눌러서 보이기' : '보임 — 눌러서 숨기기'}">${hid ? '숨김' : '보임'}</button></div>`;
+  }).join('');
+}
+function openRailEd() { if (!cur) return; finishEdit(true); renderEd(); dlg.showModal(); }
+window.openRailEd = openRailEd;
+const curOrder = () => items().map(keyOf);
+dlg.addEventListener('click', e => {
+  if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); return; }
+  const x = e.target.closest('[data-x]')?.dataset.x;
+  if (x === 'close') return dlg.close();
+  if (x === 'reset') { ls.set('railCfg', null); for (const el of [...rail.querySelectorAll('hr[data-sep]')]) if (!DEFAULT.includes('h:' + el.dataset.sep)) el.remove(); applyRail(); renderEd(); toast('기본 배치로 돌렸어요'); return; }
+  if (x === 'sep') { const nums = [...rail.querySelectorAll('hr[data-sep]')].map(h => +h.dataset.sep.slice(1)).filter(Number.isFinite), n = nums.length ? Math.max(...nums) + 1 : 1; const h = document.createElement('hr'); h.dataset.sep = 's' + n; rail.insertBefore(h, rail.querySelector(':scope > .rszb')); const c = cfg(); c.order = curOrder(); c.extra = [...(c.extra || []), 's' + n]; save2(c); return; }
+  const row = e.target.closest('[data-k]'); if (!row) return;
+  const k = row.dataset.k, c = cfg(); c.order = curOrder();
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { const i = c.order.indexOf(k), j = i + +mv.dataset.mv; if (j < 0 || j >= c.order.length) return; [c.order[i], c.order[j]] = [c.order[j], c.order[i]]; save2(c); return; }
+  if (e.target.closest('[data-hide]')) {
+    if (k === 't:select' && !c.hidden.includes(k)) return toast('선택 도구는 숨길 수 없어요');
+    c.hidden = c.hidden.includes(k) ? c.hidden.filter(x => x !== k) : [...c.hidden, k]; save2(c);
+  }
+});
+// 손잡이(≡)로 끌어서 순서 바꾸기 — 손가락·펜·마우스
+{
+  let d = null;
+  $('rlList').addEventListener('pointerdown', e => {
+    const h = e.target.closest('.rlh'); if (!h) return;
+    e.preventDefault(); const row = h.closest('[data-k]');
+    d = {id: e.pointerId, row, k: row.dataset.k}; row.classList.add('drag');
+    try { h.setPointerCapture(e.pointerId); } catch {}
+  });
+  $('rlList').addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const rows = [...$('rlList').children].filter(r => r !== d.row);
+    const after = rows.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    $('rlList').insertBefore(d.row, after || null);
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return; d.row.classList.remove('drag'); d = null;
+    const c = cfg(); c.order = [...$('rlList').children].map(r => r.dataset.k); save2(c);
+  };
+  $('rlList').addEventListener('pointerup', end); $('rlList').addEventListener('pointercancel', end);
+}
+// 저장해 둔 추가 구분선 다시 만들기 → 배치 적용
+for (const s of cfg().extra || []) if (!rail.querySelector(`hr[data-sep="${s}"]`)) { const h = document.createElement('hr'); h.dataset.sep = s; rail.insertBefore(h, rail.querySelector(':scope > .rszb')); }
+applyRail();
+{ const b = document.createElement('button'); b.textContent = '도구 모음 편집'; b.onclick = () => { $('moreMenu').hidden = true; openRailEd(); }; $('mKeys').before(b); }
+COMMANDS.push(['도구 모음 편집', '', '도구 순서 배치 숨기기 툴바 rail', () => openRailEd()]);
+
+/* ---------- 미니맵 · 확대 막대 옮기기 ---------- */
+function movableCorner(el, key, label) {
+  const g = document.createElement('button'); g.className = 'mgrip'; g.title = `끌어서 ${label} 옮기기 (두 번 누르면 원래 자리)`; g.setAttribute('aria-label', g.title);
+  g.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17" r="1.5"/><circle cx="15" cy="17" r="1.5"/></svg>';
+  el.prepend(g);
+  const ED = $('editor');
+  // 움직일 수 있는 범위: 아이패드 상태바·홈 막대(안전 영역)와 열린 오른쪽 패널을 피함
+  const area = () => {
+    const E = ED.getBoundingClientRect(), cs = getComputedStyle(document.documentElement);
+    const sat = parseFloat(cs.getPropertyValue('--sat')) || 0, sab = parseFloat(cs.getPropertyValue('--sab')) || 0;
+    const wide = innerWidth > 700, rp = wide && ED.classList.contains('insp-open') ? 346 : wide && ED.classList.contains('layers-open') ? 318 : 0;
+    return {W: E.width - rp, H: E.height, t: sat + 4, b: sab + 4, E};
+  };
+  const clampXY = (x, y, w, h, A) => [Math.round(Math.max(4, Math.min(A.W - w - 4, x))), Math.round(Math.max(A.t, Math.min(A.H - h - A.b, y)))];
+  const place = () => {
+    const p = ls.get(key);
+    if (!p || el.hidden || !el.offsetParent) { if (!p) el.classList.remove('umoved'); return; }
+    const A = area(), w = el.offsetWidth, h = el.offsetHeight;
+    const [x, y] = clampXY(p.fx * (A.E.width - w), p.fy * (A.H - h), w, h, A);
+    el.classList.add('umoved'); el.style.setProperty('--ux', x + 'px'); el.style.setProperty('--uy', y + 'px');
+  };
+  let d = null, lastTap = 0;
+  g.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const r = el.getBoundingClientRect(), E = ED.getBoundingClientRect();
+    d = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: r.left - E.left, y0: r.top - E.top, moved: false};
+    try { g.setPointerCapture(e.pointerId); } catch {}
+  });
+  g.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy; if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true;
+    const A = area(), w = el.offsetWidth, h = el.offsetHeight, [x, y] = clampXY(d.x0 + dx, d.y0 + dy, w, h, A);
+    ls.set(key, {fx: x / Math.max(1, A.E.width - w), fy: y / Math.max(1, A.H - h)}); place();
+  });
+  const up = e => {
+    if (!d || e.pointerId !== d.id) return; const m = d.moved; d = null;
+    if (m) return;
+    const now = Date.now(); if (now - lastTap < 400) { ls.set(key, null); el.classList.remove('umoved'); toast(`${label}를 원래 자리로 돌렸어요`); lastTap = 0; } else lastTap = now;
+  };
+  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  g.addEventListener('click', e => e.stopPropagation());
+  window.addEventListener('resize', place);
+  new MutationObserver(() => place()).observe(el, {attributes: true, attributeFilter: ['hidden']});
+  new MutationObserver(() => requestAnimationFrame(place)).observe(ED, {attributes: true, attributeFilter: ['class', 'hidden']}); // 패널 열고 닫기·발표 모드 뒤 다시 맞춤
+  window.addEventListener('hashchange', () => setTimeout(place, 0));
+  setTimeout(place, 0);
+  return place;
+}
+movableCorner($('minimap'), 'pos:minimap', '미니맵');
+if ($('zoomBar')) movableCorner($('zoomBar'), 'pos:zoomBar', '확대 막대');
+}

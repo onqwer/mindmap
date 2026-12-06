@@ -626,6 +626,38 @@ body.painting #stage{cursor:copy}
 #insp .ntags button{min-height:30px;border-radius:15px;font-size:13px;padding:0 10px}
 #ntgIn{flex:1;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px}
 .lyt.olEdit{background:#fff;color:#1f2328;outline:2px solid var(--blue);border-radius:4px;padding:0 4px;-webkit-user-select:text;user-select:text;cursor:text}
+/* ===== v3.4 도구 모음 편집 · 미니맵 옮기기 ===== */
+#rail [hidden],#rail hr.sepoff{display:none!important}
+#railDlg{border:0;border-radius:16px;padding:18px 18px 14px;width:min(420px,calc(100vw - 24px));max-height:min(86vh,720px);box-shadow:0 12px 40px #0004;display:none;flex-direction:column}
+#railDlg[open]{display:flex}
+#railDlg::backdrop{background:#0004}
+#railDlg h3{margin:0 0 4px;font-size:18px}
+#rlList{overflow:auto;margin:8px -4px;padding:0 4px;flex:1;touch-action:pan-y}
+.rlr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;background:#fff;border:1px solid var(--line2,#eee);margin-bottom:4px}
+.rlr.off{opacity:.45}
+.rlr.drag{box-shadow:0 4px 14px #0003;border-color:var(--blue)}
+.rlh{width:30px;height:34px;display:grid;place-items:center;font-size:18px;color:#868e96;cursor:grab;touch-action:none;user-select:none}
+.rli svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.rlt{flex:1;font-size:14px}
+.rlr button{min-height:34px;min-width:34px;padding:0 8px;border-radius:9px;font-size:13px}
+.rlr .rleye{min-width:52px}
+#railDlg{width:min(420px,calc(100vw - 24px))!important;max-width:none;box-sizing:border-box}
+#railDlg[open]{display:flex;align-items:stretch}
+#rlList{width:100%;overflow-x:hidden}
+.rlr>*{flex:none}
+.rlr>.rlt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rlh{width:30px}
+@media (max-width:420px){.rlr [data-mv]{display:none}}
+#minimap .mgrip{position:absolute;top:3px;left:3px;z-index:2;min-height:0;width:24px;height:24px;padding:2px;border-radius:12px;background:#fffc;border:0;touch-action:none;cursor:grab;color:var(--mut)}
+#minimap .mgrip svg{width:100%;height:100%;fill:currentColor}
+#zoomBar .mgrip{min-height:0;width:22px;height:32px;padding:4px 2px;border:0;background:none;touch-action:none;cursor:grab;color:var(--mut)}
+#zoomBar .mgrip svg{width:100%;height:100%;fill:currentColor}
+#editor #minimap.umoved,#editor #zoomBar.umoved{left:var(--ux)!important;top:var(--uy)!important;right:auto!important;bottom:auto!important}
+body.ui-dark .rlr{background:#2c3038;border-color:#3a3e47}
+body.ui-dark #railDlg{background:#23262d;color:#e9ebef}
+/* 선택 막대의 ＋하위·＋같은 단계 단추 숨김 (주제 둘레 ＋ 손잡이·Tab/Enter로 대신) */
+#nbChild,#nbSib,#nbSib+.vsep{display:none!important}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 </style>
 </head>
 <body>
