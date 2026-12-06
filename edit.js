@@ -103,7 +103,7 @@ function anchorBars() {
   const b = cur && selBox(), drag = ED.classList.contains('dragsel');
   const E = ED.getBoundingClientRect();
   for (const bar of bars()) {
-    if (bar.hidden || !b || bar.classList.contains('moved') || bar.classList.contains('vert') || presenting) { bar.classList.remove('anch'); continue; }
+    if (bar.hidden || !b || presenting) { bar.classList.remove('anch'); continue; }
     if (drag) continue; // 옮기는 동안은 숨김(CSS)
     bar.classList.add('anch');
     const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1);
@@ -131,6 +131,9 @@ window.addEventListener('pointermove', () => {
 const endDrag = () => setTimeout(() => { if (ED.classList.contains('dragsel')) { ED.classList.remove('dragsel'); refresh(); } }, 0);
 window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
 window.addEventListener('resize', refresh);
+// 글자를 쓰거나 막대 내용이 바뀌어 크기가 달라져도 바로 다시 붙임
+document.addEventListener('input', refresh, true);
+{ const ro = new ResizeObserver(refresh); for (const b of bars()) { ro.observe(b); new MutationObserver(refresh).observe(b, {attributes: true, attributeFilter: ['hidden']}); } }
 window.addEventListener('hashchange', () => { qa.hidden = true; ED.classList.remove('dragsel'); });
 
 /* ---------- 3. 복사 · 잘라내기 · 붙여넣기 ---------- */

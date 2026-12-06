@@ -1243,9 +1243,8 @@ renderPenBars(); penDockUI();
 
 /* ================= 16. 선택·설정 창도 옮기기 · 길이 조절 =================
    선택 막대(노드·요소), 도구를 고르면 뜨는 설정창, 색·모양 창 */
-makeMovable($('nodeBar'), 'pos:nodeBar', 'h', {orient: true, auto: true});
-makeMovable($('itemBar'), 'pos:itemBar', 'h', {orient: true, auto: true});
-makeMovable($('colorFly'), 'pos:colorFly', 'h', {auto: true});
+// 선택 막대·색 창은 항상 선택한 요소 바로 위·아래에 붙음 (v3.6.3: 끌어 옮기기 없앰, 예전에 옮겨 둔 자리 지움)
+for (const k of ['pos:nodeBar', 'pos:itemBar', 'pos:colorFly']) localStorage.removeItem('mm:' + k);
 makeMovable($('itemFly'), 'pos:itemFly', 'p', {auto: true});
 makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
 

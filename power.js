@@ -730,7 +730,7 @@ function selScreen() {
   const [x0, y0] = window.toEd(b.x0, b.y0), [x1, y1] = window.toEd(b.x1, b.y1); return {top: y0, bottom: y1};
 }
 function placeFly(f, btn, again) {
-  if (!f || f.hidden || !btn?.isConnected || f.classList.contains('moved')) return;
+  if (!f || f.hidden || !btn?.isConnected) return; // 옮겨 둔 창이어도 선택 막대에서 열면 막대에 붙임
   if (!again) requestAnimationFrame(() => placeFly(f, btn, true)); // 손잡이가 붙어 크기가 바뀐 뒤 한 번 더
   const bar = btn.closest('.subbar'); if (!bar || bar.hidden) return;
   f.classList.add('flyanch'); f.style.removeProperty('--fh');
