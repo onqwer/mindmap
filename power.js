@@ -950,16 +950,28 @@ document.addEventListener('pointerdown', e => {
    (확대된 동안 iPad는 손가락을 페이지 이동으로 쓰고 앱에 포인터 신호를 주지 않아 펜·손 모두 무반응이 됨) */
 {
   const meta = document.querySelector('meta[name="viewport"]'), base = meta?.content || '';
-  let fixing = false;
+  let fixing = false, tried = 0; const base0 = window.visualViewport?.scale || 1; // 이 기기의 평소 배율(1.15로 고정된 기기도 있음)
   const resetZoom = why => {
-    const vv = window.visualViewport; if (!vv || vv.scale <= 1.01 || fixing || !meta) return;
+    const vv = window.visualViewport; if (!vv || vv.scale <= base0 + 0.01 || fixing || !meta || tried > 2) return; tried++; setTimeout(() => tried = 0, 5000);
     fixing = true; window.diag?.(`페이지 확대 ${vv.scale.toFixed(2)} → 1로 되돌림(${why})`, true);
     meta.content = base.replace('maximum-scale=1', 'maximum-scale=1.0001'); // 바꿨다 되돌리면 사파리가 배율을 다시 맞춤
-    setTimeout(() => { meta.content = base; window.scrollTo(0, 0); fixing = false; setTimeout(() => { if (vv.scale > 1.01) window.diag?.(`아직 배율 ${vv.scale.toFixed(2)}`, true); }, 400); }, 60);
+    setTimeout(() => { meta.content = base; window.scrollTo(0, 0); fixing = false; setTimeout(() => { if (vv.scale > base0 + 0.01) window.diag?.(`아직 배율 ${vv.scale.toFixed(2)}`, true); }, 400); }, 60);
   };
   window.visualViewport?.addEventListener('resize', () => setTimeout(() => resetZoom('화면 바뀜'), 250));
   for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (!e.touches.length) setTimeout(() => resetZoom('손 뗌'), 50); }, {passive: true});
   document.addEventListener('focusout', () => setTimeout(() => resetZoom('글자 입력 끝'), 300));
   // 두 손가락 페이지 확대 자체를 막음 (도구 막대 위에서 시작해도)
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest?.('#stage')) e.preventDefault(); }, {passive: false});
+}
+
+/* v3.8.4: '펜슬이 닿아 있음'(penDown)이 풀리지 않아 손가락이 모두 손바닥으로 막히던 문제
+   스크리블이 펜 획을 가져가면 펜 뗌(pointerup/cancel)이 오지 않을 수 있다 → 터치 목록에 펜슬이 없거나, 펜 신호가 3초 넘게 없으면 풂 */
+{
+  let lastPen = 0;
+  for (const ty of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(ty, e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
+  const release = why => { if (!penDown) return; penDown = false; penUpAt = performance.now() - PALM_AFTER; document.getElementById('editor')?.classList.remove('writing'); window.diag?.(`펜 닿음 상태 풂(${why})`, true); };
+  // 터치 이벤트는 펜슬(stylus)이 화면에 있는지 정확히 알려 줌 — 펜슬 없이 손가락이 닿으면 펜은 떨어진 것
+  window.addEventListener('touchstart', e => { if (penDown && ![...e.touches].some(t => t.touchType === 'stylus')) release('손가락 닿을 때 펜슬 없음'); }, {capture: true, passive: true});
+  for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (penDown && ![...e.touches].some(t => t.touchType === 'stylus')) setTimeout(() => { if (performance.now() - lastPen > 120) release('펜슬 뗌(터치)'); }, 150); }, {capture: true, passive: true});
+  setInterval(() => { if (penDown && performance.now() - lastPen > 3000) release('펜 신호 3초 없음'); }, 500);
 }

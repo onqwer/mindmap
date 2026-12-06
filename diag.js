@@ -36,7 +36,7 @@ for (const ty of ['pointerup', 'pointercancel']) window.addEventListener(ty, e =
 // 터치: 펜슬(stylus) 여부와 앱이 기본 동작을 막았는지 (막지 않으면 스크리블·스크롤이 받음)
 for (const ty of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(ty, e => {
   if (!on) return; const all = [...e.changedTouches], s = all.filter(x => x.touchType === 'stylus').length;
-  diag(`${ty.slice(5)} 펜${s} 손가락${all.length - s} ${who(e.target)}${e.defaultPrevented ? ' 막음' : ''}`);
+  diag(`${ty.slice(5)} 펜${s} 손가락${all.length - s} ${who(e.target)}${e.defaultPrevented ? ' 막음' : ''}${penDown ? ' [펜닿음상태]' : ''}`);
 }, {passive: true}); // 버블 단계 → 앞의 처리기가 막았는지 보임
 // 글자 입력 (스크리블 변환은 insertText·insertReplacementText 등으로 들어옴)
 document.addEventListener('beforeinput', e => { if (on) diag(`입력전 ${e.inputType} "${(e.data || '').slice(0, 12)}" ${who(e.target)} 지연${lag(e)}ms`, true); }, true);
