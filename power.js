@@ -860,3 +860,65 @@ new MutationObserver(() => { if (IF.hidden) { IF._multi = false; IF.classList.re
 // 색 단추 하나로 합쳤으니 따로 있던 '글자색'·'테두리' 단추는 숨김
 { const _bb = boardBars; boardBars = function () { _bb(); $('itemBar').querySelectorAll('[data-act="tcolor"],[data-act="border"]').forEach(b => b.remove()); }; }
 }
+
+/* ================= v3.7: 메모지·도형·카드·텍스트에도 [손글씨] 창 · 새 메모는 펜슬 기기에서 바로 펜으로 =================
+   손글씨 창의 가운데 점선 칸 = 그 요소. 쓴 획은 요소에 붙은 펜 글씨(cur.aink)로 들어가 함께 움직인다.
+   [텍스트로 변환]을 고르면 글자로 요소에 덧붙인다. */
+{
+const INK_KINDS = ['sticky', 'shape', 'card', 'text'];
+let padItem = null, padMap = null, padBg0 = '';
+{ const _bb = boardBars; boardBars = function () {
+  _bb(); const it = cur?.items[sel], ib = $('itemBar');
+  if (it && INK_KINDS.includes(it.k) && !ib.hidden && !ib.querySelector('[data-act="ink"]')) {
+    const at = ib.querySelector('[data-act="edit"]'), h = '<button data-act="ink" title="펜슬로 손글씨 쓰기 (글자로 변환도 가능)">손글씨</button>';
+    if (at) at.insertAdjacentHTML('afterend', h); else ib.insertAdjacentHTML('afterbegin', h);
+  }
+}; }
+function openItemPad(id) {
+  const it = cur?.items[id]; if (!it) return;
+  finishEdit(true);
+  const s0 = sz.get(id) || {w: it.w, h: it.h || 40}, W = s0.w, H = s0.h;
+  const k = Math.min(760 / W, 330 / H), ox = (800 - W * k) / 2, oy = (360 - H * k) / 2;
+  padItem = id; padMap = {k, ox, oy}; padNode = null; padNew = false;
+  padS = (cur.aink || []).filter(s => s.a === id).map(s => { const {a, ...r} = s; return {...r, w: r1(s.w * k), p: s.p.map((v, i) => i % 3 === 0 ? r1(v * k + ox) : i % 3 === 1 ? r1(v * k + oy) : v)}; });
+  const bg = $('padBg'); padBg0 = bg.innerHTML;
+  bg.innerHTML = padBg0 + `<rect x="${r1(ox)}" y="${r1(oy)}" width="${r1(W * k)}" height="${r1(H * k)}" rx="10" fill="${it.k === 'text' ? 'none' : (it.c || '#fff')}" fill-opacity=".35" stroke="#868e96" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  renderPenBars(); if (pen.t === 'er' && !padS.length) pen.t = 'pen';
+  setPadMode(padMode); drawPad(); $('padDlg').showModal();
+}
+window.openItemPad = openItemPad;
+{ const _spm = setPadMode; setPadMode = function (m) { _spm(m); if (padItem && m !== 'text') $('padHint').textContent = '점선 칸이 이 요소입니다. 펜슬로 쓴 그대로 요소 안에 들어가고, 요소와 함께 움직입니다.'; }; }
+const endItemPad = () => { $('padBg').innerHTML = padBg0; const id = padItem; padItem = null; return id; };
+const _cp = closePad;
+closePad = function (apply) {
+  if (!padItem) return _cp(apply);
+  $('padDlg').close();
+  const id = endItemPad(), it = cur?.items[id]; if (!it) return;
+  if (apply) {
+    const {k, ox, oy} = padMap, old = (cur.aink || []).filter(s => s.a === id);
+    const neu = padS.map(s => ({...s, a: id, w: r1(s.w / k), p: s.p.map((v, i) => i % 3 === 0 ? r1((v - ox) / k) : i % 3 === 1 ? r1((v - oy) / k) : v)}));
+    const same = old.length === neu.length && JSON.stringify(old.map(s => s.p)) === JSON.stringify(neu.map(s => s.p));
+    if (!same) { mark(); cur.aink = (cur.aink || []).filter(s => s.a !== id).concat(neu); }
+  }
+  padS = []; sel = id; render(); save();
+};
+$('padCands').addEventListener('click', e => {
+  const b = e.target.closest('[data-cand]'); if (!b || !padItem) return;
+  const it = cur?.items[padItem]; if (!it) return;
+  mark(); it.t = it.t ? it.t + '\n' + b.dataset.cand : b.dataset.cand;
+  padS = []; closePad(false);
+});
+$('itemBar').addEventListener('click', e => { if (e.target.closest('[data-act="ink"]') && cur?.items[sel]) openItemPad(sel); });
+COMMANDS.push(['선택한 요소에 손글씨 쓰기', '', '메모지 도형 펜슬 필기', () => openItemPad(sel), () => cur?.items[sel] && INK_KINDS.includes(cur.items[sel].k)]);
+
+// 펜슬 기기에서 새 메모·도형을 만들면 글자 편집(키보드·스크리블)을 바로 열지 않음 → 펜슬로 바로 쓰기
+const penDev = () => !!ls.get('penSeen') && penWrites && navigator.maxTouchPoints > 0;
+let noAuto = false;
+const _ai = addItem;
+addItem = function (...a) { noAuto = penDev(); try { return _ai.apply(this, a); } finally { noAuto = false; } };
+const _sie = startItemEdit;
+startItemEdit = function (...a) {
+  if (noAuto) { const n = ls.get('inkHint') || 0; if (n < 3) { ls.set('inkHint', n + 1); toast('펜슬로 바로 쓰세요 · 글자 입력은 [텍스트]'); } return; }
+  return _sie.apply(this, a);
+};
+}

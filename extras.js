@@ -907,7 +907,8 @@ document.addEventListener('pointerdown', e => {
 // 아이패드 사파리가 펜슬 획을 스크롤·글자 선택으로 가로채지 않게 (편집 모드)
 for (const ev of ['touchstart', 'touchmove']) stage.addEventListener(ev, e => {
   if (!penWrites || mode !== 'edit' || presenting) return;
-  if (e.target.closest?.('.editing,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+  // 펜슬 획을 앱이 받는 곳이면 기본 동작(스크리블·글자 선택)을 막음. 글자 고치는 칸 안에서만 스크리블 허용 (위 pointerdown과 같은 기준)
+  if ((editing && e.target.closest?.('.node.editing')) || (editEl && editEl.contains(e.target))) return;
   if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault();
 }, {passive: false});
 
