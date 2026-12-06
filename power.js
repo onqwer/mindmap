@@ -945,3 +945,21 @@ document.addEventListener('pointerdown', e => {
   for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (e.touches.length === 0) setTimeout(() => unstick('손 모두 뗌'), 0); }, {passive: true});
   document.addEventListener('pointerdown', e => { if (e.pointerType === 'pen' && gest && (gest.type === 'none' || gest.type === 'pinch')) unstick('펜 닿음'); }, true);
 }
+
+/* v3.8.3: iPad가 페이지를 확대해 버린 경우(visualViewport.scale > 1) 원래 배율로 되돌림
+   (확대된 동안 iPad는 손가락을 페이지 이동으로 쓰고 앱에 포인터 신호를 주지 않아 펜·손 모두 무반응이 됨) */
+{
+  const meta = document.querySelector('meta[name="viewport"]'), base = meta?.content || '';
+  let fixing = false;
+  const resetZoom = why => {
+    const vv = window.visualViewport; if (!vv || vv.scale <= 1.01 || fixing || !meta) return;
+    fixing = true; window.diag?.(`페이지 확대 ${vv.scale.toFixed(2)} → 1로 되돌림(${why})`, true);
+    meta.content = base.replace('maximum-scale=1', 'maximum-scale=1.0001'); // 바꿨다 되돌리면 사파리가 배율을 다시 맞춤
+    setTimeout(() => { meta.content = base; window.scrollTo(0, 0); fixing = false; setTimeout(() => { if (vv.scale > 1.01) window.diag?.(`아직 배율 ${vv.scale.toFixed(2)}`, true); }, 400); }, 60);
+  };
+  window.visualViewport?.addEventListener('resize', () => setTimeout(() => resetZoom('화면 바뀜'), 250));
+  for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (!e.touches.length) setTimeout(() => resetZoom('손 뗌'), 50); }, {passive: true});
+  document.addEventListener('focusout', () => setTimeout(() => resetZoom('글자 입력 끝'), 300));
+  // 두 손가락 페이지 확대 자체를 막음 (도구 막대 위에서 시작해도)
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest?.('#stage')) e.preventDefault(); }, {passive: false});
+}

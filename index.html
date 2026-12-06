@@ -709,6 +709,11 @@ dialog#diagDlg{border:0;border-radius:16px;padding:14px;width:min(94vw,720px);bo
 #diagDlg h3{margin:0 0 4px}#diagDlg .dmsg{margin:0 0 8px;color:#868e96;font-size:13px}
 #diagTx{width:100%;box-sizing:border-box;height:min(60vh,520px);font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;white-space:pre;resize:vertical}
 #diagDlg .drow{display:flex;gap:8px;margin-top:10px;align-items:center}#diagDlg .sp{flex:1}
+
+/* v3.8.3 iPad가 페이지 자체를 확대(배율>1)하면 앱이 포인터 신호를 못 받아 무반응 → 두 손가락 페이지 확대·두 번 탭 확대를 모든 곳에서 막음 (스크롤은 그대로) */
+html,body,*{touch-action:pan-x pan-y}
+button{touch-action:pan-x pan-y}
+#stage,#pad,#testPad,#minimap canvas,.grip,.rszb,.rsz,#qadd button,#rsz8 button,#eends button{touch-action:none}
 </style>
 </head>
 <body>
