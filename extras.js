@@ -978,15 +978,22 @@ function revertPalm() {
   if (sel !== lastTouch.sel) { sel = lastTouch.sel; render(); }
   ls.set('palmHits', (ls.get('palmHits') || 0) + 1);
 }
+// v3.8.5: '펜 닿음'은 펜 신호가 최근(1.5초 안)에 있을 때만 유효 — 뗌 신호가 빠져도 오래 굳지 않게
+let lastPenEvt = 0;
+for (const ty of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) window.addEventListener(ty, e => { if (e.pointerType === 'pen') lastPenEvt = performance.now(); }, true);
+const penActive = () => penDown && performance.now() - lastPenEvt < 1500;
+// 글자 고치는 요소 위의 펜 = 스크리블로 감 (뗌 신호가 안 올 수 있으니 '펜 닿음'으로 세지 않음)
+const toScribble = t => !!editing && !!t?.closest && ((editEl && (editEl.contains(t) || ielS.get(editing)?.contains(t))) || !!t.closest('.node.editing'));
 window.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') {
+    if (toScribble(e.target)) return;
     penDown = true;
     // 필기 모드는 app.js가 처리 → 손이 먼저 만든 동작만 되돌림
     if (mode === 'ink' && gest && gest.type !== 'draw') { revertPalm(); }
     return;
   }
   if (e.pointerType !== 'touch' || !cur || !ls.get('penSeen') || !e.target.closest?.('#stage')) return;
-  if (penDown || performance.now() - penUpAt < PALM_AFTER) { e.preventDefault(); e.stopImmediatePropagation(); return; } // 손바닥
+  if (penActive() || performance.now() - penUpAt < PALM_AFTER) { e.preventDefault(); e.stopImmediatePropagation(); return; } // 손바닥
   lastTouch = {t: performance.now(), sel, view: {...view}};
 }, true);
 const penUp = e => { if (e.pointerType === 'pen') { penDown = false; penUpAt = performance.now(); } };
@@ -994,7 +1001,7 @@ window.addEventListener('pointerup', penUp, true);
 window.addEventListener('pointercancel', penUp, true);
 // 손바닥으로 무시한 접촉의 나머지 이벤트도 막음
 for (const t of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, e => {
-  if (e.pointerType === 'touch' && !ptrs.has(e.pointerId) && (penDown || performance.now() - penUpAt < PALM_AFTER) && e.target.closest?.('#stage')) e.stopImmediatePropagation();
+  if (e.pointerType === 'touch' && !ptrs.has(e.pointerId) && (penActive() || performance.now() - penUpAt < PALM_AFTER) && e.target.closest?.('#stage')) e.stopImmediatePropagation();
 }, true);
 
 /* ================= 13. 도구 접기·펼치기 =================
@@ -1331,7 +1338,7 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   const palmIds = new Set();
   window.addEventListener('pointerdown', e => {
     if (e.pointerType === 'pen') {
-      if (e.target.closest?.('#stage') && (mode === 'ink' || penWrites)) { clearTimeout(writeT); ed.classList.add('writing'); } // 펜슬로 선택하는 설정이면 흐리지 않음
+      if (e.target.closest?.('#stage') && !toScribble(e.target) && (mode === 'ink' || penWrites)) { clearTimeout(writeT); ed.classList.add('writing'); } // 펜슬로 선택하는 설정이면 흐리지 않음
       // 손바닥이 먼저 미니맵을 건드린 경우 → 그 이동을 되돌리고 남은 움직임은 무시
       if (miniTouch && !miniTouch.cancelled && performance.now() - miniTouch.t < PALM_BEFORE) {
         view = {...miniTouch.view}; applyView(); miniTouch.cancelled = true; window.extrasSoon?.();
@@ -1340,7 +1347,7 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
     }
     if (e.pointerType !== 'touch' || !isQuiet(e.target, e.clientX, e.clientY)) return;
     // 쓰는 중이거나 막 뗀 직후의 손 = 손바닥
-    if (penDown || performance.now() - penUpAt < PALM_AFTER || ed.classList.contains('writing')) { e.preventDefault(); e.stopImmediatePropagation(); palmIds.add(e.pointerId); return; }
+    if (penActive() || performance.now() - penUpAt < PALM_AFTER || ed.classList.contains('writing')) { e.preventDefault(); e.stopImmediatePropagation(); palmIds.add(e.pointerId); return; }
     miniTouch = {id: e.pointerId, t: performance.now(), view: {...view}, cancelled: false};
   }, true);
   for (const t of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(t, e => {

@@ -975,3 +975,27 @@ document.addEventListener('pointerdown', e => {
   for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => { if (penDown && ![...e.touches].some(t => t.touchType === 'stylus')) setTimeout(() => { if (performance.now() - lastPen > 120) release('펜슬 뗌(터치)'); }, 150); }, {capture: true, passive: true});
   setInterval(() => { if (penDown && performance.now() - lastPen > 3000) release('펜 신호 3초 없음'); }, 500);
 }
+
+/* v3.8.5 (QA 반영): 손가락·펜 끌기 상태(gest)가 남아 이후 입력이 모두 무시되던 경로
+   ① 손을 모두 뗐는데 손가락으로 시작한 gest가 남아 있으면 그 자리에서 뗀 것으로 끝냄
+   ② 포인터 캡처를 잃고(스크리블·시스템 제스처) 0.4초 동안 그 포인터 신호가 없으면 취소로 끝냄 */
+{
+  const finish = (type, why) => {
+    if (!gest || gest.id == null || gest.type === 'draw' || gest.type === 'erase') return;
+    const p = ptrs.get(gest.id), g = gest;
+    window.diag?.(`남은 동작 ${g.type} 끝냄(${why})`, true);
+    endPtr({type, pointerId: g.id, clientX: p?.x ?? g.sx ?? 0, clientY: p?.y ?? g.sy ?? 0, target: stage, preventDefault() {}});
+    if (gest === g) gest = null;
+  };
+  for (const ty of ['touchend', 'touchcancel']) window.addEventListener(ty, e => {
+    if (e.touches.length) return;
+    setTimeout(() => { if (gest && gest.id != null && (ptrs.get(gest.id)?.touch || !ptrs.has(gest.id))) finish('pointerup', '손 모두 뗌'); }, 120); // 앞의 정리(v3.8.2)가 손가락 기록을 먼저 지웠을 수 있음
+  }, {passive: true});
+  let lost = null;
+  stage.addEventListener('lostpointercapture', e => {
+    if (!gest || e.pointerId !== gest.id || gest.type === 'draw' || !ptrs.has(e.pointerId)) return;
+    const id = e.pointerId, t0 = performance.now(); lost = {id, t0};
+    setTimeout(() => { if (lost?.id === id && lost.t0 === t0 && gest?.id === id && ptrs.has(id)) finish('pointercancel', '캡처 잃음'); }, 400);
+  });
+  for (const ty of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(ty, e => { if (lost && e.pointerId === lost.id) lost = null; }, true);
+}
