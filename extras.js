@@ -891,7 +891,7 @@ document.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'pen' || !penWrites || !cur || presenting || mode !== 'edit' || $('editor').hidden) return;
   if (!e.target.closest('#stage') || e.target.closest(PEN_SKIP)) return;
   if (editing && e.target.closest('.node.editing')) return; // 글자 고치는 중(스크리블)
-  if (editEl && editEl.contains(e.target)) return;
+  if (editEl && (editEl.contains(e.target) || ielS.get(editing)?.contains(e.target))) { e.stopImmediatePropagation(); return; } // 글자 고치는 요소 위 = 스크리블에 맡김: 끌기·편집 끝내기를 하지 않음 (도중에 편집을 끝내면 사파리가 멈춤)
   e.preventDefault(); e.stopImmediatePropagation();
   if (!ls.get('penSeen')) { ls.set('penSeen', 1); toast('펜슬로 바로 쓸 수 있어요 · 선택·이동은 손가락으로'); }
   finishEdit(true); clearMulti(true); if (connectFrom) { connectFrom = null; render(); }
@@ -908,7 +908,7 @@ document.addEventListener('pointerdown', e => {
 for (const ev of ['touchstart', 'touchmove']) stage.addEventListener(ev, e => {
   if (!penWrites || mode !== 'edit' || presenting) return;
   // 펜슬 획을 앱이 받는 곳이면 기본 동작(스크리블·글자 선택)을 막음. 글자 고치는 칸 안에서만 스크리블 허용 (위 pointerdown과 같은 기준)
-  if ((editing && e.target.closest?.('.node.editing')) || (editEl && editEl.contains(e.target))) return;
+  if ((editing && e.target.closest?.('.node.editing')) || (editEl && (editEl.contains(e.target) || ielS.get(editing)?.contains(e.target)))) return;
   if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault();
 }, {passive: false});
 
