@@ -26,7 +26,7 @@ const who = el => {
   return base + (tags.length ? '(' + tags.join(',') + ')' : '');
 };
 const kind = e => e.pointerType === 'pen' ? '펜' : e.pointerType === 'touch' ? '손가락' : '마우스';
-const st = () => (editing ? ` [편집중 ${cur?.items[editing] ? 'item' : 'node'}]` : '') + (gest ? ` [gest ${gest.type}]` : '');
+const st = () => (penWrites ? '' : ' [펜슬선택]') + (editing ? ` [편집중 ${cur?.items[editing] ? 'item' : 'node'}]` : '') + (gest ? ` [gest ${gest.type}]` : '');
 
 // 포인터: down·up·cancel + 움직임 수, 앱이 막았는지
 const moves = new Map();

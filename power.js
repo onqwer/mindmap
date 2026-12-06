@@ -922,3 +922,11 @@ startItemEdit = function (...a) {
   return _sie.apply(this, a);
 };
 }
+
+/* v3.8.1: '펜슬 선택 켬'(펜슬로 고르기) 상태에서도 글자 고치는 요소 위의 펜슬은 스크리블에 맡김
+   (펜슬이 끌기·편집 끝내기로 처리되면 변환 도중 편집 칸이 사라져 사파리가 멈춤) */
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'pen' || !editing) return;
+  const inEd = (editEl && (editEl.contains(e.target) || ielS.get(editing)?.contains(e.target))) || e.target.closest?.('.node.editing');
+  if (inEd) e.stopImmediatePropagation(); // 기본 동작(커서·스크리블)은 그대로
+}, true);
