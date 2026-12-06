@@ -718,3 +718,120 @@ const setLv = k => { if (!cur || lvOf() === k) return; mark(); if (k === 'def') 
 $('insp').addEventListener('click', e => { const b = e.target.closest('[data-lvl]'); if (!b) return; e.stopImmediatePropagation(); setLv(b.dataset.lvl); inspRender(); }, true);
 for (const [k, l] of LV) COMMANDS.push([`가지 단계 표현: ${l}`, '', '단계 깊이 크기 흐리게 작게 글자', () => setLv(k)]);
 }
+
+/* ================= v3.6: 색 창 — 선택 막대 바로 위·아래에 · 채우기·테두리·선 색 따로 =================
+   Whimsical처럼: 막대가 요소 위에 있으면 막대 위로, 아래에 있으면 막대 아래로 (공간이 없으면 반대쪽)
+   주제: n.c(가지 전체) · n.fc(채우기) · n.bc(테두리) · n.lc(들어오는 선) / 보드 요소: c(채우기) · bc(테두리) · tc(글자) */
+{
+const ED = $('editor'), CF = $('colorFly'), IF = $('itemFly');
+function selScreen() {
+  const ids = msel.size ? [...msel] : sel ? [sel] : [];
+  const b = cur?.edges?.[sel] ? null : unionBox(ids.map(elemBox)); if (!b) return null;
+  const [x0, y0] = window.toEd(b.x0, b.y0), [x1, y1] = window.toEd(b.x1, b.y1); return {top: y0, bottom: y1};
+}
+function placeFly(f, btn, again) {
+  if (!f || f.hidden || !btn?.isConnected || f.classList.contains('moved')) return;
+  if (!again) requestAnimationFrame(() => placeFly(f, btn, true)); // 손잡이가 붙어 크기가 바뀐 뒤 한 번 더
+  const bar = btn.closest('.subbar'); if (!bar || bar.hidden) return;
+  f.classList.add('flyanch'); f.style.removeProperty('--fh');
+  const E = ED.getBoundingClientRect(), B = bar.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const w = f.offsetWidth, g = 8, bt = B.top - E.top, bb = B.bottom - E.top; let h = f.offsetHeight;
+  const roomUp = bt - g - 6, roomDown = E.height - bb - g - 6, S = selScreen();
+  let up = S ? (bt + bb) / 2 < (S.top + S.bottom) / 2 : roomUp > roomDown; // 요소 반대쪽이 먼저
+  const awayRoom = up ? roomUp : roomDown;
+  if (awayRoom < Math.min(h, 160)) up = !up; // 반대쪽이 너무 좁을 때만 요소 쪽으로
+  const room = up ? roomUp : roomDown;
+  if (h > room) { h = Math.max(120, room); f.style.setProperty('--fh', h + 'px'); } // 넘치면 그 칸만큼만 보이고 스크롤
+  const y = Math.max(4, up ? bt - g - h : bb + g);
+  const x = Math.max(8, Math.min(E.width - w - 8, b.left - E.left + b.width / 2 - w / 2));
+  f.style.setProperty('--fx', Math.round(x) + 'px'); f.style.setProperty('--fy', Math.round(y) + 'px');
+}
+// 막대가 다시 그려져도 같은 단추를 찾아 따라감
+const btnOf = f => f._abar === 'node' ? $('nbColor') : $('itemBar').querySelector(`[data-act="${f._aact}"]`);
+const replace = () => { for (const f of [CF, IF]) if (!f.hidden && f.classList.contains('flyanch')) placeFly(f, btnOf(f)); };
+{
+  const _of = openFly;
+  openFly = function (btn, html) {
+    _of(btn, html);
+    if (btn.closest('#itemBar') && !IF.hidden) { IF._abar = 'item'; IF._aact = btn.dataset.act; placeFly(IF, btn); }
+    else IF.classList.remove('flyanch'); // 왼쪽 도구 막대에서 연 창은 원래 자리
+  };
+  const _av = applyView; applyView = function () { _av(); requestAnimationFrame(replace); };
+  const _r = render; render = function () { _r(); requestAnimationFrame(replace); };
+  window.addEventListener('resize', () => requestAnimationFrame(replace));
+}
+// ----- 주제 색 창 -----
+const sw = (list, curv, key, auto) => '<div class="sw">' + list.map(c => `<button data-${key}="${c}" class="${c === curv ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('') + (auto ? `<button data-${key}="" class="auto${curv ? '' : ' on'}">${auto}</button>` : '') + '</div>';
+const LINE_PAL = () => [...new Set([...PAL(), '#1b1d21', '#868e96'])];
+const FILL_PAL = () => [...new Set(['#ffffff', '#f1f3f5', ...PAL().slice(0, 6).map(c => mixHex(c, '#ffffff', 0.2)), '#fff3a3', '#1b1d21'])];
+function nodeColorHTML(n) {
+  const inf = INF.get(n.id), col = inf?.col || '#888', isRoot = n.id === cur.root;
+  const dot = c => `<i style="background:${c}"></i>`;
+  const cs = getComputedStyle(els.get(n.id));
+  return `<h4>${dot(col)}가지 색 (테두리·선·하위 가지 함께)</h4>` + sw(isRoot ? ROOT_COLS() : PAL(), n.c, 'nc', isRoot ? '기본' : '자동')
+    + `<h4>${dot(n.fc || cs.backgroundColor)}채우기</h4>` + sw(FILL_PAL(), n.fc, 'nf', '자동')
+    + `<h4>${dot(n.bc || cs.borderTopColor)}테두리</h4>` + sw(LINE_PAL(), n.bc, 'nb', '자동')
+    + (n.p ? `<h4>${dot(n.lc || col)}선 (이 주제로 오는 가지)</h4>` + sw(LINE_PAL(), n.lc, 'nl', '자동') : '')
+    + (n.fc || n.bc || n.lc ? '<button class="reset" data-nreset="1">채우기·테두리·선 색 기본으로</button>' : '');
+}
+function openNodeColor(btn) {
+  const n = cur.nodes[sel]; if (!n) return;
+  if (!CF.hidden && CF.classList.contains('multi')) { CF.hidden = true; return; }
+  CF.classList.add('multi'); CF.innerHTML = nodeColorHTML(n); CF.hidden = false;
+  CF._abar = 'node'; placeFly(CF, btn);
+}
+$('nbColor').onclick = e => openNodeColor(e.currentTarget);
+CF.addEventListener('click', e => {
+  const b = e.target.closest('[data-nc],[data-nf],[data-nb],[data-nl],[data-nreset]'); if (!b) return;
+  e.stopImmediatePropagation(); const n = cur.nodes[sel]; if (!n) return;
+  finishEdit(true); mark();
+  const set = (k, v) => { if (v) n[k] = v; else delete n[k]; };
+  const d = b.dataset;
+  if (d.nc !== undefined) set('c', d.nc); if (d.nf !== undefined) set('fc', d.nf); if (d.nb !== undefined) set('bc', d.nb); if (d.nl !== undefined) set('lc', d.nl);
+  if (d.nreset) { delete n.fc; delete n.bc; delete n.lc; }
+  render(); save(); CF.innerHTML = nodeColorHTML(n); placeFly(CF, $('nbColor')); // 창은 열어 둠 → 여러 색을 차례로
+}, true);
+{ const _ub = updateBars; updateBars = function () { _ub(); if (CF.classList.contains('multi') && (!cur?.nodes[sel] || mode !== 'edit')) { CF.hidden = true; } }; }
+new MutationObserver(() => { if (CF.hidden) CF.classList.remove('multi', 'flyanch'); }).observe(CF, {attributes: true, attributeFilter: ['hidden']});
+// 주제 모양에 채우기·테두리 색 입히기
+{
+  const _se = syncEls;
+  syncEls = function () {
+    _se();
+    for (const [id, el] of els) {
+      const n = cur.nodes[id]; if (!n) continue;
+      const bg = n.fc || '', bd = n.bc || '', tx = n.fc ? inkOn(n.fc) : '';
+      if (el.style.background !== bg) el.style.background = bg;
+      if (el.style.borderColor !== bd) el.style.borderColor = bd;
+      if (el.style.color !== tx) el.style.color = tx;
+    }
+  };
+}
+// 내보내기·미니맵 대비: 선택 막대의 색 점은 채우기 색이 있으면 그것을 보여줌
+{ const _ub = updateBars; updateBars = function () { _ub(); const n = cur?.nodes[sel]; if (n && $('nbColorDot')) $('nbColorDot').style.background = n.fc || INF.get(sel)?.col || '#888'; }; }
+// ----- 보드 요소 색 창: 채우기 · 테두리 · 글자를 한 창에서 -----
+const ITEM_FILL = it => it.k === 'sticky' ? NOTE_C : it.k === 'section' ? SECT_C : it.k === 'card' ? FILL_C.slice(8).concat(['#f08c00', '#0c8599']) : FILL_C;
+function itemColorHTML(it) {
+  let h = '';
+  if (['sticky', 'shape', 'card', 'section'].includes(it.k)) h += `<h4>${it.k === 'card' ? '강조 색' : '채우기'}</h4>` + swatches(ITEM_FILL(it), it.c, 'c');
+  if (it.k === 'shape') h += '<h4>테두리</h4>' + swatches(['#343a40', '#1c62d6', '#e03131', '#2b8a3e', '#e8590c', '#9c36b5', '#adb5bd', 'none'], it.bc || '#343a40', 'bc');
+  if (['text', 'shape', 'sticky', 'card'].includes(it.k)) h += '<h4>글자</h4>' + swatches(TEXT_C.concat(['#ffffff']), textColorOf(it), 'tc');
+  return h;
+}
+$('itemBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-act="color"]'); if (!b) return;
+  const it = cur.items[sel]; if (!it) return;
+  e.stopImmediatePropagation(); openFly(b, itemColorHTML(it)); IF._multi = !IF.hidden;
+}, true);
+IF.addEventListener('click', e => {
+  if (!IF._multi || IF._insert) return;
+  const b = e.target.closest('[data-c],[data-tc],[data-bc]'); const it = cur.items[sel]; if (!b || !it) return;
+  e.stopImmediatePropagation(); finishEdit(true); mark();
+  const d = b.dataset; if (d.c) it.c = d.c; if (d.tc) it.tc = d.tc; if (d.bc) it.bc = d.bc;
+  render(); save();
+  const btn = $('itemBar').querySelector('[data-act="color"]'); if (btn) { IF.innerHTML = itemColorHTML(it); placeFly(IF, btn); } // 열어 둔 채로
+}, true);
+new MutationObserver(() => { if (IF.hidden) { IF._multi = false; IF.classList.remove('flyanch'); } }).observe(IF, {attributes: true, attributeFilter: ['hidden']});
+// 색 단추 하나로 합쳤으니 따로 있던 '글자색'·'테두리' 단추는 숨김
+{ const _bb = boardBars; boardBars = function () { _bb(); $('itemBar').querySelectorAll('[data-act="tcolor"],[data-act="border"]').forEach(b => b.remove()); }; }
+}

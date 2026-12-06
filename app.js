@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.6.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -348,11 +348,11 @@ function drawLinks() {
   for (const n of Object.values(cur.nodes)) {
     if (!n.p) continue;
     const inf = INF.get(n.id); if (!inf || inf.hid || !sz.get(n.id) || !sz.get(n.p)) continue;
-    const w = linkW(n, inf.d), g = linkGeo(n, w);
+    const w = linkW(n, inf.d), g = linkGeo(n, w), lc = n.lc || inf.col; // n.lc: 이 주제로 들어오는 선 색만 따로
     const tp = window.taperPath?.(n, w, g.d); // 가지가 끝으로 갈수록 가늘어짐 (테마)
-    if (tp) { out.push(`<path class="ln tp" d="${tp}" fill="${inf.col}" style="fill:${inf.col}"/>`); continue; }
-    out.push(`<path class="ln" d="${g.d}" stroke="${inf.col}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
-    for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${inf.col}" stroke="${inf.col}" stroke-width="1" stroke-linejoin="round"/>`);
+    if (tp) { out.push(`<path class="ln tp" d="${tp}" fill="${lc}" style="fill:${lc}"/>`); continue; }
+    out.push(`<path class="ln" d="${g.d}" stroke="${lc}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
+    for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${lc}" stroke="${lc}" stroke-width="1" stroke-linejoin="round"/>`);
   }
   $('links').innerHTML = out.join('');
   drawEdges(); // 주제에 이어진 연결선도 함께 갱신
