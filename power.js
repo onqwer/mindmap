@@ -735,13 +735,15 @@ function placeFly(f, btn, again) {
   const bar = btn.closest('.subbar'); if (!bar || bar.hidden) return;
   f.classList.add('flyanch'); f.style.removeProperty('--fh');
   const E = ED.getBoundingClientRect(), B = bar.getBoundingClientRect(), b = btn.getBoundingClientRect();
-  const w = f.offsetWidth, g = 8, bt = B.top - E.top, bb = B.bottom - E.top; let h = f.offsetHeight;
-  const roomUp = bt - g - 6, roomDown = E.height - bb - g - 6, S = selScreen();
+  const w = f.offsetWidth, g = 6, bt = B.top - E.top, bb = B.bottom - E.top; let h = f.offsetHeight;
+  const S = selScreen();
+  // 요소 쪽으로 열면 요소에 겹치므로, 그쪽 공간은 막대~요소 사이만 씀
+  const upLimit = S && S.bottom <= bt ? bt - S.bottom : bt, downLimit = S && S.top >= bb ? S.top - bb : E.height - bb;
+  const roomUp = upLimit - g - 4, roomDown = downLimit - g - 4;
   let up = S ? (bt + bb) / 2 < (S.top + S.bottom) / 2 : roomUp > roomDown; // 요소 반대쪽이 먼저
-  const awayRoom = up ? roomUp : roomDown;
-  if (awayRoom < Math.min(h, 160)) up = !up; // 반대쪽이 너무 좁을 때만 요소 쪽으로
-  const room = up ? roomUp : roomDown;
-  if (h > room) { h = Math.max(120, room); f.style.setProperty('--fh', h + 'px'); } // 넘치면 그 칸만큼만 보이고 스크롤
+  if ((up ? roomUp : roomDown) < Math.min(h, 120) && (up ? roomDown : roomUp) > (up ? roomUp : roomDown)) up = !up; // 아주 좁을 때만 반대로
+  const room = Math.max(60, up ? roomUp : roomDown);
+  if (h > room) { h = room; f.style.setProperty('--fh', h + 'px'); } // 넘치면 그 칸만큼만 보이고 스크롤 (겹치지 않게)
   const y = Math.max(4, up ? bt - g - h : bb + g);
   const x = Math.max(8, Math.min(E.width - w - 8, b.left - E.left + b.width / 2 - w / 2));
   f.style.setProperty('--fx', Math.round(x) + 'px'); f.style.setProperty('--fy', Math.round(y) + 'px');
