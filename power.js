@@ -999,3 +999,53 @@ document.addEventListener('pointerdown', e => {
   });
   for (const ty of ['pointermove', 'pointerup', 'pointercancel']) window.addEventListener(ty, e => { if (lost && e.pointerId === lost.id) lost = null; }, true);
 }
+
+/* v3.9: 오른쪽 위 [⋯] 메뉴 — 묶음(지도·펜슬·저장·도움말)·아이콘·켜짐/꺼짐 스위치, [⋯] 바로 아래에 붙여 펜 막대를 가리지 않게 */
+document.addEventListener('DOMContentLoaded', () => {
+  const M = $('moreMenu'); if (!M) return;
+  const SV = p => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>${p}</svg>`)}")`;
+  const IC = {
+    rename: '<path d=\'M4 20h4L19 9l-4-4L4 16z\'/><path d=\'M13 7l4 4\'/>',
+    theme: '<circle cx=\'12\' cy=\'12\' r=\'8\'/><path d=\'M12 4a8 8 0 0 0 0 16c1.5 0 2-1 2-2s-1-1.5-1-2.5S14 14 15.5 14H18a2 2 0 0 0 2-2\'/><circle cx=\'8.5\' cy=\'10\' r=\'1\'/><circle cx=\'12\' cy=\'7.5\' r=\'1\'/>',
+    rail: '<rect x=\'4\' y=\'4\' width=\'6\' height=\'16\' rx=\'2\'/><path d=\'M14 7h6M14 12h6M14 17h6\'/>',
+    mini: '<rect x=\'3\' y=\'5\' width=\'18\' height=\'14\' rx=\'2\'/><rect x=\'12\' y=\'11\' width=\'6\' height=\'5\' rx=\'1\'/>',
+    pen: '<path d=\'M15 4l5 5L9 20H4v-5z\'/>',
+    inkset: '<path d=\'M4 7h10M18 7h2M4 17h4M12 17h8\'/><circle cx=\'16\' cy=\'7\' r=\'2\'/><circle cx=\'10\' cy=\'17\' r=\'2\'/>',
+    export: '<path d=\'M12 15V4M8 8l4-4 4 4\'/><path d=\'M5 14v5h14v-5\'/>',
+    json: '<path d=\'M6 3h9l4 4v14H6z\'/><path d=\'M15 3v4h4M9 13h6M9 17h6\'/>',
+    all: '<rect x=\'4\' y=\'4\' width=\'16\' height=\'5\' rx=\'1.5\'/><rect x=\'4\' y=\'11\' width=\'16\' height=\'5\' rx=\'1.5\'/><path d=\'M8 20h8\'/>',
+    sync: '<path d=\'M20 12a8 8 0 0 1-14 5M4 12a8 8 0 0 1 14-5\'/><path d=\'M18 3v4h-4M6 21v-4h4\'/>',
+    install: '<rect x=\'7\' y=\'3\' width=\'10\' height=\'18\' rx=\'2\'/><path d=\'M12 8v6M9.5 11.5 12 14l2.5-2.5\'/>',
+    pal: '<rect x=\'3\' y=\'5\' width=\'18\' height=\'14\' rx=\'2\'/><path d=\'M7 10l3 2-3 2M12 15h5\'/>',
+    keys: '<rect x=\'3\' y=\'6\' width=\'18\' height=\'12\' rx=\'2\'/><path d=\'M7 10h.01M11 10h.01M15 10h.01M8 14h8\'/>',
+    diag: '<path d=\'M3 12h4l2-5 4 10 2-5h6\'/>',
+    log: '<path d=\'M5 4h14v16H5z\'/><path d=\'M8 8h8M8 12h8M8 16h5\'/>',
+    clear: '<path d=\'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\'/>',
+  };
+  const byText = t => [...M.querySelectorAll(':scope > button')].find(b => b.textContent.trim().startsWith(t));
+  const pick = (sel, ic, tog) => { const b = sel.startsWith('#') ? M.querySelector(sel) : byText(sel); if (!b) return null; b.dataset.ic = ic; b.style.setProperty('--ic', SV(IC[ic])); if (tog) b.classList.add('mtog'); return b; };
+  const groups = [
+    ['지도', [pick('#mRename', 'rename'), pick('#mTheme', 'theme'), pick('도구 모음 편집', 'rail'), pick('미니맵 켜기', 'mini')]],
+    ['펜슬', [pick('#mPenWrite', 'pen', true), pick('필기 설정', 'inkset')]],
+    ['저장·내보내기', [pick('#mPng', 'export'), pick('#mJson', 'json'), pick('#mBackupAll', 'all'), pick('#mSync', 'sync'), pick('#mInstall', 'install')]],
+    ['도움말·진단', [pick('명령 팔레트', 'pal'), pick('#mKeys', 'keys'), pick('#mDiag', 'diag', true), pick('#mDiagLog', 'log')]],
+  ];
+  const used = new Set(groups.flatMap(g => g[1]).filter(Boolean)), clr = pick('#mClearInk', 'clear'), ver = $('mVer');
+  const rest = [...M.querySelectorAll(':scope > button')].filter(b => !used.has(b) && b !== clr); // 모르는 항목도 빠뜨리지 않음
+  if (rest.length) groups.push(['기타', rest]);
+  M.textContent = '';
+  for (const [h, list] of groups) { const items = list.filter(Boolean); if (!items.length) continue; const s = document.createElement('div'); s.className = 'msec'; s.innerHTML = `<h5>${h}</h5>`; s.append(...items); M.append(s); }
+  if (clr) { const s = document.createElement('div'); s.className = 'msec mdanger'; s.append(clr); M.append(s); }
+  if (ver) M.append(ver);
+  // '…: 켜짐/꺼짐' 글자 → 이름 + 스위치
+  const norm = b => { const m = b.textContent.match(/^(.*?):\s*(켜짐|꺼짐)\s*$/); if (!m) return; b.dataset.on = m[2] === '켜짐' ? '1' : '0'; b.textContent = m[1]; b.setAttribute('aria-pressed', m[2] === '켜짐'); };
+  for (const b of M.querySelectorAll('.mtog')) { norm(b); new MutationObserver(() => norm(b)).observe(b, {childList: true, characterData: true, subtree: true}); }
+  // [⋯] 바로 아래, 오른쪽 끝 맞춤
+  const place = () => {
+    if (M.hidden) return; const E = $('editor').getBoundingClientRect(), B = $('moreBtn').getBoundingClientRect();
+    const top = Math.round(B.bottom - E.top + 8);
+    M.style.setProperty('--mt', top + 'px'); M.style.setProperty('--mr', Math.max(8, Math.round(E.right - B.right - 6)) + 'px');
+  };
+  new MutationObserver(place).observe(M, {attributes: true, attributeFilter: ['hidden']});
+  window.addEventListener('resize', place);
+});
