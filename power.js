@@ -763,34 +763,43 @@ const replace = () => { for (const f of [CF, IF]) if (!f.hidden && f.classList.c
 // ----- 주제 색 창 -----
 const sw = (list, curv, key, auto) => '<div class="sw">' + list.map(c => `<button data-${key}="${c}" class="${c === curv ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('') + (auto ? `<button data-${key}="" class="auto${curv ? '' : ' on'}">${auto}</button>` : '') + '</div>';
 const LINE_PAL = () => [...new Set([...PAL(), '#1b1d21', '#868e96'])];
-const FILL_PAL = () => [...new Set(['#ffffff', '#f1f3f5', ...PAL().slice(0, 6).map(c => mixHex(c, '#ffffff', 0.2)), '#fff3a3', '#1b1d21'])];
+const FILL_PAL = () => [...new Set(['#ffffff', '#f1f3f5', '#dee2e6', ...PAL().slice(0, 6).map(c => mixHex(c, '#ffffff', 0.22)), '#fff3a3', ...PAL().slice(0, 4), '#1b1d21'])];
+// 색 창: 위쪽 탭(가지·채우기·테두리·선) + 작은 원형 색 격자 + ＋(직접 고르기)
+const tabsHTML = (tabs, t) => '<div class="ctabs">' + tabs.map(([k, l]) => `<button data-ctab="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('') + '</div>';
+const gridHTML = (list, val, key, auto) => '<div class="cgrid">'
+  + (auto ? `<button data-k="${key}" data-v="" class="cauto${val ? '' : ' on'}" title="${auto}" aria-label="${auto}">${auto}</button>` : '')
+  + list.map(c => c === 'none' ? `<button data-k="${key}" data-v="none" class="cnone${val === 'none' ? ' on' : ''}" title="없음" aria-label="없음"></button>`
+    : `<button data-k="${key}" data-v="${c}" class="${(val || '').toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')
+  + `<label class="cplus" title="직접 고르기"><input type="color" data-k="${key}" value="${/^#[0-9a-f]{6}$/i.test(val || '') ? val : '#3366ff'}">＋</label></div>`;
+const NTABS = [['nc', '가지'], ['nf', '채우기'], ['nb', '테두리'], ['nl', '선']], NPROP = {nc: 'c', nf: 'fc', nb: 'bc', nl: 'lc'};
 function nodeColorHTML(n) {
-  const inf = INF.get(n.id), col = inf?.col || '#888', isRoot = n.id === cur.root;
-  const dot = c => `<i style="background:${c}"></i>`;
-  const cs = getComputedStyle(els.get(n.id));
-  return `<h4>${dot(col)}가지 색 (테두리·선·하위 가지 함께)</h4>` + sw(isRoot ? ROOT_COLS() : PAL(), n.c, 'nc', isRoot ? '기본' : '자동')
-    + `<h4>${dot(n.fc || cs.backgroundColor)}채우기</h4>` + sw(FILL_PAL(), n.fc, 'nf', '자동')
-    + `<h4>${dot(n.bc || cs.borderTopColor)}테두리</h4>` + sw(LINE_PAL(), n.bc, 'nb', '자동')
-    + (n.p ? `<h4>${dot(n.lc || col)}선 (이 주제로 오는 가지)</h4>` + sw(LINE_PAL(), n.lc, 'nl', '자동') : '')
-    + (n.fc || n.bc || n.lc ? '<button class="reset" data-nreset="1">채우기·테두리·선 색 기본으로</button>' : '');
+  const tabs = n.p ? NTABS : NTABS.slice(0, 3), t = tabs.some(x => x[0] === CF._tab) ? CF._tab : 'nc', isRoot = n.id === cur.root;
+  const list = {nc: isRoot ? ROOT_COLS() : PAL(), nf: FILL_PAL(), nb: LINE_PAL(), nl: LINE_PAL()}[t];
+  return tabsHTML(tabs, t) + gridHTML(list, n[NPROP[t]], t, isRoot && t === 'nc' ? '기본' : '자동')
+    + (n.fc || n.bc || n.lc ? '<button class="creset" data-nreset="1">채우기·테두리·선 기본으로</button>' : '');
 }
 function openNodeColor(btn) {
   const n = cur.nodes[sel]; if (!n) return;
   if (!CF.hidden && CF.classList.contains('multi')) { CF.hidden = true; return; }
-  CF.classList.add('multi'); CF.innerHTML = nodeColorHTML(n); CF.hidden = false;
+  CF._tab ||= ls.get('cTabN') || 'nc'; CF.classList.add('multi'); CF.innerHTML = nodeColorHTML(n); CF.hidden = false;
   CF._abar = 'node'; placeFly(CF, btn);
 }
 $('nbColor').onclick = e => openNodeColor(e.currentTarget);
+const applyNode = (key, v) => {
+  const n = cur.nodes[sel]; if (!n) return; finishEdit(true); mark();
+  if (key === 'reset') { delete n.fc; delete n.bc; delete n.lc; } else if (v) n[NPROP[key]] = v; else delete n[NPROP[key]];
+  render(); save(); CF.innerHTML = nodeColorHTML(n); placeFly(CF, $('nbColor')); // 창은 열어 둠
+};
 CF.addEventListener('click', e => {
-  const b = e.target.closest('[data-nc],[data-nf],[data-nb],[data-nl],[data-nreset]'); if (!b) return;
-  e.stopImmediatePropagation(); const n = cur.nodes[sel]; if (!n) return;
-  finishEdit(true); mark();
-  const set = (k, v) => { if (v) n[k] = v; else delete n[k]; };
-  const d = b.dataset;
-  if (d.nc !== undefined) set('c', d.nc); if (d.nf !== undefined) set('fc', d.nf); if (d.nb !== undefined) set('bc', d.nb); if (d.nl !== undefined) set('lc', d.nl);
-  if (d.nreset) { delete n.fc; delete n.bc; delete n.lc; }
-  render(); save(); CF.innerHTML = nodeColorHTML(n); placeFly(CF, $('nbColor')); // 창은 열어 둠 → 여러 색을 차례로
+  if (!CF.classList.contains('multi')) return;
+  const tb = e.target.closest('[data-ctab]');
+  if (tb) { e.stopImmediatePropagation(); CF._tab = tb.dataset.ctab; ls.set('cTabN', CF._tab); CF.innerHTML = nodeColorHTML(cur.nodes[sel]); placeFly(CF, $('nbColor')); return; }
+  if (e.target.closest('.cplus')) { e.stopImmediatePropagation(); return; } // 색 고르기 창은 브라우저가 엶
+  const b = e.target.closest('[data-v],[data-nreset]'); if (!b) return;
+  e.stopImmediatePropagation(); applyNode(b.dataset.nreset ? 'reset' : b.dataset.k, b.dataset.v);
 }, true);
+CF.addEventListener('change', e => { if (e.target.matches('input[type=color]') && CF.classList.contains('multi')) applyNode(e.target.dataset.k, e.target.value); });
+for (const ev of ['pointerdown', 'mousedown']) CF.addEventListener(ev, e => { if (e.target.closest('.cplus')) e.stopImmediatePropagation(); }, true); // 색 고르기 입력은 막지 않음
 { const _ub = updateBars; updateBars = function () { _ub(); if (CF.classList.contains('multi') && (!cur?.nodes[sel] || mode !== 'edit')) { CF.hidden = true; } }; }
 new MutationObserver(() => { if (CF.hidden) CF.classList.remove('multi', 'flyanch'); }).observe(CF, {attributes: true, attributeFilter: ['hidden']});
 // 주제 모양에 채우기·테두리 색 입히기
@@ -811,27 +820,41 @@ new MutationObserver(() => { if (CF.hidden) CF.classList.remove('multi', 'flyanc
 { const _ub = updateBars; updateBars = function () { _ub(); const n = cur?.nodes[sel]; if (n && $('nbColorDot')) $('nbColorDot').style.background = n.fc || INF.get(sel)?.col || '#888'; }; }
 // ----- 보드 요소 색 창: 채우기 · 테두리 · 글자를 한 창에서 -----
 const ITEM_FILL = it => it.k === 'sticky' ? NOTE_C : it.k === 'section' ? SECT_C : it.k === 'card' ? FILL_C.slice(8).concat(['#f08c00', '#0c8599']) : FILL_C;
+const IPROP = {ic: 'c', ib: 'bc', it: 'tc'};
+function itemTabs(it) {
+  const t = [];
+  if (['sticky', 'shape', 'card', 'section'].includes(it.k)) t.push(['ic', it.k === 'card' ? '강조 색' : '채우기']);
+  if (it.k === 'shape') t.push(['ib', '테두리']);
+  if (['text', 'shape', 'sticky', 'card'].includes(it.k)) t.push(['it', '글자']);
+  return t;
+}
 function itemColorHTML(it) {
-  let h = '';
-  if (['sticky', 'shape', 'card', 'section'].includes(it.k)) h += `<h4>${it.k === 'card' ? '강조 색' : '채우기'}</h4>` + swatches(ITEM_FILL(it), it.c, 'c');
-  if (it.k === 'shape') h += '<h4>테두리</h4>' + swatches(['#343a40', '#1c62d6', '#e03131', '#2b8a3e', '#e8590c', '#9c36b5', '#adb5bd', 'none'], it.bc || '#343a40', 'bc');
-  if (['text', 'shape', 'sticky', 'card'].includes(it.k)) h += '<h4>글자</h4>' + swatches(TEXT_C.concat(['#ffffff']), textColorOf(it), 'tc');
-  return h;
+  const tabs = itemTabs(it); if (!tabs.length) return '';
+  const t = tabs.some(x => x[0] === IF._tab) ? IF._tab : tabs[0][0];
+  const list = {ic: ITEM_FILL(it), ib: ['#343a40', '#1c62d6', '#e03131', '#2b8a3e', '#e8590c', '#9c36b5', '#adb5bd', '#ffffff', 'none'], it: TEXT_C.concat(['#ffffff'])}[t];
+  const val = t === 'it' ? textColorOf(it) : t === 'ib' ? (it.bc || '#343a40') : it.c;
+  return (tabs.length > 1 ? tabsHTML(tabs, t) : `<h4>${tabs[0][1]}</h4>`) + gridHTML(list, val, t, null);
 }
 $('itemBar').addEventListener('click', e => {
   const b = e.target.closest('[data-act="color"]'); if (!b) return;
   const it = cur.items[sel]; if (!it) return;
-  e.stopImmediatePropagation(); openFly(b, itemColorHTML(it)); IF._multi = !IF.hidden;
+  e.stopImmediatePropagation(); IF._tab = IF._tab || null; openFly(b, itemColorHTML(it)); IF._multi = !IF.hidden; IF.classList.toggle('cpop', IF._multi); if (IF._multi) placeFly(IF, b);
 }, true);
+const applyItem = (key, v) => {
+  const it = cur.items[sel]; if (!it || !v) return; finishEdit(true); mark(); it[IPROP[key]] = v; render(); save();
+  const btn = $('itemBar').querySelector('[data-act="color"]'); if (btn) { IF.innerHTML = itemColorHTML(it); placeFly(IF, btn); } // 열어 둔 채로
+};
 IF.addEventListener('click', e => {
   if (!IF._multi || IF._insert) return;
-  const b = e.target.closest('[data-c],[data-tc],[data-bc]'); const it = cur.items[sel]; if (!b || !it) return;
-  e.stopImmediatePropagation(); finishEdit(true); mark();
-  const d = b.dataset; if (d.c) it.c = d.c; if (d.tc) it.tc = d.tc; if (d.bc) it.bc = d.bc;
-  render(); save();
-  const btn = $('itemBar').querySelector('[data-act="color"]'); if (btn) { IF.innerHTML = itemColorHTML(it); placeFly(IF, btn); } // 열어 둔 채로
+  const tb = e.target.closest('[data-ctab]');
+  if (tb) { e.stopImmediatePropagation(); IF._tab = tb.dataset.ctab; IF.innerHTML = itemColorHTML(cur.items[sel]); placeFly(IF, $('itemBar').querySelector('[data-act="color"]')); return; }
+  if (e.target.closest('.cplus')) { e.stopImmediatePropagation(); return; }
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  e.stopImmediatePropagation(); applyItem(b.dataset.k, b.dataset.v);
 }, true);
-new MutationObserver(() => { if (IF.hidden) { IF._multi = false; IF.classList.remove('flyanch'); } }).observe(IF, {attributes: true, attributeFilter: ['hidden']});
+IF.addEventListener('change', e => { if (IF._multi && e.target.matches('input[type=color]')) applyItem(e.target.dataset.k, e.target.value); });
+for (const ev of ['pointerdown', 'mousedown']) IF.addEventListener(ev, e => { if (e.target.closest('.cplus')) e.stopImmediatePropagation(); }, true);
+new MutationObserver(() => { if (IF.hidden) { IF._multi = false; IF.classList.remove('flyanch', 'cpop'); } }).observe(IF, {attributes: true, attributeFilter: ['hidden']});
 // 색 단추 하나로 합쳤으니 따로 있던 '글자색'·'테두리' 단추는 숨김
 { const _bb = boardBars; boardBars = function () { _bb(); $('itemBar').querySelectorAll('[data-act="tcolor"],[data-act="border"]').forEach(b => b.remove()); }; }
 }

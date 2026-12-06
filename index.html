@@ -681,6 +681,27 @@ body.ui-dark #railDlg{background:#23262d;color:#e9ebef}
 #colorFly.multi .sw button.on,#itemFly .sw button.on{box-shadow:0 0 0 3px var(--blue)}
 #colorFly.multi .sw .auto,#itemFly .sw .auto{width:auto;border-radius:17px;padding:0 10px;font-size:12px;background:#fff}
 #colorFly.multi .reset{width:100%;border-radius:10px;height:34px;margin-top:4px;font-size:13px}
+/* ===== v3.6.1 색 창: 탭 + 원형 색 격자 (참고 디자인) ===== */
+#colorFly.multi{width:auto;padding:8px}
+#colorFly.multi>.grip,#colorFly.multi>.rszb,#itemFly.cpop>.grip,#itemFly.cpop>.rszb{display:none!important}
+.ctabs{display:flex;gap:2px;margin:0 0 8px;padding:2px;border-radius:9px;background:#f1f3f5}
+.ctabs button{flex:1;width:auto!important;height:28px!important;min-height:0;padding:0 10px!important;border:0!important;border-radius:7px!important;background:none!important;box-shadow:none!important;font-size:12px;white-space:nowrap;color:var(--mut)}
+.ctabs button.on{background:#fff!important;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002!important}
+.cgrid{display:grid;grid-template-columns:repeat(5,30px);gap:8px;justify-content:center;padding:2px}
+.cgrid button,.cgrid .cplus{width:30px!important;height:30px!important;min-height:0;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px #0002!important;position:relative;cursor:pointer}
+.cgrid button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)!important}
+.cgrid .cauto{background:#fff!important;font-size:10px;color:var(--mut)}
+.cgrid .cnone{background:linear-gradient(135deg,transparent 45%,#e03131 45%,#e03131 55%,transparent 55%),#fff!important}
+.cgrid .cplus{display:grid;place-items:center;background:#f1f3f5;color:#495057;font-size:18px;overflow:hidden}
+.cgrid .cplus input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+#colorFly .creset{display:block;width:100%!important;margin-top:8px;height:30px!important;min-height:0;padding:0 8px!important;border-radius:8px!important;border:1px solid var(--line)!important;box-shadow:none!important;font-size:12px;white-space:nowrap}
+#colorFly.multi,#itemFly.cpop{min-width:262px}
+.ctabs button{padding:0 6px!important}
+#itemFly.cpop{padding:8px;width:auto}
+#itemFly.cpop h4{margin:0 2px 6px}
+body.ui-dark .ctabs{background:#2c3038}
+body.ui-dark .ctabs button.on{background:#3a3e47!important;color:#e9ebef}
+body.ui-dark .cgrid button.on{box-shadow:0 0 0 2px #23262d,0 0 0 4px var(--blue)!important}
 </style>
 </head>
 <body>
