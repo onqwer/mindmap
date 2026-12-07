@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.3';
+const APP_VERSION = '3.12.4';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -799,15 +799,35 @@ $('mClearInk').onclick = () => {
 
 /* 펜 막대 (필기 모드 · 손글씨 창 공용) */
 function penBarHTML() {
-  return PENC.map(c => `<button class="pc${pen.c === c ? ' on' : ''}" data-pc="${c}" style="--pc:${c}" title="색"><i></i></button>`).join('')
+  return `<button class="pc on pcopen" data-pcopen="1" style="--pc:${pen.c}" title="펜 색 (눌러서 고르기)" aria-label="펜 색 고르기"><i></i></button>`
     + '<span class="vsep"></span>'
     + PENW.map((w, i) => `<button class="pz${pen.z === i ? ' on' : ''}" data-pz="${i}" title="굵기"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join('')
     + '<span class="vsep"></span>'
     + [['pen', '펜'], ['hl', '형광펜'], ['er', '지우개']].map(([t, l]) => `<button class="${pen.t === t ? 'on' : ''}" data-pt="${t}">${l}</button>`).join('');
 }
 function renderPenBars() { const h = penBarHTML(); $('inkBar').innerHTML = h; $('padPen').innerHTML = h; }
+// 펜 색: 박스 도구처럼 현재 색 단추 하나 → 누르면 색 창이 펼쳐짐
+const PEN_PAL = ['#1d1d1f', '#495057', '#868e96', '#1c62d6', '#0c8599', '#2b8a3e', '#82c91e', '#f59f00', '#e8590c', '#e03131', '#d6336c', '#9c36b5'];
+function penColorClose() { const f = $('penColorFly'); if (f) f.remove(); }
+function penColorOpen(b) {
+  if ($('penColorFly')) return penColorClose();
+  const f = document.createElement('div'); f.id = 'penColorFly';
+  const cs = PEN_PAL.includes(pen.c) ? PEN_PAL : PEN_PAL.concat([pen.c]);
+  f.innerHTML = '<h4>펜 색</h4><div class="sw">' + cs.map(c => `<button data-pcc="${c}" class="${pen.c === c ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('')
+    + `<label class="pcpick" title="색 직접 고르기"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(pen.c) ? pen.c : '#1d1d1f'}"><b>+</b></label></div>`;
+  (b.closest('dialog') || document.body).appendChild(f);
+  const r = b.getBoundingClientRect(), w = f.offsetWidth, h = f.offsetHeight;
+  const below = r.bottom + 8 + h < innerHeight;
+  f.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  f.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+  const pick = (c, close) => { pen.c = c; if (pen.t === 'er') pen.t = 'pen'; ls.set('pen', pen); renderPenBars(); if (close) penColorClose(); };
+  f.addEventListener('click', e => { const s = e.target.closest('[data-pcc]'); if (s) pick(s.dataset.pcc, true); });
+  const inp = f.querySelector('input'); inp.addEventListener('input', () => pick(inp.value, false)); inp.addEventListener('change', () => pick(inp.value, true));
+}
+document.addEventListener('pointerdown', e => { if ($('penColorFly') && !e.target.closest('#penColorFly,.pcopen')) penColorClose(); }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('.penbar button'); if (!b) return;
+  if (b.dataset.pcopen) { penColorOpen(b); return; }
   if (b.dataset.pc) { pen.c = b.dataset.pc; if (pen.t === 'er') pen.t = 'pen'; }
   if (b.dataset.pz) pen.z = +b.dataset.pz;
   if (b.dataset.pt) pen.t = b.dataset.pt;
