@@ -1,5 +1,5 @@
 // 앱 파일을 저장해 두어 오프라인에서도 열리게 함. 앱을 고치면 VERSION을 올릴 것.
-const VERSION = 'mmtest-v3.12.1-t5';
+const VERSION = 'mmtest-v3.12.1-t6';
 const SHELL = ['./', 'index.html', 'app.js', 'board.js', 'templates.js', 'sync.js', 'extras.js', 'theme.js', 'ui.js', 'edit.js', 'power.js', 'diag.js', 'link.js','manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
