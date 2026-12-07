@@ -108,7 +108,6 @@ function anchorBars() {
     if (bar.hidden || !b || presenting) { bar.classList.remove('anch'); continue; }
     if (drag) continue; // 옮기는 동안은 숨김(CSS)
     bar.classList.add('anch');
-    if (bar.id === 'nodeBar' && innerWidth >= 1000 && !ED.classList.contains('insp-open') && !ED.classList.contains('layers-open')) { bar._side = 'bottom'; continue; } // 아래 가운데 고정(CSS) — ＋ 숨김 계산에서 빼기
     const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1);
     const g = 10, w = bar.offsetWidth, h = bar.offsetHeight, top = 62; // 요소 바로 위(공간 없으면 바로 아래)
     let y = y0 - g - h; bar._side = 'up'; if (y < top) { y = y1 + g; bar._side = 'down'; } if (y + h > E.height - 8) { y = Math.max(top, Math.min(y0 - g - h, E.height - h - 8)); bar._side = y < y0 ? 'up' : 'down'; }

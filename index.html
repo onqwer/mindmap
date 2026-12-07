@@ -894,7 +894,7 @@ body.arrange :is(#rail,#penDock) {box-shadow:0 0 0 2px var(--blue),var(--pillSh)
 /* M-62 다크 중심 주제 */
 .th-dark .node.d0 .tx.ph:empty::before{color:#fff6}
 /* M-21 주제 막대: 큰 화면에선 아래 가운데 고정(형제 주제를 가리지 않게), 높이 52 */
-@media (min-width:1000px){#editor:not(.insp-open):not(.layers-open) #nodeBar.subbar.anch{left:50%!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;transform:translateX(-50%)!important;min-height:52px;padding:6px 8px;border-radius:26px}}
+/* (v3.20) 주제 막대 아래 고정은 펜슬 손에 가려 되돌림 — 주제 위에 붙음 */
 /* ===== v3.17 디자인 3단계: 패널·메뉴 (전수조사 M-25~27·29~31·34·36~39) — 모던·심플·세련 ===== */
 /* 서식 패널: 회색 바탕 + 흰 카드 묶음, 폭 전체 구분 단추, 둥근 닫기 */
 body:not(.ui-dark) #insp{background:rgba(242,242,247,.96);border:0;border-radius:24px;box-shadow:0 0 0 .5px rgba(17,20,28,.08),0 20px 50px -14px rgba(17,20,28,.28)}
@@ -923,8 +923,7 @@ body.ui-dark .inspbody .rgrp{background:#2c2c2e}
 .ui2fly .ui2grid svg{width:24px;height:24px}
 .ui2fly .ui2list button{min-height:44px;font-size:15px}
 /* 찾기: 아래 가운데 캡슐 */
-#findBox{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px);border:0;border-radius:999px;padding:6px 8px;box-shadow:0 0 0 .5px rgba(17,20,28,.1),0 12px 32px -8px rgba(17,20,28,.25)}
-@media (pointer:coarse){#findBox{top:calc(env(safe-area-inset-top) + 70px)!important;bottom:auto}} /* 아이패드 화면 키보드에 가리지 않게 위쪽 */
+#findBox{border:0;border-radius:999px;padding:6px 8px;box-shadow:0 0 0 .5px rgba(17,20,28,.1),0 12px 32px -8px rgba(17,20,28,.25)}
 #findBox input{border:0;background:rgba(118,118,128,.12);border-radius:999px;height:36px;padding:0 14px;font-size:15px}
 /* 일정 창: 폭 320, 줄 44, 입력칸 회색 캡슐 */
 #editor #dateFly{width:min(94vw,320px);border:0;border-radius:20px;padding:16px;gap:10px 12px;box-shadow:0 0 0 .5px rgba(17,20,28,.08),0 20px 50px -14px rgba(17,20,28,.3)}
@@ -982,6 +981,14 @@ body.ui-dark #dateFly :is(input,select){background:rgba(118,118,128,.24);color:#
 #bkNudge button{min-height:36px;border-radius:999px;font-size:14px}
 body.ui-dark #home{background:#191919}
 #editor.moving [mask]{mask:none}
+/* ===== v3.20 펜슬 손에 가리지 않게: 메뉴·도구는 위쪽·왼쪽 (아래 고정 막대 없앰) ===== */
+#findBox{top:calc(env(safe-area-inset-top) + 66px)!important;bottom:auto!important}
+#zoomBar:not(.umoved){left:16px!important;right:auto!important;top:calc(env(safe-area-inset-top) + 66px)!important;bottom:auto!important}
+@media (min-width:1000px){#minimap:not(.umoved){bottom:calc(env(safe-area-inset-bottom) + 14px)!important}}
+#rail.horz:not(.moved){top:calc(env(safe-area-inset-top) + 64px);bottom:auto}
+@media (min-width:1000px){#rail.horz:not(.moved){top:calc(env(safe-area-inset-top) + 10px)}}
+#brPill:not(.x){left:16px;right:auto;top:calc(env(safe-area-inset-top) + 114px);bottom:auto;flex-direction:column;padding:4px}
+.insp-open #brPill:not(.x),.layers-open #brPill:not(.x){left:16px;right:auto}
 </style>
 </head>
 <body>
