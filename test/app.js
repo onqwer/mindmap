@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.1-test.11'; // [테스트 버전] 다이어리 연동 시험용 (/test/)
+const APP_VERSION = '3.12.1-test.12'; // [테스트 버전] 다이어리 연동 시험용 (/test/)
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -467,9 +467,18 @@ function pencilInner(s) {
 const pencilEl = s => `<g mask="url(#mmTooth)">${pencilInner(s)}</g>`;
 // 여러 획을 한 번에 그릴 때: 연달아 있는 연필 획은 마스크 하나로 묶음 (마스크 수를 줄여 iPad 메모리·확대 부담을 덜고, 위아래 순서는 그대로)
 function strokesHTML(list) {
-  let h = '', run = '';
-  for (const s of list) { if (isPencil(s)) run += pencilInner(s); else { if (run) { h += `<g mask="url(#mmTooth)">${run}</g>`; run = ''; } h += strokeEl(s); } }
-  return run ? h + `<g mask="url(#mmTooth)">${run}</g>` : h;
+  // 묶음이 너무 넓어지면(가로·세로 1,200 지도단위 넘음) 새 묶음 — 마스크 버퍼가 지도 전체만큼 커지지 않게
+  let h = '', run = '', bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+  const flush = () => { if (run) { h += `<g mask="url(#mmTooth)">${run}</g>`; run = ''; } };
+  for (const s of list) {
+    if (!isPencil(s)) { flush(); h += strokeEl(s); continue; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const P = s.p;
+    for (let i = 0; i < P.length; i += 3) { if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i]; if (P[i + 1] < y0) y0 = P[i + 1]; if (P[i + 1] > y1) y1 = P[i + 1]; }
+    if (run && (Math.max(bx1, x1) - Math.min(bx0, x0) > 1200 || Math.max(by1, y1) - Math.min(by0, y0) > 1200)) flush();
+    if (!run) { bx0 = x0; by0 = y0; bx1 = x1; by1 = y1; } else { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); }
+    run += pencilInner(s);
+  }
+  flush(); return h;
 }
 // 쓰는 중인 연필 획: 쓰는 중 경로(lp) 바로 앞 묶음(.livePencil)에 끝낸 뒤와 같은 3겹으로
 function pencilLiveTo(lp, s) {
