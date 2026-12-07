@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.7';
+const APP_VERSION = '3.13.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -10,6 +10,12 @@ const ls = {
   get(k) { try { return JSON.parse(localStorage.getItem('mm:' + k)); } catch { return null; } },
   set(k, v) { localStorage.setItem('mm:' + k, JSON.stringify(v)); },
 };
+// v3.13 화면 정리(한 번만): 도구 모음을 아래 가운데 가로로, 자주 안 쓰는 도구는 숨겨 ＋(더 보기) 안으로. 이후엔 사용자가 옮기거나 바꾼 대로
+if (!ls.get('ui2')) {
+  ls.set('ui2', 1);
+  const rp = ls.get('railPos'); if (!rp || rp.x == null) ls.set('railPos', {...(rp || {}), x: null, y: null, o: 'h', len: null});
+  if (!ls.get('railCfg')) ls.set('railCfg', {hidden: ['x:lasso', 't:card', 't:table', 't:icon', 't:link', 't:section', 't:frame', 't:conn', 't:mind', 'x:lock', 't:tpl']});
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const r1 = v => Math.round(v * 10) / 10;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -267,7 +273,11 @@ function layoutKit(kidsOf, sizeOf, base) {
 }
 function layoutAll() {
   const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
+  LAYM = new Map(); LAYDECO = [];
   if (layOf() === 'down') return layoutDown(kidsOf);
+  if (layOf() === 'tree') return layoutTree(kidsOf);
+  if (layOf() === 'tl') return layoutTL(kidsOf);
+  if (layOf() === 'fish') return layoutFish(kidsOf);
   const S = id => sz.get(id) || {w: 80, h: 32};
   const L = layoutKit(kidsOf, id => S(id).h, VG);
   const place = (id, ks, side) => {
@@ -301,6 +311,95 @@ function layoutDown(kidsOf) {
   };
   for (const t of tops()) { L.ext(t.id); place(t.id); }
 }
+/* 새 배치 (스마트아트 참고): tree(트리 표) · tl(타임라인) · fish(피시본)
+   LAYM: 주제마다 연결선을 어떻게 그릴지 · LAYDECO: 축·등뼈·표 칸처럼 주제 사이 선 말고 따로 그릴 것 (drawLinks가 함께 그림) */
+let LAYM = new Map(), LAYDECO = [];
+const NEWLAYS = ['tree', 'tl', 'fish'];
+const LS = id => sz.get(id) || {w: 80, h: 32};
+const dateKey = n => n.ds || n.de || '';
+const mdS = s => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '';
+const escT = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// 트리 표: 중심 주제 아래로 한 줄에 주제 하나씩 들여쓰고, 일정·완료가 있으면 오른쪽에 칸
+function layoutTree(kidsOf) {
+  for (const t of tops()) {
+    const ts = LS(t.id), x0 = t.x - ts.w / 2, rows = [];
+    let y = t.y + ts.h / 2 + 12;
+    const go = (n, dp) => { let prev = null; for (const k of kidsOf(n)) { const s = LS(k.id); k.x = r1(x0 + 28 * dp + s.w / 2); k.y = r1(y + s.h / 2); y += s.h + 8; LAYM.set(k.id, {k: 'tree', y0: prev ? prev.y : null}); rows.push(k); prev = k; go(k, dp + 1); } };   // y0: 바로 앞 형제 높이 — 세로선을 거기서부터 그려 형제 선이 겹치지 않게
+    go(t, 1);
+    if (!rows.some(k => k.ds || k.de || k.dd)) continue;
+    const cx = Math.max(...rows.map(k => k.x + LS(k.id).w / 2), t.x + ts.w / 2) + 40, f = r1;
+    LAYDECO.push(`<text x="${f(cx)}" y="${f(t.y + 4)}" class="lyhd">일정</text><text x="${f(cx + 120)}" y="${f(t.y + 4)}" class="lyhd">완료</text>`);
+    for (const k of rows) {
+      const s = LS(k.id), dt = k.ds && k.de && k.de !== k.ds ? `${mdS(k.ds)} ~ ${mdS(k.de)}` : k.de ? `~ ${mdS(k.de)}` : mdS(k.ds);
+      LAYDECO.push(`<path class="lyrule" d="M${f(x0)} ${f(k.y + s.h / 2 + 4)}H${f(cx + 150)}"/>`
+        + (dt ? `<text x="${f(cx)}" y="${f(k.y + 4)}" class="lytx">${escT(dt)}${k.dt ? ' ' + escT(k.dt) : ''}</text>` : '')
+        + (k.dd ? `<text x="${f(cx + 124)}" y="${f(k.y + 5)}" class="lyok">✓</text>` : ''));
+    }
+  }
+}
+// 타임라인: 중심 주제 오른쪽으로 가로 축, 큰 가지는 축 위·아래로 번갈아, 그 아래 주제는 가지에서 멀어지는 쪽으로 목록. 일정이 있으면 날짜 순
+function layoutTL(kidsOf) {
+  for (const t of tops()) {
+    const ts = LS(t.id), ay = t.y, f = r1;
+    const ks = kidsOf(t).map((k, i) => [k, i]).sort((A, B) => (dateKey(A[0]) || '9').localeCompare(dateKey(B[0]) || '9') || A[1] - B[1]).map(v => v[0]);
+    let x = t.x + ts.w / 2 + 46; const dots = [];
+    ks.forEach((k, i) => {
+      const up = i % 2 === 0, sg = up ? -1 : 1, col = [];
+      const go = (n, dp) => { for (const c of kidsOf(n)) { col.push([c, dp]); go(c, dp + 1); } }; go(k, 1);
+      const ks0 = LS(k.id); let w = ks0.w; for (const [c, dp] of col) w = Math.max(w, 20 * dp + LS(c.id).w);
+      const left = x, ax = r1(left + Math.min(ks0.w / 2, 18));
+      k.x = r1(left + ks0.w / 2); k.y = r1(ay + sg * (34 + ks0.h / 2));
+      LAYM.set(k.id, {k: 'tl1', ax, ay});
+      let yy = up ? k.y - ks0.h / 2 - 10 : k.y + ks0.h / 2 + 10;
+      for (const [c, dp] of col) { const s = LS(c.id); c.x = r1(left + 20 * dp + s.w / 2); c.y = r1(up ? yy - s.h / 2 : yy + s.h / 2); yy += sg * (s.h + 8); LAYM.set(c.id, {k: 'tlc', up}); }
+      dots.push([ax, dateKey(k)]);
+      x += w + 34;
+    });
+    const col = ROOTC(), x1 = t.x + ts.w / 2, x2 = Math.max(x - 10, x1 + 60);
+    LAYDECO.push(`<path class="lyaxis" d="M${f(x1)} ${f(ay)}H${f(x2)}" stroke="${col}"/><path d="M${f(x2 + 9)} ${f(ay)}L${f(x2 - 3)} ${f(ay - 6)}L${f(x2 - 3)} ${f(ay + 6)}Z" fill="${col}"/>`
+      + dots.map(([dx, dk], i) => `<circle cx="${dx}" cy="${f(ay)}" r="5" fill="#fff" stroke="${col}" stroke-width="2.5"/>` + (dk ? `<text x="${f(dx + 9)}" y="${f(ay + (i % 2 === 0 ? 18 : -9))}" class="lytx">${mdS(dk)}</text>` : '')).join(''));
+  }
+}
+// 피시본: 중심 주제가 오른쪽 머리, 왼쪽으로 등뼈. 큰 가지는 위·아래 번갈아 비스듬한 뼈 끝에, 그 아래 주제는 뼈에 가로로 붙음
+const FB_SLOPE = 0.55;
+function layoutFish(kidsOf) {
+  for (const t of tops()) {
+    const ts = LS(t.id), sy = t.y, f = r1, ks = kidsOf(t);
+    let sx = t.x - ts.w / 2 - 56;
+    for (let j = 0; j < ks.length; j += 2) {
+      let pw = 0;
+      [ks[j], ks[j + 1]].forEach((k, ii) => {
+        if (!k) return;
+        const sg = ii === 0 ? -1 : 1, rows = [];
+        const go = (n, dp) => { for (const c of kidsOf(n)) { rows.push([c, dp]); go(c, dp + 1); } }; go(k, 1);
+        let dist = 26;
+        for (const [c, dp] of rows) {
+          const s = LS(c.id), mid = dist + s.h / 2, bx = sx - FB_SLOPE * mid;
+          c.x = r1(bx - 12 - 18 * (dp - 1) - s.w / 2); c.y = r1(sy + sg * mid);
+          LAYM.set(c.id, dp === 1 ? {k: 'fb2', bx: r1(bx)} : {k: 'fbc', sg});
+          dist += s.h + 10; pw = Math.max(pw, sx - (c.x - s.w / 2));
+        }
+        const s1 = LS(k.id), kd = dist + 8 + s1.h / 2;
+        k.x = r1(sx - FB_SLOPE * kd); k.y = r1(sy + sg * kd);
+        LAYM.set(k.id, {k: 'fb1', sx: r1(sx), sy, sg, h: s1.h});
+        pw = Math.max(pw, sx - (k.x - s1.w / 2));
+      });
+      sx -= pw + 30;
+    }
+    const col = ROOTC();
+    LAYDECO.push(`<path class="lyaxis" d="M${f(sx + 20)} ${f(sy)}H${f(t.x - ts.w / 2)}" stroke="${col}"/><path d="M${f(sx + 20)} ${f(sy)}l-14 -10M${f(sx + 20)} ${f(sy)}l-14 10" class="lyaxis" stroke="${col}"/>`);
+  }
+}
+function layLink(n, m, p, ps, cs) {
+  const f = r1;
+  if (m.k === 'tree') { const x1 = p.x - ps.w / 2 + 14, y1 = m.y0 != null ? m.y0 : p.y + ps.h / 2, x2 = n.x - cs.w / 2, y2 = n.y; return {d: `M${f(x1)} ${f(y1)}V${f(y2 - 6)}Q${f(x1)} ${f(y2)} ${f(x1 + 6)} ${f(y2)}H${f(x2)}`, heads: []}; }
+  if (m.k === 'tl1') { const y2 = n.y + (n.y < m.ay ? cs.h / 2 : -cs.h / 2); return {d: `M${f(m.ax)} ${f(m.ay)}V${f(y2)}`, heads: []}; }
+  if (m.k === 'tlc') { const x1 = p.x - ps.w / 2 + 10, y1 = p.y + (m.up ? -ps.h / 2 : ps.h / 2), x2 = n.x - cs.w / 2; return {d: `M${f(x1)} ${f(y1)}V${f(n.y)}H${f(x2)}`, heads: []}; }
+  if (m.k === 'fb1') { const e = Math.abs(n.y - m.sy) - m.h / 2; return {d: `M${f(m.sx)} ${f(m.sy)}L${f(m.sx - FB_SLOPE * e)} ${f(m.sy + m.sg * e)}`, heads: []}; }
+  if (m.k === 'fb2') return {d: `M${f(n.x + cs.w / 2)} ${f(n.y)}H${f(m.bx)}`, heads: []};
+  const x1 = p.x - ps.w / 2 + 10, y1 = p.y + m.sg * ps.h / 2;   // fbc: 바로 위(뼈 쪽) 주제에서
+  return {d: `M${f(x1)} ${f(y1)}V${f(n.y)}H${f(n.x + cs.w / 2)}`, heads: []};
+}
 /* 박스 모양 · 연결선 종류 */
 const SHAPES = [['round', '둥근 사각'], ['fill', '색만 채움'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
 const LINES = [['curve', '곡선'], ['straight', '직선'], ['elbow', '꺾은선'], ['dash', '점선']];
@@ -331,6 +430,7 @@ function linkGeo(n, w) {
   const ay = (m, s) => shapeOf(m) === 'underline' ? m.y + s.h / 2 : m.y;
   // 아래로 배치(자동 정렬일 때): 부모 아래 가운데 → 자식 위 가운데
   if (cur.auto && layOf() === 'down') return linkGeoDown(n, w, p, ps, cs);
+  if (cur.auto && LAYM.has(n.id)) return layLink(n, LAYM.get(n.id), p, ps, cs);
   let x1 = p.x + side * ps.w / 2, y1 = ay(p, ps), x2 = n.x - side * cs.w / 2, y2 = ay(n, cs);
   const mx = (x1 + x2) / 2, t = lineOf(n), ar = arrowOf(n), f = r1;
   const L = 5 + w * 2.6, Hh = 3 + w * 1.6;
@@ -375,11 +475,12 @@ function drawLinks() {
     if (!n.p) continue;
     const inf = INF.get(n.id); if (!inf || inf.hid || !sz.get(n.id) || !sz.get(n.p)) continue;
     const w = linkW(n, inf.d), g = linkGeo(n, w), lc = n.lc || inf.col; // n.lc: 이 주제로 들어오는 선 색만 따로
-    const tp = window.taperPath?.(n, w, g.d); // 가지가 끝으로 갈수록 가늘어짐 (테마)
+    const tp = !(cur.auto && LAYM.has(n.id)) && window.taperPath?.(n, w, g.d); // 가지가 끝으로 갈수록 가늘어짐 (테마) — 새 배치는 곧은 선이라 제외
     if (tp) { out.push(`<path class="ln tp" d="${tp}" fill="${lc}" style="fill:${lc}"/>`); continue; }
     out.push(`<path class="ln" d="${g.d}" stroke="${lc}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
     for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${lc}" stroke="${lc}" stroke-width="1" stroke-linejoin="round"/>`);
   }
+  if (cur.auto && NEWLAYS.includes(layOf())) out.unshift(...LAYDECO);
   $('links').innerHTML = out.join('');
   drawEdges(); // 주제에 이어진 연결선도 함께 갱신
 }
@@ -750,8 +851,11 @@ function renderStyleFly() {
     + '<button class="all" data-all="1">이 모양·선을 모든 주제에 적용</button>'
     + '<h4 style="margin-top:12px">지도 배치 (자동 정렬)</h4><div class="opts">' + LAYS.map(([k, l]) => `<button data-ly="${k}" class="${cur.auto && layOf() === k ? 'on' : ''}">${ic(LY_ICON[k])}${l}</button>`).join('') + '</div>';
 }
-const LAYS = [['lr', '양쪽으로'], ['right', '오른쪽으로'], ['down', '아래로']];
+const LAYS = [['lr', '양쪽으로'], ['right', '오른쪽으로'], ['down', '아래로'], ['tree', '트리 표'], ['tl', '타임라인'], ['fish', '피시본']];
 const LY_ICON = {
+  tree: '<rect x="4" y="2" width="12" height="5" rx="1.5"/><path d="M8 7v13M8 13h5M8 20h5"/><rect x="13" y="11" width="12" height="4" rx="1.5"/><rect x="13" y="18" width="12" height="4" rx="1.5"/><path d="M30 13h9M30 20h9"/>',
+  tl: '<path d="M3 12h37"/><circle cx="10" cy="12" r="2"/><circle cx="22" cy="12" r="2"/><circle cx="34" cy="12" r="2"/><rect x="5" y="1" width="10" height="5" rx="1.5"/><rect x="17" y="18" width="10" height="5" rx="1.5"/><rect x="29" y="1" width="10" height="5" rx="1.5"/>',
+  fish: '<path d="M3 12h30M13 12L8 3M25 12L20 3M13 12L8 21M25 12L20 21"/><rect x="33" y="8" width="9" height="8" rx="2"/>',
   lr: '<rect x="17" y="9" width="10" height="6" rx="2"/><path d="M17 12H10M27 12h7M10 6v12M34 6v12M10 6h-4M10 18h-4M34 6h4M34 18h4"/>',
   right: '<rect x="3" y="9" width="10" height="6" rx="2"/><path d="M13 12h8M21 5v14M21 5h6M21 12h6M21 19h6"/>',
   down: '<rect x="17" y="2" width="10" height="6" rx="2"/><path d="M22 8v5M10 13h24M10 13v4M22 13v4M34 13v4"/><rect x="6" y="17" width="8" height="5" rx="1.5"/><rect x="18" y="17" width="8" height="5" rx="1.5"/><rect x="30" y="17" width="8" height="5" rx="1.5"/>',

@@ -812,6 +812,9 @@ COMMANDS.splice(7, 0,
   ['지도 배치: 양쪽으로', '', '레이아웃 자동 정렬 마인드맵', () => setLayout('lr')],
   ['지도 배치: 오른쪽으로', '', '레이아웃 자동 정렬 마인드맵 한쪽', () => setLayout('right')],
   ['지도 배치: 아래로 (조직도)', '', '레이아웃 자동 정렬 트리 위에서 아래', () => setLayout('down')],
+  ['지도 배치: 트리 표', '', '레이아웃 자동 정렬 개요 들여쓰기 표 일정', () => setLayout('tree')],
+  ['지도 배치: 타임라인', '', '레이아웃 자동 정렬 시간 순서 날짜 가로 축', () => setLayout('tl')],
+  ['지도 배치: 피시본', '', '레이아웃 자동 정렬 원인 분석 물고기 뼈', () => setLayout('fish')],
   ['메모 달기/보기', '','코멘트 노트 핀', () => openNote(sel), () => cur.nodes[sel] || cur.items[sel]],
 );
 document.addEventListener('keydown', e => {

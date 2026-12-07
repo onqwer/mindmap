@@ -63,6 +63,7 @@ function qaDirs() {
   if (cur.items[sel]) return ['t', 'r', 'b', 'l'];
   const n = cur.nodes[sel]; if (!n) return [];
   if (layOf() === 'down') return n.p ? ['b', 'r'] : ['b'];
+  if (NEWLAYS.includes(layOf())) return n.p ? ['b', 'r'] : ['r'];   // 트리 표·타임라인·피시본: 오른쪽 = 하위, 아래 = 같은 단계
   if (layOf() === 'right' && !n.p) return ['r'];
   const side = sel === cur.root ? 0 : (INF.get(sel)?.side || 1), d = [];
   if (side >= 0) d.push('r'); if (side <= 0) d.push('l'); if (n.p) d.push('b');
