@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.16.0';
+const APP_VERSION = '3.18.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -29,6 +29,29 @@ function mixHex(a, b, t) { // a를 t만큼, b를 1-t만큼 섞음
   return '#' + A.map((v, i) => Math.round(v * t + B[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
 }
 let toastT;
+/* v3.18 앱 공통 대화 상자 (브라우저 기본 confirm·alert·prompt 대신, 전수조사 M-41)
+   askDlg({title, msg, input: {value, placeholder}, buttons: [{label, value, kind: 'pri'|'danger'}]})
+   → 누른 단추의 value (입력칸이 있으면 value가 있는 단추일 때 입력한 글), 취소·Esc·바깥은 null */
+function askDlg({title = '', msg = '', input = null, buttons = [{label: '확인', value: true, kind: 'pri'}]} = {}) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'askDlg';
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    d.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + (msg ? `<p>${esc(msg)}</p>` : '')
+      + (input ? `<input type="text" value="${esc(input.value || '')}" placeholder="${esc(input.placeholder || '')}">` : '')
+      + `<div class="askBtns">${buttons.map((b, i) => `<button data-i="${i}" class="${b.kind || ''}">${esc(b.label)}</button>`).join('')}</div>`;
+    let done = false;
+    const end = v => { if (done) return; done = true; d.close(); d.remove(); res(v); };
+    const inp = d.querySelector('input');
+    d.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (b) { const v = buttons[+b.dataset.i].value ?? null; return end(v != null && inp ? inp.value : v); }
+      if (e.target === d) end(null); // 바깥(뒤 바탕) 누르기
+    });
+    d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
+    inp?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (buttons.some(b => b.kind === 'pri')) end(inp.value); } });
+    document.body.appendChild(d); d.showModal(); if (inp) { inp.focus(); inp.select(); }
+  });
+}
+window.askDlg = askDlg;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2000); }
 
 /* ================= 저장소 (IndexedDB) ================= */
@@ -105,7 +128,7 @@ $('mapList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]');
   if (del) {
     const m = await dbGet(del.dataset.del); if (!m) return;
-    if (!confirm(`'${titleOf(m)}' 마인드맵을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    if (!(await askDlg({title: '마인드맵 삭제', msg: `'${titleOf(m)}'을(를) 삭제할까요? 되돌릴 수 없습니다.`, buttons: [{label: '취소'}, {label: '삭제', value: true, kind: 'danger'}]}))) return;
     await dbDel(m.id); window.onMapDeleted?.(m.id); showHome(); return;
   }
   const c = e.target.closest('.card'); if (c) location.hash = 'm-' + c.dataset.id;
@@ -128,7 +151,7 @@ $('importFile').onchange = async e => {
     if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
     for (const m of list) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
     toast(`${list.length}개를 가져왔습니다`); window.onMapSaved?.(); showHome();
-  } catch (err) { alert('가져오기 실패: ' + err.message); }
+  } catch (err) { askDlg({title: '가져오기 실패', msg: err.message}); }
 };
 
 /* ================= 라우팅 ================= */
@@ -915,8 +938,10 @@ document.addEventListener('pointerdown', e => {
   if (!$('colorFly').hidden && !e.target.closest('#colorFly,#nbColor')) $('colorFly').hidden = true;
   if (!$('styleFly').hidden && !e.target.closest('#styleFly,#nbStyle')) $('styleFly').hidden = true;
 }, true);
-function rename() {
-  const v = prompt('마인드맵 이름 (비우면 중심 주제를 이름으로 씁니다)', titleOf(cur)); if (v === null) return;
+async function rename() {
+  const m0 = cur; if (!m0) return;
+  const v = await askDlg({title: '마인드맵 이름', msg: '비우면 중심 주제를 이름으로 씁니다', input: {value: titleOf(cur)}, buttons: [{label: '취소'}, {label: '저장', value: true, kind: 'pri'}]});
+  if (v === null || cur !== m0) return;
   cur.named = !!v.trim(); cur.name = v.trim(); render(); save();
 }
 $('mapTitle').onclick = rename;
@@ -931,7 +956,7 @@ $('mInstall').onclick = async () => {
 };
 $('mKeys').onclick = () => {
   $('moreMenu').hidden = true;
-  alert(['[마우스]',
+  askDlg({title: '마우스·단축키 안내', msg: ['[마우스]',
     '휠: 확대/축소 · Shift+휠: 좌우 이동',
     '빈 곳 끌기: 범위 선택 · 스페이스+끌기, 가운데·오른쪽 버튼 끌기: 화면 이동',
     '빈 곳 더블클릭: 새 주제 · 주제 클릭 두 번: 글자 고치기',
@@ -952,7 +977,7 @@ $('mKeys').onclick = () => {
     '범위로 고른 뒤 [서식]: 여러 주제를 한 번에 · Shift+클릭: 선택에 더하기/빼기',
     'Ctrl+A: 모두 선택 · 여러 개 선택 후 방향키: 조금씩 옮기기',
     'M: 미니맵 켜기/끄기 · L: 개요 패널 · P: 펜 모드 · ?: 이 안내',
-    'Alt 누른 채 끌기: 안내선에 붙지 않기'].join('\n'));
+    'Alt 누른 채 끌기: 안내선에 붙지 않기'].join('\n')});
 };
 $('mClearInk').onclick = () => {
   $('moreMenu').hidden = true; if (!cur.ink.length) return toast('지울 자유 필기가 없습니다');

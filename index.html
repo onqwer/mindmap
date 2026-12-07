@@ -895,6 +895,64 @@ body.arrange :is(#rail,#penDock) {box-shadow:0 0 0 2px var(--blue),var(--pillSh)
 .th-dark .node.d0 .tx.ph:empty::before{color:#fff6}
 /* M-21 주제 막대: 큰 화면에선 아래 가운데 고정(형제 주제를 가리지 않게), 높이 52 */
 @media (min-width:1000px){#editor:not(.insp-open):not(.layers-open) #nodeBar.subbar.anch{left:50%!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;transform:translateX(-50%)!important;min-height:52px;padding:6px 8px;border-radius:26px}}
+/* ===== v3.17 디자인 3단계: 패널·메뉴 (전수조사 M-25~27·29~31·34·36~39) — 모던·심플·세련 ===== */
+/* 서식 패널: 회색 바탕 + 흰 카드 묶음, 폭 전체 구분 단추, 둥근 닫기 */
+body:not(.ui-dark) #insp{background:rgba(242,242,247,.96);border:0;border-radius:24px;box-shadow:0 0 0 .5px rgba(17,20,28,.08),0 20px 50px -14px rgba(17,20,28,.28)}
+.insph{border-bottom:0;padding:12px 12px 6px}
+.insph .inspt{flex:1;background:rgba(118,118,128,.12);border-radius:10px;padding:2px}
+.insph .inspt button{flex:1;min-height:32px;padding:0;font-size:13px}
+.insph .inspx{width:30px;height:30px;min-height:0;min-width:30px;padding:0;border-radius:50%;background:rgba(118,118,128,.14);font-size:13px;color:var(--mut)}
+.inspbody{padding:6px 12px 16px}
+.inspbody h4{margin:16px 6px 6px;font-size:13px;font-weight:500;color:#6d6d72;letter-spacing:0}
+.inspbody .rgrp{background:#fff;border:0;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+body.ui-dark .inspbody .rgrp{background:#2c2c2e}
+.inspbody .rgrp h5{font-size:13px;font-weight:500;color:#6d6d72;letter-spacing:0;margin:0 0 8px}
+.inspbody select{height:40px;border:0;border-radius:10px;background-color:rgba(118,118,128,.12);font-size:15px}
+.inspbody .rb,.inspbody .cbtn{border:0;background:rgba(118,118,128,.12);border-radius:10px;height:40px}
+.inspbody .opts button{border:0;background:rgba(118,118,128,.08);border-radius:12px;font-size:12px;font-weight:500}
+.inspbody .opts button.on{background:var(--blue-soft);box-shadow:inset 0 0 0 2px var(--blue)}
+.inspbody .sw button{width:30px;height:30px}
+/* 공통 메뉴: 줄 44 · 글자 15 · 반경 16 · 삭제는 빨강 */
+.menu{border-radius:16px;padding:6px;min-width:250px}
+.menu button{min-height:44px;font-size:15px;border-radius:10px;padding:0 12px}
+.menu button.danger{color:#ff3b30}
+.menu small{display:block;padding:8px 12px 4px;font-size:12px;color:var(--mut2,#9a9da3)}
+/* 숨긴 도구 격자: 3열 큰 칸 */
+.ui2fly .ui2grid{grid-template-columns:repeat(3,88px);gap:6px}
+.ui2fly .ui2grid button{min-height:76px;font-size:12px;font-weight:500;gap:6px;border-radius:14px}
+.ui2fly .ui2grid svg{width:24px;height:24px}
+.ui2fly .ui2list button{min-height:44px;font-size:15px}
+/* 찾기: 아래 가운데 캡슐 */
+#findBox{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px);border:0;border-radius:999px;padding:6px 8px;box-shadow:0 0 0 .5px rgba(17,20,28,.1),0 12px 32px -8px rgba(17,20,28,.25)}
+#findBox input{border:0;background:rgba(118,118,128,.12);border-radius:999px;height:36px;padding:0 14px;font-size:15px}
+/* 일정 창: 폭 320, 줄 44, 입력칸 회색 캡슐 */
+#editor #dateFly{width:min(94vw,320px);border:0;border-radius:20px;padding:16px;gap:10px 12px;box-shadow:0 0 0 .5px rgba(17,20,28,.08),0 20px 50px -14px rgba(17,20,28,.3)}
+#editor #dateFly h4{color:var(--ink);font-size:15px;font-weight:600}
+#editor #dateFly small{font-size:13px;color:#6d6d72}
+#editor #dateFly input[type=date],#editor #dateFly input[type=time]{height:40px;border:0;border-radius:10px;background:rgba(118,118,128,.12);padding:0 10px;font-size:15px}
+#editor #dateFly button{min-height:40px;border-radius:10px}
+/* 명령 팔레트 */
+dialog#palDlg{border-radius:20px}
+#palIn{height:56px;font-size:17px;border-bottom:.5px solid var(--line)}
+#palList button{min-height:44px;font-size:15px;border-radius:10px;padding:0 12px}
+#palList kbd{border:0;background:rgba(118,118,128,.14);border-radius:6px}
+/* ===== v3.18 디자인 4단계: 대화 상자·다크 (전수조사 M-41·42·49·63) ===== */
+dialog::backdrop{background:rgba(0,0,0,.25);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog{border-radius:20px}
+dialog.askDlg{border:0;border-radius:20px;padding:20px 20px 16px;width:min(92vw,360px);box-shadow:0 24px 60px -16px rgba(0,0,0,.35);background:#fff;color:var(--ink)}
+dialog.askDlg h3{margin:0 0 6px;font-size:17px;font-weight:600;text-align:center}
+dialog.askDlg p{margin:0 0 14px;font-size:14px;line-height:1.5;color:#5f5e64;white-space:pre-wrap;text-align:center;max-height:60vh;overflow:auto}
+dialog.askDlg input{width:100%;height:44px;border:0;border-radius:12px;background:rgba(118,118,128,.12);padding:0 14px;font:inherit;font-size:16px;margin-bottom:14px;outline:none}
+dialog.askDlg input:focus{box-shadow:0 0 0 2px var(--blue)}
+dialog.askDlg .askBtns{display:flex;gap:8px}
+dialog.askDlg .askBtns button{flex:1;min-height:44px;border:0;border-radius:12px;background:rgba(118,118,128,.12);font-size:15px;font-weight:500;color:var(--ink)}
+dialog.askDlg .askBtns button.pri{background:var(--blue);color:#fff;font-weight:600}
+dialog.askDlg .askBtns button.danger{background:rgba(255,59,48,.12);color:#ff3b30;font-weight:600}
+body.ui-dark dialog.askDlg{background:#2c2c2e;color:#f2f2f7}body.ui-dark dialog.askDlg p{color:#aeaeb2}body.ui-dark dialog.askDlg .askBtns button:not(.pri):not(.danger){color:#f2f2f7}
+/* 다크 규칙이 빠졌던 창들 (M-63) */
+body.ui-dark :is(#dateFly,#brPill,#timeView,#impDlg,#inkDlg,#padDlg,#tplDlg,#diagDlg,#railDlg){background:#2c2c2e!important;color:#f2f2f7;border-color:transparent!important}
+body.ui-dark :is(#dateFly,#impDlg,#inkDlg,#padDlg,#diagDlg,#railDlg) :is(small,h4,h5,label){color:#aeaeb2}
+body.ui-dark #dateFly :is(input,select){background:rgba(118,118,128,.24);color:#f2f2f7}
 </style>
 </head>
 <body>

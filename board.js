@@ -434,7 +434,7 @@ $('itemBar').addEventListener('click', e => {
     case 'row-': if (it.cells.length > 1) change(() => it.cells.pop()); break;
     case 'col-': if (it.cells[0].length > 1) change(() => { it.cells.forEach(r => r.pop()); it.w = Math.max(110, it.w - 110); }); break;
     case 'open': if (it.u) window.open(it.u, '_blank', 'noopener'); break;
-    case 'url': { const v = prompt('링크 주소', it.u || 'https://'); if (v != null) change(() => { it.u = normUrl(v); if (!it.t) it.t = hostOf(it.u); }); break; }
+    case 'url': { askDlg({title: '링크 주소', input: {value: it.u || 'https://'}, buttons: [{label: '취소'}, {label: '저장', value: true, kind: 'pri'}]}).then(v => { if (v != null) change(() => { it.u = normUrl(v); if (!it.t) it.t = hostOf(it.u); }); }); break; }
     case 'connect': startConnect(sel); break;
     case 'dup': dupItem(sel); break;
     case 'front': change(() => { it.z = isBack(it) ? Math.max(...Object.values(cur.items).filter(isBack).map(o => o.z || 0)) + 1 : maxZ() + 1; }); break;
@@ -535,7 +535,7 @@ $('rail').addEventListener('click', e => {
     case 'icon': fly('icon', emojiGrid()); break;
     case 'frame': fly('frame', deviceGrid()); break;
     case 'image': pickImage(null); break;
-    case 'link': { const v = prompt('링크 주소를 넣으세요', 'https://'); if (v && normUrl(v) !== 'https://') { const u = normUrl(v); addItem('link', {u, t: hostOf(u)}); } break; }
+    case 'link': { askDlg({title: '링크 추가', input: {value: 'https://'}, buttons: [{label: '취소'}, {label: '추가', value: true, kind: 'pri'}]}).then(v => { if (v && normUrl(v) !== 'https://') { const u = normUrl(v); addItem('link', {u, t: hostOf(u)}); } }); break; }
     case 'conn': startConnect(sel); break;
     case 'mind': {
       finishEdit(true); if (mode !== 'edit') setMode('edit');

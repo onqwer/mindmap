@@ -159,16 +159,15 @@ window.onMapDeleted = id => { const T = tombs(); T[id] = Date.now(); ls.set('tom
 $('gSync').onclick = () => {
   if (!gConnected()) {
     if (borrowDiaryToken()) { gStat(); syncAll(); toast('다이어리의 구글 연결을 같이 씁니다'); return; }
-    if (confirm('구글드라이브로 동기화할까요?\n\n같은 구글 계정으로 연결한 아이패드·PC에서 같은 마인드맵을 보고 고칠 수 있습니다. 파일은 내 구글드라이브의 앱 전용 공간(다른 앱에서 안 보임)에 저장됩니다.')) gConnect(false);
+    askDlg({title: '구글드라이브로 동기화할까요?', msg: '같은 구글 계정으로 연결한 아이패드·PC에서 같은 마인드맵을 보고 고칠 수 있습니다. 파일은 내 구글드라이브의 앱 전용 공간(다른 앱에서 안 보임)에 저장됩니다.', buttons: [{label: '취소'}, {label: '연결', value: true, kind: 'pri'}]}).then(ok => { if (ok) gConnect(false); });
     return;
   }
   if (!navigator.onLine) return toast('오프라인입니다. 연결되면 자동으로 동기화합니다');
   if (!haveTok()) { gConnect(false); return; }
-  if (gErr) { alert('동기화 실패: ' + gErr + '\n\n다시 시도합니다.'); syncAll(); return; }
-  const c = prompt(`구글 동기화 중입니다 (마지막 ${gLast ? hhmm(gLast) : '-'}).\n\n지금 동기화하려면 확인, 연결을 끊으려면 '끊기'를 입력하세요.`, '');
-  if (c === null) return;
-  if (c.trim() === '끊기') { gDisconnect(); toast('구글 연결을 끊었습니다 (이 기기의 마인드맵은 그대로)'); return; }
-  syncAll();
+  if (gErr) { askDlg({title: '동기화 실패', msg: gErr + '\n\n다시 시도합니다.'}); syncAll(); return; }
+  askDlg({title: '구글 동기화', msg: `마지막 동기화 ${gLast ? hhmm(gLast) : '-'}`, buttons: [{label: '연결 끊기', value: 'off', kind: 'danger'}, {label: '닫기'}, {label: '지금 동기화', value: 'sync', kind: 'pri'}]}).then(c => {
+    if (c === 'off') { gDisconnect(); toast('구글 연결을 끊었습니다 (이 기기의 마인드맵은 그대로)'); } else if (c === 'sync') syncAll();
+  });
 };
 $('mSync').onclick = () => { $('moreMenu').hidden = true; if (!gConnected()) return $('gSync').click(); flush(); syncAll(); };
 
