@@ -152,13 +152,38 @@ function renderBoard() { if (!cur) return; ensureBoard(cur); renderItems(); draw
 /* ---------- 추가 ---------- */
 function viewCenter() { const r = stage.getBoundingClientRect(); return [(r.width / 2 + 30 - view.x) / view.k, (TOP + (r.height - TOP) / 2 - view.y) / view.k]; }
 const DSIZE = {sticky: [170, 170], text: [240, 40], shape: [170, 100], card: [260, 80], table: [360, 120], image: [320, 240], section: [640, 440], frame: [320, 640], icon: [80, 80], link: [300, 70]};
+// 가장 가까운 빈자리: 다른 요소·주제와 겹치면 둘레를 넓혀 가며 찾음 (못 찾으면 원래 자리)
+function spotFree(x, y, w, h) {   // (x,y,w,h) 둘레 12px 안에 다른 요소(배경 요소 제외)·주제가 없는지
+  const m = 12, hit = b => b && x < b.x1 + m && x + w > b.x0 - m && y < b.y1 + m && y + h > b.y0 - m;
+  for (const it of Object.values(cur.items)) if (!isBack(it) && hit(elemBox(it.id))) return false;
+  for (const id of els.keys()) if (hit(elemBox(id))) return false;
+  return true;
+}
+function freeSpot(x, y, w, h) {
+  const freeAt = spotFree;
+  if (freeAt(x, y, w, h)) return [x, y];
+  const st = 24;
+  for (let r = 1; r <= 50; r++) {
+    let best = null, bd = Infinity;
+    for (let i = -r; i <= r; i++) for (const [dx, dy] of [[i, -r], [i, r], [-r, i], [r, i]]) {
+      const nx = x + dx * st, ny = y + dy * st, d = dx * dx + dy * dy;
+      if (d < bd && freeAt(nx, ny, w, h)) { best = [nx, ny]; bd = d; }
+    }
+    if (best) return best;
+  }
+  return [x, y];
+}
 function addItem(k, p = {}) {
   finishEdit(true); if (mode !== 'edit') setMode('edit');
   const [w, h] = p.w ? [p.w, p.h] : DSIZE[k];
-  const [cx, cy] = viewCenter(), o = (cascade++ % 6) * 26;
+  const [cx, cy] = viewCenter(), back = isBack({k});
+  // 메모지·도형·카드 등은 다른 요소와 겹치지 않는 가장 가까운 자리에 (섹션·프레임처럼 위에 얹는 배경 요소는 그대로)
+  let x = p.x ?? cx - w / 2, y = p.y ?? cy - h / 2;
+  if (back) { if (p.x == null) { const o = (cascade++ % 6) * 26; x += o; y += o; } }
+  else [x, y] = freeSpot(x, y, w, h);
   mark();
   const id = uid();
-  cur.items[id] = {id, k, x: r1(cx - w / 2 + o), y: r1(cy - h / 2 + o), w, h, t: '', z: isBack({k}) ? minZ() - 1 : maxZ() + 1, ...ITEM_DEF[k](), ...p};
+  cur.items[id] = {id, k, w, h, t: '', z: back ? minZ() - 1 : maxZ() + 1, ...ITEM_DEF[k](), ...p, x: r1(x), y: r1(y)};
   sel = id; render(); save();
   if (['sticky', 'text', 'shape', 'card'].includes(k)) startItemEdit(id);
   return id;
