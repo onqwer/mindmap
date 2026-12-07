@@ -32,6 +32,16 @@ body::after{content:'TEST';position:fixed;right:10px;bottom:10px;z-index:9999;ba
 #dateFly .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #dateFly .btns{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;align-items:center}
 #dateFly .err{color:#e03131;font-size:13px;margin-right:auto}
+#dateFly .fmode{grid-column:1/-1;display:flex;gap:2px;background:#f1f3f5;border-radius:9px;padding:2px}
+#dateFly .fmode button{flex:1;border:0;background:none;padding:5px 8px;border-radius:7px;font-size:13px;min-height:0}
+#dateFly .fmode button.on{background:#fff;color:#5b3fc4;box-shadow:0 1px 2px #0002}
+#dateFly .pick{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+#dateFly .plist{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+#dateFly .pit{display:flex;align-items:center;gap:6px;text-align:left;border:1px solid #e9ecef;border-radius:9px;padding:6px 8px;background:#fff;min-height:0}
+#dateFly .pit:hover{border-color:#b9a8f0;background:#f8f6ff}
+#dateFly .pit .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dateFly .pmsg{color:#868e96;font-size:13px;padding:8px 2px}
+#dateFly .src{font-size:11px;border-radius:5px;padding:1px 6px;white-space:nowrap}#dateFly .s-cal{background:#e3f6f4;color:#0c8599}#dateFly .s-road{background:#fff1e6;color:#d9480f}#dateFly .s-memo{background:#ebfbee;color:#2b8a3e}
 #nbDate.on{color:#5b3fc4}
 #impDlg{width:min(96vw,620px);max-height:90vh;border:0;border-radius:16px;padding:16px;box-shadow:var(--sh2)}
 #impDlg::backdrop{background:#0005}
@@ -81,21 +91,62 @@ $('editor').appendChild(fly);
 let flyId = null;
 function nodeLabel(n) { return ((n.t || '').split('\n')[0].trim()) || (n.ink ? '손글씨 주제' : '(빈 주제)'); }
 function pathOf(m, n) { const out = []; let x = n, g = 0; while (x && g++ < 50) { out.unshift(nodeLabel(x)); x = m.nodes[x.p]; } return out.join(' › '); }
-function openDate(id) {
+/* 일정 창: [직접 입력] 예정·마감·완료를 넣음 / [다이어리에서 고르기] 고른 날의 다이어리 일정(캘린더·로드맵·메모) 하나를 이 주제의 일정으로 */
+let flyMode = 'manual', flyRect = null, pickDay = '';
+function openDate(id, rect) {
   const n = cur?.nodes[id]; if (!n) return;
-  finishEdit(true); flyId = id;
-  fly.innerHTML = `<h4>📅 ${esc(pathOf(cur, n))}</h4>
-    <small>예정<br>언제 할지</small><div class="row"><input type="date" id="dfS" value="${n.ds || ''}"><input type="time" id="dfT" value="${n.dt || ''}"></div>
-    <small>마감<br>언제까지</small><div class="row"><input type="date" id="dfE" value="${n.de || ''}"></div>
-    <small>완료</small><label class="row"><input type="checkbox" id="dfD"${n.dd ? ' checked' : ''}> 다 했음</label>
-    ${n.lkUrl ? `<small>원본</small><a href="${esc(n.lkUrl)}" target="_blank" rel="noopener">원래 일정 열기 ↗</a>` : ''}
-    <div class="btns"><span class="err" id="dfErr"></span><button id="dfClr">날짜 지우기</button><button id="dfOk" class="pri">적용</button></div>`;
-  fly.hidden = false;
-  const el = els.get(id), r = el.getBoundingClientRect(), W = fly.offsetWidth, H = fly.offsetHeight;
+  finishEdit(true); flyId = id; flyRect = rect || els.get(id).getBoundingClientRect();
+  pickDay = n.ds || n.de || ymdL(new Date());
+  drawFly(n);
+}
+function placeFly() {
+  const r = flyRect, W = fly.offsetWidth, H = fly.offsetHeight;
   let x = r.right + 12, y = r.top;
   if (x + W > innerWidth - 8) x = Math.max(8, r.left - W - 12);
   fly.style.left = Math.max(8, Math.min(innerWidth - W - 8, x)) + 'px';
   fly.style.top = Math.max(70, Math.min(innerHeight - H - 8, y)) + 'px';
+}
+function pickItems(day) {   // 그날 걸친 다이어리 일정
+  if (!D.data) return [];
+  const out = [];
+  for (const e of D.data.ev?.events || []) if (isDate(e.s) && e.s <= day && (e.e || e.s) >= day) out.push({k: 'cal:' + e.id + ':' + e.s, src: 'cal', t: e.t, s: e.s, tm: e.tm || '', e: e.e || '', link: e.link || ''});
+  for (const r of D.data.road) if (isDate(r.start) && isDate(r.end) && r.start <= day && r.end >= day) out.push({k: 'road:' + r.id, src: 'road', t: r.title || '(제목 없음)', s: r.start, tm: '', e: r.end, link: ''});
+  if (D.data.memo[day]) out.push({k: 'memo:' + day, src: 'memo', t: D.data.memo[day], s: day, tm: '', e: '', link: ''});
+  return out;
+}
+function drawFly(n) {
+  const head = `<h4>📅 ${esc(pathOf(cur, n))}</h4><div class="fmode"><button data-fm="manual" class="${flyMode === 'manual' ? 'on' : ''}">직접 입력</button><button data-fm="pick" class="${flyMode === 'pick' ? 'on' : ''}">다이어리에서 고르기</button></div>`;
+  if (flyMode === 'pick') {
+    let list;
+    if (!gConnected() || !haveTok()) list = '<div class="pmsg">구글 동기화를 켜야 다이어리 일정을 고를 수 있습니다 (오른쪽 위 동기화 단추)</div>';
+    else if (!D.data) { list = `<div class="pmsg">${D.loadErr ? esc(D.loadErr) : '다이어리 일정을 받는 중…'}</div>`; if (!D.loading && !D.loadErr) loadSources().then(() => { if (flyId === n.id && flyMode === 'pick') drawFly(n); }); }
+    else {
+      if (D.data.notes.some(x => x.d === pickDay) && !(pickDay in D.data.memo)) ensureMemos(pickDay, pickDay).then(() => { if (flyId === n.id && flyMode === 'pick') drawFly(n); });
+      const its = pickItems(pickDay);
+      list = its.length ? its.map(x => `<button class="pit" data-pk="${esc(x.k)}"><span class="src s-${x.src}">${SL[x.src]}</span><span class="pt">${esc(x.t)}</span><small>${x.src === 'road' ? mdL(x.s) + '~' + mdL(x.e) : x.tm || (x.e ? '~' + mdL(x.e) : '종일')}</small>${already(x.k) ? '<small>이미 있음</small>' : ''}</button>`).join('')
+        : '<div class="pmsg">이 날에는 다이어리 일정이 없습니다</div>';
+    }
+    fly.innerHTML = head + `<div class="pick"><div class="row"><button id="pkPrev" aria-label="전날">‹</button><input type="date" id="pkDay" value="${pickDay}"><button id="pkNext" aria-label="다음 날">›</button><small>${isDate(pickDay) ? DOWK[parseL(pickDay).getDay()] + '요일' : ''}</small></div>
+      <div class="plist">${list}</div>
+      <label class="row"><input type="checkbox" id="pkName"${(n.t || '').trim() ? '' : ' checked'}> 주제 이름도 일정 제목으로 바꾸기</label></div>
+      <div class="btns"><span class="err" id="dfErr"></span><button id="dfX">닫기</button></div>`;
+    fly.hidden = false; placeFly();
+    const go = d => { pickDay = d; drawFly(n); };
+    $('pkPrev').onclick = () => go(addD(pickDay, -1)); $('pkNext').onclick = () => go(addD(pickDay, 1));
+    $('pkDay').onchange = e => { if (isDate(e.target.value)) go(e.target.value); };
+    $('dfX').onclick = closeDate;
+    fly.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const x = pickItems(pickDay).find(i => i.k === b.dataset.pk); if (x) applyPick(n, x, $('pkName').checked); });
+    fly.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { flyMode = b.dataset.fm; drawFly(n); });
+    return;
+  }
+  fly.innerHTML = head + `
+    <small>예정<br>언제 할지</small><div class="row"><input type="date" id="dfS" value="${n.ds || ''}"><input type="time" id="dfT" value="${n.dt || ''}"></div>
+    <small>마감<br>언제까지</small><div class="row"><input type="date" id="dfE" value="${n.de || ''}"></div>
+    <small>완료</small><label class="row"><input type="checkbox" id="dfD"${n.dd ? ' checked' : ''}> 다 했음</label>
+    ${n.lkUrl ? `<small>원본</small><a href="${esc(n.lkUrl)}" target="_blank" rel="noopener">원래 일정 열기 ↗</a>` : ''}
+    <div class="btns"><span class="err" id="dfErr"></span><button id="dfClr">일정 지우기</button><button id="dfOk" class="pri">적용</button></div>`;
+  fly.hidden = false; placeFly();
+  fly.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { flyMode = b.dataset.fm; drawFly(n); });
   const err = t => { $('dfErr').textContent = t; };
   ['dfS', 'dfT', 'dfE'].forEach(i => $(i).addEventListener('input', () => err('')));
   $('dfClr').onclick = () => apply(n, '', '', '', false);
@@ -111,17 +162,28 @@ function apply(n, s, t, e, d) {
   closeDate();
   if (same) return;
   mark();
+  const moved = (n.ds || '') !== s || (n.dt || '') !== t || (n.de || '') !== e;
   for (const [k, v] of [['ds', s], ['dt', t], ['de', e]]) { if (v) n[k] = v; else delete n[k]; }
   if (d) n.dd = true; else delete n.dd;
+  if (moved && n.lk) delete n.lk;   // 불러온 일정을 직접 고치면 이제 이 주제의 일정 → 다이어리에 보냄 (원본 링크는 남김)
   render(); save();
-  toast(s || e ? '날짜를 달았어요 · 동기화되면 다이어리 달력에 표시됩니다' : '날짜를 지웠어요');
+  toast(s || e ? '일정을 달았어요 · 동기화되면 다이어리 달력에 표시됩니다' : '일정을 지웠어요');
+}
+function applyPick(n, x, rename) {
+  closeDate(); mark();
+  n.ds = x.s; if (x.tm) n.dt = x.tm; else delete n.dt;
+  if (x.e && x.e !== x.s) n.de = x.e; else delete n.de;
+  n.lk = x.k; if (x.link) n.lkUrl = x.link; else delete n.lkUrl;
+  if (rename) n.t = x.t;
+  render(); save();
+  toast(`다이어리 ${SL[x.src]} 일정 '${x.t}'을(를) 불러왔어요`);
 }
 function closeDate() { flyId = null; fly.hidden = true; }
 document.addEventListener('pointerdown', e => { if (flyId && !e.target.closest('#dateFly,#nbDate')) closeDate(); }, true);
 fly.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeDate(); } else if (e.key === 'Enter') { e.preventDefault(); $('dfOk')?.click(); } e.stopPropagation(); });
 window.addEventListener('hashchange', closeDate);
 {
-  const b = document.createElement('button'); b.id = 'nbDate'; b.textContent = '날짜';
+  const b = document.createElement('button'); b.id = 'nbDate'; b.textContent = '일정';
   ($('nbNote') || $('nbConn')).after(b);
   b.onclick = () => { if (!sel || !cur.nodes[sel]) return; flyId === sel ? closeDate() : openDate(sel); };
   const _ub = updateBars;
@@ -190,7 +252,7 @@ function rangeOf() {
   return [D.from, D.to];
 }
 async function loadSources() {
-  D.loading = true; D.loadErr = ''; draw();
+  D.loading = true; D.loadErr = ''; if (dlg.open) draw();
   try {
     const q = new URLSearchParams({spaces: 'appDataFolder', q: "name contains 'test-'", fields: 'nextPageToken,files(id,name,appProperties)', pageSize: '1000'});
     let files = [], pt = '';
@@ -201,7 +263,7 @@ async function loadSources() {
     const notes = files.map(f => /^test-note-(\d{4}-\d{2}-\d{2})\.json$/.exec(f.name)).filter(Boolean).map((m, i) => ({d: m[1], f: files.find(x => x.name === m[0])}));
     D.data = {ev, road: Array.isArray(rd?.items) ? rd.items : [], notes, memo: {}};
   } catch (e) { D.loadErr = e.code === 'auth' ? '구글 연결이 필요합니다 (오른쪽 위 동기화 단추)' : (e.message || '불러오기 실패'); }
-  D.loading = false; draw();
+  D.loading = false; if (dlg.open) draw();
 }
 const memoWait = new Set();
 async function ensureMemos(a, b) {   // 기간 안의 데일리 메모 첫 줄 (필요할 때만 받음)
@@ -284,7 +346,7 @@ function doImport(list) {
     last = id;
   }
   cur.auto = keepAuto; sel = last; render(); save(); dlg.close();
-  toast(`${list.length}개 주제를 불러왔어요 · 날짜가 붙어 다이어리 달력에도 표시됩니다`);
+  toast(`${list.length}개 주제를 불러왔어요 · 일정이 붙어 있어 시간 배치·다이어리에서 보입니다`);
 }
 function openImport() {
   if (!cur) return;
@@ -292,6 +354,159 @@ function openImport() {
   if (!gConnected() || !haveTok()) { D.loadErr = '구글 동기화를 켜야 다이어리 자료를 받을 수 있습니다'; D.data = null; draw(); return; }
   loadSources();
 }
+/* ---------- 4. 시간 배치 (가로축 = 날짜, 가지 연결은 그대로) ----------
+   상단 [시간 배치] → 지도 위에 덮는 보기 전용 화면. 주제 위치는 날짜로 계산하고 지도에 저장된 위치는 건드리지 않음.
+   첫 단계 가지마다 가로 레인 하나, 하위 주제는 예정일(없으면 마감, 둘 다 없으면 하위 주제들의 가장 이른 날짜) 자리에 놓고
+   글자가 겹치면 아래 줄로 비킴. 주제를 누르면 날짜 창. 옵션은 위쪽 막대에서 고르고 이 기기에 기억 */
+const TOPT = Object.assign({scale: 'month', fill: true, today: true, span: true, week: false, bars: true, und: true, wkend: true}, ls.get('timeOpts') || {});
+let timeOn = false;
+document.head.insertAdjacentHTML('beforeend', `<style>
+#timeView{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 58px);z-index:7;background:#fbfaf7;display:flex;flex-direction:column}
+#timeView .tvbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;border-bottom:1px solid #e9e6de;background:#fff;font-size:13px;color:#495057}
+#timeView .tvbar label{display:flex;gap:5px;align-items:center;white-space:nowrap;cursor:pointer}
+#timeView .tvseg{display:flex;gap:2px;background:#f1f3f5;border-radius:9px;padding:2px}
+#timeView .tvseg button{border:0;background:none;padding:4px 10px;border-radius:7px;font-size:13px;min-height:0}
+#timeView .tvseg button.on{background:#fff;color:#5b3fc4;box-shadow:0 1px 2px #0002}
+#timeView .tvscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative}
+#timeView .tvhead{position:sticky;top:0;z-index:2;display:block}
+#timeView svg text{font-family:inherit}
+#timeView .tn{cursor:pointer}
+#timeView .tn:hover text{text-decoration:underline}
+#timeView .empty{padding:30px;color:#868e96;font-size:14px}
+</style>`);
+const tv = document.createElement('div'); tv.id = 'timeView'; tv.hidden = true;
+tv.innerHTML = '<div class="tvbar" id="tvBar"></div><div class="tvscroll" id="tvScroll"></div>';
+$('editor').appendChild(tv);
+const tvBtn = document.createElement('button');
+tvBtn.id = 'timeBtn'; tvBtn.className = 'tx-btn'; tvBtn.title = '시간 배치 — 일정을 가로축 날짜에 맞춰 놓기';
+tvBtn.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 18h18M6 18v-3M12 18v-3M18 18v-3"/><circle cx="6" cy="8" r="2"/><path d="M8 8h3l3 3h4"/></svg><span>시간 배치</span>';
+$('autoBtn').after(tvBtn);
+tvBtn.onclick = () => setTime(!timeOn);
+function setTime(on) {
+  timeOn = on && !!cur; tv.hidden = !timeOn; tvBtn.classList.toggle('on', timeOn);
+  if (timeOn) { finishEdit(true); drawTime(true); }
+}
+window.addEventListener('hashchange', () => setTime(false));
+const OPTS = [['fill', '진행률 채우기'], ['today', '오늘 선'], ['span', '가지 기간'], ['week', '이번 주만 강조'], ['bars', '기간 막대'], ['und', '일정 없는 주제'], ['wkend', '주말 음영']];
+function drawBar() {
+  $('tvBar').innerHTML = `<span class="tvseg">${[['2w', '2주'], ['month', '한 달'], ['q', '석 달']].map(([k, l]) => `<button data-sc="${k}" class="${TOPT.scale === k ? 'on' : ''}">${l}</button>`).join('')}</span>`
+    + OPTS.map(([k, l]) => `<label><input type="checkbox" data-op="${k}"${TOPT[k] ? ' checked' : ''}>${l}</label>`).join('')
+    + '<button id="tvToday" style="margin-left:auto">오늘로</button>';
+}
+tv.addEventListener('click', e => {
+  const sc = e.target.closest('[data-sc]'); if (sc) { TOPT.scale = sc.dataset.sc; ls.set('timeOpts', TOPT); drawTime(true); return; }
+  if (e.target.closest('#tvToday')) { scrollToday(); return; }
+  const g = e.target.closest('[data-tid]');
+  if (g && cur?.nodes[g.dataset.tid]) { sel = g.dataset.tid; updateBars(); openDate(sel, g.getBoundingClientRect()); }
+});
+tv.addEventListener('change', e => { const o = e.target.closest('[data-op]'); if (o) { TOPT[o.dataset.op] = o.checked; ls.set('timeOpts', TOPT); drawTime(); } });
+let tvX = null, tvT = 0;
+function scrollToday() { const s = $('tvScroll'); if (tvX) s.scrollTo({left: Math.max(0, tvX(ymdL(new Date())) - 260), behavior: 'smooth'}); }
+const _render = render;
+render = function () { _render(); if (timeOn) { cancelAnimationFrame(tvT); tvT = requestAnimationFrame(() => drawTime()); } };
+window.addEventListener('resize', () => { if (timeOn) drawTime(); });
+let measCtx;
+const textW = (s, px) => { measCtx ||= document.createElement('canvas').getContext('2d'); measCtx.font = `${px}px ${getComputedStyle(document.body).fontFamily}`; return measCtx.measureText(s).width; };
+function drawTime(jump) {
+  if (!timeOn || !cur) return;
+  drawBar();
+  const box = $('tvScroll'), keepL = box.scrollLeft, keepT = box.scrollTop;
+  const nodes = cur.nodes, kidsOf = id => Object.values(nodes).filter(n => n.p === id).sort((a, b) => (a.o || 0) - (b.o || 0));
+  const today = ymdL(new Date());
+  const memo = new Map();
+  const spanOf = n => {   // [시작, 끝, 직접 단 날짜인지]
+    if (memo.has(n.id)) return memo.get(n.id);
+    let r = null;
+    if (n.ds || n.de) r = [n.ds || n.de, n.de || n.ds, true];
+    else { const ks = kidsOf(n.id).map(spanOf).filter(Boolean); if (ks.length) r = [ks.map(k => k[0]).sort()[0], ks.map(k => k[1]).sort().pop(), false]; }
+    memo.set(n.id, r); return r;
+  };
+  const branches = kidsOf(cur.root);
+  const all = Object.values(nodes).filter(n => n.id !== cur.root).map(spanOf).filter(Boolean);
+  const PX = {'2w': 56, month: 26, q: 10}[TOPT.scale];
+  const L = 200, vw = box.clientWidth || 800;
+  let from = addD([today, ...all.map(a => a[0])].sort()[0], -3), to = addD([today, ...all.map(a => a[1])].sort().pop(), 5);
+  let days = Math.round((parseL(to) - parseL(from)) / 864e5) + 1;
+  const need = Math.ceil((vw - L - (TOPT.und ? 170 : 20)) / PX); if (days < need) { to = addD(from, need - 1); days = need; }
+  const di = s => Math.round((parseL(s) - parseL(from)) / 864e5);
+  const X = s => L + di(s) * PX + PX / 2; tvX = X;
+  const UX = L + days * PX + 30, W = L + days * PX + (TOPT.und ? 190 : 24);
+  const ws = addD(today, -parseL(today).getDay()), we = addD(ws, 6);
+  const col = id => INF.get(id)?.col || '#868e96';
+  const font = 13, ROW = 30;
+  // 레인 배치
+  const pos = new Map(); let y = 18; const lanes = [];
+  for (const b of branches) {
+    const top = y, rowsEnd = [], list = [];
+    const walk = (n, d) => { for (const k of kidsOf(n.id)) { const sp = spanOf(k); if (sp || TOPT.und) list.push({n: k, d, sp}); walk(k, d + 1); } };
+    walk(b, 1);
+    list.sort((a, c) => (a.sp ? X(a.sp[0]) : UX) - (c.sp ? X(c.sp[0]) : UX));
+    for (const it of list) {
+      const x = it.sp ? X(it.sp[0]) : UX, w = textW(nodeLabel(it.n), it.d > 1 ? 12 : font) + 26;
+      let r = 0; while (rowsEnd[r] !== undefined && rowsEnd[r] > x - 4) r++;
+      rowsEnd[r] = x + w; pos.set(it.n.id, {x, y: top + 16 + r * ROW, ...it});
+    }
+    const rows = Math.max(1, rowsEnd.length), h = rows * ROW + 16;
+    lanes.push({b, top, h}); pos.set(b.id, {x: 70, y: top + h / 2, n: b, d: 0, sp: spanOf(b)});
+    y += h + 12;
+  }
+  const H = Math.max(y + 10, box.clientHeight - 40);
+  // 머리 (날짜 눈금)
+  let head = `<rect width="${W}" height="30" fill="#fff"/><line x1="0" y1="29.5" x2="${W}" y2="29.5" stroke="#e9e6de"/>`;
+  let body = '';
+  for (let i = 0; i < days; i++) {
+    const s = addD(from, i), d = parseL(s), dw = d.getDay(), x0 = L + i * PX;
+    if (TOPT.wkend && (dw === 0 || dw === 6) && PX >= 10) body += `<rect x="${x0}" y="0" width="${PX}" height="${H}" fill="#f1efe8" opacity=".7"/>`;
+    const nearM = d.getDate() !== 1 && (d.getDate() <= 3 || new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() < 3);   // 1일 글씨와 겹치지 않게
+    const lab = TOPT.scale === '2w' ? `${d.getDate()} ${DOWK[dw]}` : TOPT.scale === 'month' ? (d.getDate() === 1 || (dw === 1 && !nearM) ? mdL(s) : '') : (d.getDate() === 1 ? `${d.getMonth() + 1}월` : dw === 1 ? String(d.getDate()) : '');
+    if (lab) head += `<text x="${x0 + (TOPT.scale === '2w' ? PX / 2 : 2)}" y="19" font-size="11.5" text-anchor="${TOPT.scale === '2w' ? 'middle' : 'start'}" fill="${s === today ? '#e03131' : d.getDate() === 1 ? '#343a40' : '#868e96'}" font-weight="${d.getDate() === 1 ? 600 : 400}">${lab}</text>`;
+    if (dw === 1 || d.getDate() === 1) body += `<line x1="${x0}" y1="0" x2="${x0}" y2="${H}" stroke="#e9e6de" stroke-width="${d.getDate() === 1 ? 1.2 : .6}"/>`;
+  }
+  if (TOPT.und) { head += `<text x="${UX - 6}" y="19" font-size="11.5" fill="#868e96">일정 없음</text>`; body += `<line x1="${UX - 14}" y1="0" x2="${UX - 14}" y2="${H}" stroke="#ced4da" stroke-dasharray="3 3"/>`; }
+  head += `<rect x="0" y="0" width="${L - 6}" height="30" fill="#fff"/><text x="14" y="19" font-size="11.5" fill="#868e96">${esc(titleOf(cur))}</text>`;
+  for (const ln of lanes) body += `<rect x="${L}" y="${ln.top}" width="${W - L}" height="${ln.h}" fill="${col(ln.b.id)}" opacity=".05"/>`;
+  // 가지 기간 묶음
+  if (TOPT.span) for (const ln of lanes) { const sp = spanOf(ln.b); if (sp) body += `<path d="M${X(sp[0]) - PX / 2} ${ln.top + 6}v-3h${X(sp[1]) - X(sp[0]) + PX}v3" fill="none" stroke="${col(ln.b.id)}" stroke-width="1.5" opacity=".6"/>`; }
+  if (TOPT.today) { const tx = X(today); body += `<line x1="${tx}" y1="0" x2="${tx}" y2="${H}" stroke="#e03131" stroke-width="1.2" stroke-dasharray="4 3"/>`; head += `<text x="${tx + 3}" y="28" font-size="10" fill="#e03131">오늘</text>`; }
+  // 연결선
+  const root = {x: 14, y: H / 2};
+  for (const [id, p] of pos) {
+    const n = p.n, c = col(id);
+    let sx, sy;
+    if (n.p === cur.root) { sx = root.x + 50; sy = root.y; }
+    else { const q = pos.get(n.p); if (!q) continue; sx = q.d === 0 ? q.x + 112 : q.x + 5; sy = q.y; }
+    const ex = p.d === 0 ? p.x - 2 : p.x - 6, ey = p.y, mx = sx + Math.max(12, (ex - sx) / 2);
+    const dim = TOPT.week && p.d > 0 && !(p.sp && p.sp[0] <= we && p.sp[1] >= ws);
+    body += `<path d="M${sx} ${sy}C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}" fill="none" stroke="${c}" stroke-width="${p.d === 0 ? 4 : p.d > 1 ? 1.2 : 2}" opacity="${dim ? .15 : n.dd ? .4 : .8}"/>`;
+  }
+  // 주제
+  for (const [id, p] of pos) {
+    const n = p.n, c = col(id), label = nodeLabel(n);
+    const sub = TOPT.fill || TOPT.span ? (() => { const ds = []; const w = k => kidsOf(k.id).forEach(x => { if (x.ds || x.de) ds.push(x); w(x); }); w(n); return ds; })() : [];
+    const prog = sub.length ? sub.filter(x => x.dd).length / sub.length : (n.dd ? 1 : 0);
+    if (p.d === 0) {
+      body += `<g class="tn" data-tid="${id}"><title>${esc(label)}</title><rect x="${p.x}" y="${p.y - 15}" width="110" height="30" rx="8" fill="#fff" stroke="${c}" stroke-width="1.6"/>`
+        + (TOPT.fill && sub.length ? `<rect x="${p.x + 1}" y="${p.y - 14}" width="${108 * prog}" height="28" rx="7" fill="${c}" opacity=".22"/>` : '')
+        + `<text x="${p.x + 55}" y="${p.y + 4.5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#212529">${esc(label.length > 8 ? label.slice(0, 8) + '…' : label)}</text></g>`;
+      if (TOPT.span && p.sp) body += `<text x="${p.x + 55}" y="${p.y + 28}" text-anchor="middle" font-size="10.5" fill="${c}">${mdL(p.sp[0])}–${mdL(p.sp[1])}${sub.length ? ` · ${sub.filter(x => x.dd).length}/${sub.length}` : ''}</text>`;
+      continue;
+    }
+    const dim = TOPT.week && !(p.sp && p.sp[0] <= we && p.sp[1] >= ws), late = !n.dd && n.de && n.de < today, own = p.sp && p.sp[2];
+    let g = `<g class="tn" data-tid="${id}" opacity="${dim ? .25 : 1}"><title>${esc(pathOf(cur, n))}${p.sp ? ` · ${mdL(p.sp[0])}${p.sp[1] !== p.sp[0] ? '–' + mdL(p.sp[1]) : ''}` : ' · 날짜 없음'}</title>`;
+    if (TOPT.bars && own && n.ds && n.de && n.de > n.ds) g += `<rect x="${X(n.ds) - PX / 2 + 2}" y="${p.y + 8}" width="${X(n.de) - X(n.ds) + PX - 4}" height="4" rx="2" fill="${c}" opacity="${n.dd ? .3 : .55}"/>`;
+    g += `<circle cx="${p.x}" cy="${p.y}" r="${n.ds && n.de && n.ds === n.de ? 5.5 : 4.5}" fill="${!p.sp || !own || n.dd ? '#fff' : c}" stroke="${c}" stroke-width="1.6"${p.sp ? '' : ' stroke-dasharray="2 2"'}/>`;
+    g += `<text x="${p.x + 9}" y="${p.y + 4.5}" font-size="${p.d > 1 ? 12 : 13}" fill="${late ? '#e03131' : '#212529'}"${n.dd ? ' text-decoration="line-through" opacity=".5"' : ''}>${esc(label)}</text>`;
+    // 진행률 채우기: 하위가 있는 주제는 글자 밑줄을 완료 비율만큼
+    if (TOPT.fill && sub.length) { const tw = textW(label, p.d > 1 ? 12 : 13); g += `<rect x="${p.x + 9}" y="${p.y + 7}" width="${tw}" height="2" fill="${c}" opacity=".2"/><rect x="${p.x + 9}" y="${p.y + 7}" width="${tw * prog}" height="2" fill="${c}"/>`; }
+    body += g + '</g>';
+  }
+  body += `<g class="tn" data-tid="${cur.root}"><rect x="${root.x - 6}" y="${root.y - 17}" width="56" height="34" rx="11" fill="#fff" stroke="#212529" stroke-width="1.5"/><text x="${root.x + 22}" y="${root.y + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#212529">${esc(nodeLabel(nodes[cur.root]).slice(0, 4))}</text></g>`;
+  box.innerHTML = (branches.length ? '' : '<div class="empty">가지가 없습니다. 중심 주제에 하위 주제를 만들어 보세요.</div>')
+    + (all.length ? '' : '<div class="empty">아직 일정을 단 주제가 없습니다. 지도에서 주제를 고르고 [일정]을 누르거나, 여기서 주제를 눌러 일정을 다세요.</div>')
+    + `<svg class="tvhead" width="${W}" height="30">${head}</svg><svg width="${W}" height="${H}" style="display:block">${body}</svg>`;
+  if (jump) scrollToday(); else { box.scrollLeft = keepL; box.scrollTop = keepT; }
+}
+
 document.addEventListener('DOMContentLoaded', () => {   // [⋯] 메뉴는 power.js가 DOMContentLoaded 때 묶음으로 다시 짬 → 그 뒤에 넣음
   const M = $('moreMenu'), sec = [...M.querySelectorAll('.msec')].find(s => s.querySelector('h5')?.textContent === '지도') || M.querySelector('.msec');
   const b = document.createElement('button'); b.id = 'mDiaryImp'; b.textContent = '다이어리 일정 불러오기 (테스트)';
