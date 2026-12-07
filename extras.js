@@ -601,7 +601,7 @@ pal.addEventListener('click', e => { if (e.target === pal) closePalette(); }); /
 
 /* ---------- 단축키 (app.js보다 먼저 받음) ---------- */
 document.addEventListener('keydown', e => {
-  if (!cur || $('editor').hidden || $('padDlg').open || $('tplDlg').open) return;
+  if (!cur || $('editor').hidden || $('padDlg').open || $('tplDlg').open || document.querySelector('dialog.askDlg[open]')) return;
   if (pal.open) return;
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (presenting) {
@@ -818,7 +818,7 @@ COMMANDS.splice(7, 0,
   ['메모 달기/보기', '','코멘트 노트 핀', () => openNote(sel), () => cur.nodes[sel] || cur.items[sel]],
 );
 document.addEventListener('keydown', e => {
-  if (!cur || $('editor').hidden || presenting || pal.open || $('padDlg').open || $('tplDlg').open || editing) return;
+  if (!cur || $('editor').hidden || presenting || pal.open || $('padDlg').open || $('tplDlg').open || editing || document.querySelector('dialog.askDlg[open]')) return;
   if (e.target.matches?.('input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();

@@ -165,7 +165,7 @@ $('gSync').onclick = () => {
   if (!navigator.onLine) return toast('오프라인입니다. 연결되면 자동으로 동기화합니다');
   if (!haveTok()) { gConnect(false); return; }
   if (gErr) { askDlg({title: '동기화 실패', msg: gErr + '\n\n다시 시도합니다.'}); syncAll(); return; }
-  askDlg({title: '구글 동기화', msg: `마지막 동기화 ${gLast ? hhmm(gLast) : '-'}`, buttons: [{label: '연결 끊기', value: 'off', kind: 'danger'}, {label: '닫기'}, {label: '지금 동기화', value: 'sync', kind: 'pri'}]}).then(c => {
+  askDlg({title: '구글 동기화', msg: `마지막 동기화 ${gLast ? hhmm(gLast) : '-'}`, buttons: [{label: '닫기'}, {label: '연결 끊기', value: 'off', kind: 'danger'}, {label: '지금 동기화', value: 'sync', kind: 'pri'}]}).then(c => {
     if (c === 'off') { gDisconnect(); toast('구글 연결을 끊었습니다 (이 기기의 마인드맵은 그대로)'); } else if (c === 'sync') syncAll();
   });
 };

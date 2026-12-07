@@ -924,6 +924,7 @@ body.ui-dark .inspbody .rgrp{background:#2c2c2e}
 .ui2fly .ui2list button{min-height:44px;font-size:15px}
 /* 찾기: 아래 가운데 캡슐 */
 #findBox{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px);border:0;border-radius:999px;padding:6px 8px;box-shadow:0 0 0 .5px rgba(17,20,28,.1),0 12px 32px -8px rgba(17,20,28,.25)}
+@media (pointer:coarse){#findBox{top:calc(env(safe-area-inset-top) + 70px)!important;bottom:auto}} /* 아이패드 화면 키보드에 가리지 않게 위쪽 */
 #findBox input{border:0;background:rgba(118,118,128,.12);border-radius:999px;height:36px;padding:0 14px;font-size:15px}
 /* 일정 창: 폭 320, 줄 44, 입력칸 회색 캡슐 */
 #editor #dateFly{width:min(94vw,320px);border:0;border-radius:20px;padding:16px;gap:10px 12px;box-shadow:0 0 0 .5px rgba(17,20,28,.08),0 20px 50px -14px rgba(17,20,28,.3)}
@@ -953,6 +954,34 @@ body.ui-dark dialog.askDlg{background:#2c2c2e;color:#f2f2f7}body.ui-dark dialog.
 body.ui-dark :is(#dateFly,#brPill,#timeView,#impDlg,#inkDlg,#padDlg,#tplDlg,#diagDlg,#railDlg){background:#2c2c2e!important;color:#f2f2f7;border-color:transparent!important}
 body.ui-dark :is(#dateFly,#impDlg,#inkDlg,#padDlg,#diagDlg,#railDlg) :is(small,h4,h5,label){color:#aeaeb2}
 body.ui-dark #dateFly :is(input,select){background:rgba(118,118,128,.24);color:#f2f2f7}
+/* ===== v3.19 디자인 5단계: 홈 (전수조사 M-56~59·61) — 모던·심플·세련 ===== */
+#home{background:#f4f3f8}
+.hbar{padding:32px 32px 8px;gap:10px;align-items:center}
+.hbar .logo{display:none}
+.hbar h1{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.hsub{display:none}
+.hbar>button:not(.gchip):not(.pri){background:none;box-shadow:none;border:0;color:var(--blue);font-weight:500;font-size:15px;min-height:40px}
+.hbar>button.pri{border-radius:999px;min-height:40px;padding:0 18px;font-weight:600;box-shadow:none}
+#gSync.gchip{background:none!important;border:0;box-shadow:none;min-width:32px;padding:0 6px}
+#gSync.gchip span{display:none}
+#gSync.gchip i{width:9px;height:9px}
+#themeStart{display:none}
+#mapList{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 20px;padding:16px 32px 56px}
+#mapList .card{background:none;border:0;box-shadow:none;overflow:visible}
+#mapList .card:hover{transform:none;box-shadow:none}
+#mapList .cprev{height:160px;background:#fff;border:0;border-radius:16px;box-shadow:0 0 0 .5px rgba(17,20,28,.06),0 6px 20px -10px rgba(17,20,28,.18);overflow:hidden;transition:transform .15s}
+#mapList .card:active .cprev{transform:scale(.98)}
+#mapList .cinfo{padding:10px 4px 0}
+#mapList .cinfo b{font-size:15px;font-weight:600}
+#mapList .cinfo small{font-size:13px;color:#8e8e93}
+#mapList .cdel{top:8px;right:8px;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#mapList .empty{padding:96px 20px;font-size:17px;color:#6d6d72;line-height:1.6}
+#mapList .empty::before{content:"";display:block;width:72px;height:72px;margin:0 auto 18px;border-radius:22px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235856d6' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6' cy='12' r='2.6'/%3E%3Cpath d='M8.6 12h3l3.6-4.5h2.6M11.6 12l3.6 4.5h2.6'/%3E%3C/svg%3E") center/40px no-repeat;box-shadow:0 6px 20px -10px rgba(17,20,28,.25)}
+#bkNudge{background:#fff;border:0;border-radius:14px;box-shadow:0 0 0 .5px rgba(17,20,28,.06);margin:4px 32px 8px;max-width:none;padding:8px 10px 8px 16px;font-size:14px;color:#3a3a3c}
+#bkNudge span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff9500;margin-right:10px;vertical-align:1px}
+#bkNudge button{min-height:36px;border-radius:999px;font-size:14px}
+body.ui-dark #home{background:#191919}
+#editor.moving [mask]{mask:none}
 </style>
 </head>
 <body>

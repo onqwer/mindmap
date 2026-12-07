@@ -116,4 +116,11 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
   fixGear(); // 펜 막대는 renderPenBars가 다시 채움 → 그 뒤에만 (지도 그릴 때마다 감시하지 않게)
   if (typeof renderPenBars === 'function') { const _rp = renderPenBars; renderPenBars = function () { _rp.apply(this, arguments); fixGear(); }; }
 }
+
+/* ---------- 6. v3.19 이동·확대 중에는 연필 결 마스크를 잠깐 끔 (M-66·P-3: 아이패드에서 프레임마다 마스크 다시 그리는 비용) ---------- */
+{
+  let t = 0;
+  const _av = applyView;
+  applyView = function () { _av.apply(this, arguments); if (!cur) return; if (!ED.classList.contains('moving') && ED.querySelector('#inkLayer [mask]')) ED.classList.add('moving'); clearTimeout(t); t = setTimeout(() => ED.classList.remove('moving'), 180); };
+}
 }

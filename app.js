@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.18.0';
+const APP_VERSION = '3.19.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -47,8 +47,9 @@ function askDlg({title = '', msg = '', input = null, buttons = [{label: '확인'
       if (e.target === d) end(null); // 바깥(뒤 바탕) 누르기
     });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
-    inp?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (buttons.some(b => b.kind === 'pri')) end(inp.value); } });
-    document.body.appendChild(d); d.showModal(); if (inp) { inp.focus(); inp.select(); }
+    d.addEventListener('keydown', e => e.stopPropagation()); // 뒤의 지도 단축키로 새지 않게
+    inp?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (buttons.some(b => b.kind === 'pri')) end(inp.value); } });
+    document.body.appendChild(d); d.showModal(); if (inp) { inp.focus(); inp.select(); } else d.querySelector('.pri,[data-i]:not(.danger)')?.focus(); // 위험한 단추에 첫 포커스가 가지 않게
   });
 }
 window.askDlg = askDlg;
@@ -119,7 +120,7 @@ async function showHome() {
   cur = null; $('editor').hidden = true; $('home').hidden = false;
   const maps = (await dbAll()).sort((a, b) => b.updated - a.updated);
   const list = $('mapList');
-  if (!maps.length) { list.innerHTML = '<p class="empty">아직 마인드맵이 없습니다. <b>＋ 새 마인드맵</b>을 눌러 시작하세요.</p>'; return; }
+  if (!maps.length) { list.innerHTML = '<p class="empty"><b>첫 마인드맵을 만들어 보세요</b><br>오른쪽 위 ＋ 새 마인드맵으로 시작합니다.</p>'; return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
     <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
     <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('');
@@ -1265,7 +1266,7 @@ function dropNode(g) {
 document.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; stage.classList.remove('grab'); } });
 window.addEventListener('blur', () => { spaceDown = false; stage.classList.remove('grab'); });
 document.addEventListener('keydown', e => {
-  if (!cur || $('editor').hidden || $('padDlg').open || editing) return;
+  if (!cur || $('editor').hidden || $('padDlg').open || editing || document.querySelector('dialog.askDlg[open]')) return;
   if (e.target.matches?.('input,textarea,[contenteditable="true"]')) return;
   const mod = e.metaKey || e.ctrlKey;
   if (mod && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) { // 앱 화면 확대/축소 (브라우저 확대 대신)

@@ -369,7 +369,7 @@ async function backupNudge() {
   if (!maps.length || !maps.some(m => m.updated > (last || 0))) return;
   const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   const el = document.createElement('div'); el.id = 'bkNudge';
-  el.innerHTML = `<span>💾 ${days == null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${days}일 전이에요.`} 지도는 이 기기 브라우저에만 저장됩니다.</span><button class="pri" data-b="all">전체 백업 저장</button><button data-b="later">나중에</button>`;
+  el.innerHTML = `<span>${days == null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${days}일 전이에요.`} 지도는 이 기기 브라우저에만 저장됩니다.</span><button class="pri" data-b="all">전체 백업 저장</button><button data-b="later">나중에</button>`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; if (b.dataset.b === 'all') backupAll(); else { ls.set('nudgeDay', day); el.remove(); } });
   $('home').querySelector('.hsub')?.after(el);
 }
