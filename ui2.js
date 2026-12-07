@@ -30,7 +30,7 @@ function placeMore() {
   const cust = rail.querySelector(':scope > [data-xtool="cust"]') || rail.querySelector(':scope > .rszb');
   if (more.nextElementSibling !== cust || more.parentNode !== rail) rail.insertBefore(more, cust);
   const hs = hiddenTools();
-  more.hidden = !hs.length;
+  const hid = !hs.length; if (more.hidden !== hid) more.hidden = hid;   // 같은 값을 다시 쓰면 감시(MutationObserver)가 또 불려 끝없이 돎
   more.classList.toggle('on', hs.some(el => el.classList.contains('on')));
 }
 new MutationObserver(() => placeMore()).observe(rail, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']});

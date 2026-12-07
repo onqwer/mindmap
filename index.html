@@ -14,7 +14,7 @@
 <title>펜슬 마인드맵</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--bg:#f6f5f1;--ink:#1f2328;--mut:#6b7280;--line:#e3e1da;--blue:var(--blue);--red:#d63c3c;
+:root{--bg:#f6f5f1;--ink:#1f2328;--mut:#6b7280;--line:#e3e1da;--blue:#007aff;--red:#d63c3c;
   font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","IBM Plex Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -211,8 +211,8 @@ dialog#tplDlg{border:0;border-radius:16px;padding:0;width:min(96vw,1040px);heigh
 .lod .node,.lod .item{box-shadow:none!important}
 .lod .fold,.lod .rsz{display:none!important}
 .node.msel,.item.msel{outline:2.5px solid var(--blue);outline-offset:3px}
-.node.msel{box-shadow:0 0 0 6px var(--blue)22}
-#band{position:absolute;z-index:4;border:1.5px solid var(--blue);background:var(--blue)14;border-radius:3px;pointer-events:none}
+.node.msel{box-shadow:0 0 0 6px color-mix(in srgb,var(--blue) 13%,transparent)}
+#band{position:absolute;z-index:4;border:1.5px solid var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent);border-radius:3px;pointer-events:none}
 #multiBar .mcount{padding:0 8px;font-size:14px;white-space:nowrap}
 #multiBar .pz{min-width:38px}
 #minimap{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:6;width:200px;height:130px;background:#fffffff0;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #0002;overflow:hidden}
@@ -601,13 +601,13 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 /* ===== v3.2 편집 강화 ===== */
 #qadd{position:absolute;inset:0;pointer-events:none;z-index:5}
 #qadd button{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border:0;background:none;pointer-events:auto;display:grid;place-items:center;touch-action:none}
-#qadd button svg{width:22px;height:22px;border-radius:50%;background:var(--blue,var(--blue));stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;box-shadow:0 1px 4px #0003;transition:transform .12s}
+#qadd button svg{width:22px;height:22px;border-radius:50%;background:var(--blue);stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;box-shadow:0 1px 4px #0003;transition:transform .12s}
 #qadd button:hover svg,#qadd button:focus-visible svg{transform:scale(1.18)}
 #editor .subbar.anch{left:var(--ax)!important;top:var(--ay)!important;transform:none!important;max-width:calc(100% - 16px)}
 #editor.dragsel .subbar.anch,#editor.dragsel #qadd{visibility:hidden}
 .writing #qadd{opacity:.15;pointer-events:none}
-#rail [data-tool].armed{background:var(--blue-soft,var(--blue-soft));color:var(--blue,var(--blue));box-shadow:inset 0 0 0 2px var(--blue,var(--blue))}
-#rail [data-xtool="lock"].on{background:var(--blue-soft,var(--blue-soft));color:var(--blue,var(--blue))}
+#rail [data-tool].armed{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+#rail [data-xtool="lock"].on{background:var(--blue-soft);color:var(--blue)}
 #stage.placing{cursor:crosshair}
 #replRow{display:flex;gap:4px;align-items:center;flex-basis:100%;margin-top:4px}
 #findBox.repl{flex-wrap:wrap}
@@ -619,15 +619,15 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 #expDlg [hidden]{display:none!important}
 .eseg{display:flex;flex-wrap:wrap;gap:6px}
 .eseg button{min-height:38px;padding:0 12px;border-radius:10px}
-.eseg button.on{background:var(--blue-soft,var(--blue-soft));border-color:var(--blue,var(--blue));color:var(--blue,var(--blue));font-weight:600}
+.eseg button.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
 .dlgBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .dlgBtns button{min-height:40px;padding:0 14px;border-radius:10px}
 #bkNudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 auto 14px;max-width:1100px;padding:10px 14px;border-radius:12px;background:#fff8e1;border:1px solid #f3d27a;font-size:14px}
 #bkNudge span{flex:1;min-width:200px}
-button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--blue,var(--blue));outline-offset:2px}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .present #qadd{display:none}
 /* ===== v3.2 메뉴 색 ===== */
-button.on{background:var(--blue-soft,var(--blue-soft));border-color:var(--blue-line,#9dbbf3)}
+button.on{background:var(--blue-soft);border-color:var(--blue-line,#9dbbf3)}
 button.pri{color:var(--blue-ink,#fff)}
 #insp .uiacc button{border-radius:50%}
 #insp .uimode{grid-template-columns:repeat(3,1fr)}
@@ -773,7 +773,7 @@ button{touch-action:pan-x pan-y}
 #moreMenu button[hidden]{display:none}
 #moreMenu button[data-ic]::before{content:'';flex:none;width:19px;height:19px;background:currentColor;opacity:.72;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #moreMenu button.mtog::after{content:'';margin-left:auto;flex:none;width:36px;height:22px;border-radius:11px;background:#d0d4da radial-gradient(circle at 11px 11px,#fff 8px,transparent 8.5px);transition:background .15s}
-#moreMenu button.mtog[data-on="1"]::after{background:var(--blue,var(--blue)) radial-gradient(circle at 25px 11px,#fff 8px,transparent 8.5px)}
+#moreMenu button.mtog[data-on="1"]::after{background:var(--blue) radial-gradient(circle at 25px 11px,#fff 8px,transparent 8.5px)}
 #moreMenu .mdanger button{color:#e03131}
 #moreMenu .mdanger button::before{opacity:.9}
 #moreMenu>small{display:block;text-align:center;padding:6px 0 0;color:var(--mut)}
