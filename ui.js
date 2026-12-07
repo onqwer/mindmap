@@ -276,7 +276,7 @@ zoomBar.addEventListener('click', e => {
   $('mapList').before(strip);
   strip.addEventListener('click', async e => {
     const b = e.target.closest('[data-newth]'); if (!b) return;
-    const m = newMapObj(); if (b.dataset.newth !== 'fresh') m.th = b.dataset.newth;
+    const m = newMapObj(); m.th = b.dataset.newth;
     const df = ls.get('defFont'); if (df && df !== 'pretendard') m.font = df;
     await dbPut(m); window.onMapSaved?.();
     pendingEdit = m.root; location.hash = 'm-' + m.id;

@@ -1,11 +1,15 @@
 'use strict';
 /* ================= 지도 테마 (v3.0) =================
    유료 마인드맵 앱(MindNode·Xmind·MindMeister)처럼 지도 전체의 색·가지·상자 모양을 한 번에 바꾼다.
-   - 지도마다 cur.th 에 저장 (없으면 'fresh' — v3.14부터 기본)
+   - 지도마다 cur.th 에 저장 (없으면 'fresh' — 예전 지도 보호. v3.16부터 새 지도는 'mind')
    - 사용자가 주제마다 직접 고른 모양·선·색(n.sh, n.ln, n.c)과 지도 전체 기본값(cur.st)이 테마보다 우선
    - app.js 는 window.themePal / themeRoot / themeBase / themeShape / themeLine / taperPath / themeBg / themeOf 를 부른다 */
 const THEMES = {
-  fresh: {name: '산뜻한 가지', desc: '흰 중심 카드 · 밑줄 글자 · 굵고 밝은 가지 (기본)',
+  mind: {name: '모던', desc: '연한 바탕 · 가는 밑줄 가지 · 글자 단계 (새 지도 기본)',
+    pal: ['#ff9856', '#4fb3f0', '#4fb8bb', '#f25f6d', '#f2b92c', '#aa48c3', '#45c25c', '#7b7be0'],   // MindNode 계열 8색 (밝은 바탕에서 선이 보이게 조금 진하게)
+    root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f3f8', taper: true, taperK: 1, shape: d => d >= 1 ? 'underline' : null,
+    tw: d => d <= 1 ? [6, 3] : d === 2 ? [3, 2.5] : [2.5, 2]},   // [시작 굵기, 끝 굵기] — 끝 굵기 = 밑줄 굵기라 이음매가 매끈
+  fresh: {name: '산뜻한 가지', desc: '흰 중심 카드 · 밑줄 글자 · 굵고 밝은 가지 (예전 기본)',
     pal: ['#f0883e', '#3b8fe5', '#9b6bdf', '#2faf9b', '#e5636b', '#d9a51f', '#4fa9d9', '#5db36a'],   // 밝기·채도를 맞춘 8색 (시스템 색 계열)
     root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f4f2', taper: true, taperK: 1.45, shape: d => d >= 1 ? 'underline' : null},
   basic: {name: '기본', desc: '깔끔한 상자 · 굵기가 변하는 가지',
@@ -21,8 +25,8 @@ const THEMES = {
     pal: ['#1f4e79', '#2e75b6', '#00838f', '#5b6770', '#7b5ea7', '#c55a11', '#2f7d4f', '#8a6d1f'],
     root: '#1b2f4a', rootTx: '#ffffff', base: '#ffffff', taper: false, shape: d => d >= 1 ? 'rect' : null, line: () => 'elbow'},
   dark: {name: '다크', desc: '어두운 배경 · 밝은 가지',
-    pal: ['#ff8a65', '#5fd08a', '#6cb6ff', '#d08bf5', '#ffb057', '#3fd0e0', '#ff7fb0', '#97a6ff'],
-    root: '#eef0f3', rootTx: '#16181c', base: '#1f2228', bg: '#16181c', taper: true, dark: true},
+    pal: ['#f2945f', '#5cc98a', '#6aaee8', '#c38be8', '#f0b45a', '#4cc3d0', '#ef85ad', '#939ff0'], // v3.16 채도 낮춤(M-64)
+    root: '#2c2c2e', rootTx: '#f2f2f7', base: '#1f2228', bg: '#16181c', taper: true, dark: true}, // v3.16 중심 카드도 어둡게(M-62)
   paper: {name: '노트', desc: '줄 노트 · 잉크 색',
     pal: ['#b5533c', '#4a7b58', '#365f94', '#77548c', '#a87a24', '#357f81', '#a64d6f', '#55608f'],
     root: '#2f2a24', rootTx: '#fbf7ec', base: '#fffdf6', bg: '#fbf7ec', taper: true, shape: d => d >= 2 ? 'underline' : null},
@@ -42,7 +46,8 @@ window.taperPath = (n, w, d) => {
   const T = TH(); if (!T.taper || lineOf(n) !== 'curve' || arrowOf(n) !== 'none' || widthOf(n) !== 'auto') return null;
   const v = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); if (v.length !== 8 || !/C/.test(d)) return null;
   const [x0, y0, cx1, cy1, cx2, cy2, x3, y3] = v, k = T.taperK || 1;
-  const w0 = w * 1.75 * k, w1 = Math.max(1.3, w * 0.7 * k), N = 22, L = [], Rt = [];
+  const tw = widthOf(n) === 'auto' && T.tw ? T.tw(INF.get(n.id)?.d ?? 1) : null;
+  const w0 = tw ? tw[0] : w * 1.75 * k, w1 = tw ? tw[1] : Math.max(1.3, w * 0.7 * k), N = 22, L = [], Rt = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N, u = 1 - t;
     const x = u * u * u * x0 + 3 * u * u * t * cx1 + 3 * u * t * t * cx2 + t * t * t * x3;

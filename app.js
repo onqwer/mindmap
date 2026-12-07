@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.15.0';
+const APP_VERSION = '3.16.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -113,7 +113,7 @@ $('mapList').addEventListener('click', async e => {
 function newMapObj() {
   const id = uid(), rid = uid();
   return {id, name: '', named: false, created: Date.now(), updated: Date.now(), root: rid, auto: true,
-    nodes: {[rid]: {id: rid, p: null, x: 0, y: 0, t: '', o: 0}}, ink: [], view: null};
+    nodes: {[rid]: {id: rid, p: null, x: 0, y: 0, t: '', o: 0}}, ink: [], view: null, th: 'mind'}; // v3.16 새 지도 기본 테마 = 모던
 }
 $('newMap').onclick = async () => {
   const m = newMapObj(); await dbPut(m); window.onMapSaved?.();
@@ -434,6 +434,7 @@ function linkGeo(n, w) {
   if (cur.auto && layOf() === 'down') return linkGeoDown(n, w, p, ps, cs);
   if (cur.auto && LAYM.has(n.id)) return layLink(n, LAYM.get(n.id), p, ps, cs);
   let x1 = p.x + side * ps.w / 2, y1 = ay(p, ps), x2 = n.x - side * cs.w / 2, y2 = ay(n, cs);
+  if (!p.p && cur.th === 'mind' && shapeOf(p) !== 'underline') { const s = ps.h * 0.28; y1 = p.y + Math.max(-s, Math.min(s, (n.y - p.y) * 0.18)); x1 -= side * 3; } // 중심 카드: 한 점에 몰리지 않게 높이 안에서 나눠 출발
   const mx = (x1 + x2) / 2, t = lineOf(n), ar = arrowOf(n), f = r1;
   const L = 5 + w * 2.6, Hh = 3 + w * 1.6;
   let dE = [side, 0], dS = [-side, 0];

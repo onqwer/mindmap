@@ -77,7 +77,8 @@ function placeQA() {
   if (!b || (b.x1 - b.x0) * view.k < 18) { qa.hidden = true; return; }
   const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 20; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
   const bs = bars().find(x => !x.hidden && x.classList.contains('anch'))?._side; // 막대가 붙은 쪽의 ＋는 숨김(막대와 겹치지 않게)
-  const dirs = qaDirs().filter(d => !(d === 't' && bs === 'up') && !(d === 'b' && bs === 'down')), pos = {t: [cx, y0 - o], r: [x1 + o, cy], b: [cx, y1 + o], l: [x0 - o, cy]};
+  const kidD = d => layOf() === 'down' ? d === 'b' : d === 'r' || d === 'l'; // 모던 테마: 주제의 ＋는 가지 방향(하위) 하나만 — 같은 단계는 Enter
+  const dirs = qaDirs().filter(d => !(d === 't' && bs === 'up') && !(d === 'b' && bs === 'down') && !(n && cur.th === 'mind' && !kidD(d))), pos = {t: [cx, y0 - o], r: [x1 + o, cy], b: [cx, y1 + o], l: [x0 - o, cy]};
   qa.hidden = false;
   for (const btn of qa.children) {
     const d = btn.dataset.q, on = dirs.includes(d); btn.hidden = !on; if (!on) continue;
@@ -107,6 +108,7 @@ function anchorBars() {
     if (bar.hidden || !b || presenting) { bar.classList.remove('anch'); continue; }
     if (drag) continue; // 옮기는 동안은 숨김(CSS)
     bar.classList.add('anch');
+    if (bar.id === 'nodeBar' && innerWidth >= 1000 && !ED.classList.contains('insp-open') && !ED.classList.contains('layers-open')) { bar._side = 'bottom'; continue; } // 아래 가운데 고정(CSS) — ＋ 숨김 계산에서 빼기
     const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1);
     const g = 10, w = bar.offsetWidth, h = bar.offsetHeight, top = 62; // 요소 바로 위(공간 없으면 바로 아래)
     let y = y0 - g - h; bar._side = 'up'; if (y < top) { y = y1 + g; bar._side = 'down'; } if (y + h > E.height - 8) { y = Math.max(top, Math.min(y0 - g - h, E.height - h - 8)); bar._side = y < y0 ? 'up' : 'down'; }

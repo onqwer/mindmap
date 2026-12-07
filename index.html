@@ -871,6 +871,30 @@ body.arrange :is(#rail,#penDock) {box-shadow:0 0 0 2px var(--blue),var(--pillSh)
 /* M-70 눌림 */
 :is(.island,#rail,#brPill,#zoomBar,.subbar,#penDock,.ui2fly) button{transition:transform .08s,background-color .12s}
 :is(.island,#rail,#brPill,#zoomBar,.subbar,#penDock,.ui2fly) button:active{transform:scale(.94)}
+/* ===== v3.16 디자인 2단계: 지도 모양 (전수조사 M-12~18·20·62·64) — 컨셉: 모던·심플·세련 =====
+   기존 지도 모양은 그대로, 새 지도의 기본 테마 'mind'(모던)에만 굵기·글자 단계·밑줄 여백을 적용 */
+.th-mind #stage{background-color:#f4f3f8;background-image:none}
+.th-mind .node{color:var(--ink)}
+.th-mind .node.d0{font-size:22px;font-weight:700;border-radius:12px}
+.th-mind .node.d0:not(.sh-underline){border-color:var(--rc,transparent)!important;box-shadow:0 1px 2px rgba(17,20,28,.05),0 4px 14px rgba(17,20,28,.07)}
+.th-mind .node.d1{font-size:17px;font-weight:600}
+.th-mind .node.d2,.th-mind .node.d3,.th-mind .node.d4,.th-mind .node.d5{font-size:15px;font-weight:400;color:#3a3a3c}
+.th-mind .node.sh-underline{border-bottom-width:2.5px;padding-left:6px;padding-right:6px}
+.th-mind .node.d1.sh-underline{border-bottom-width:3px}
+/* M-18 빈 중심 주제: 굵기는 그대로, 색만 회색 */
+.node.d0 .tx.ph:empty::before{font-weight:inherit}
+/* M-17 날짜: 보라 칩 → 회색 캡션 한 줄 */
+#editor .node .dbadge{gap:8px;margin-top:2px;font-size:12px;font-weight:500;letter-spacing:0}
+#editor .node .dbadge span,#editor .node .dbadge .ok{background:none!important;padding:0;border-radius:0;color:#8e8e93!important}
+.node .dbadge span.due{color:#ff3b30!important}.node .dbadge .ok{color:#34a853!important}
+/* M-20 선택 표시: 강조색 2px 외곽선 하나 (번짐 그림자 없음) */
+.node.sel,.node.selected,.item.sel{outline:2px solid var(--blue)!important;outline-offset:4px;box-shadow:none}
+.node.d0.sel{box-shadow:0 1px 2px rgba(17,20,28,.05),0 4px 14px rgba(17,20,28,.07)}
+.present .node.sel,.present .item.sel{outline:none!important}
+/* M-62 다크 중심 주제 */
+.th-dark .node.d0 .tx.ph:empty::before{color:#fff6}
+/* M-21 주제 막대: 큰 화면에선 아래 가운데 고정(형제 주제를 가리지 않게), 높이 52 */
+@media (min-width:1000px){#editor:not(.insp-open):not(.layers-open) #nodeBar.subbar.anch{left:50%!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;transform:translateX(-50%)!important;min-height:52px;padding:6px 8px;border-radius:26px}}
 </style>
 </head>
 <body>
