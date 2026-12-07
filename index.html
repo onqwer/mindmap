@@ -510,6 +510,9 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 .inspbody .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .inspbody .opts button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;min-height:56px;font-size:11.5px;border-radius:11px}
 .inspbody .opts svg{width:40px;height:22px}
+.inspbody .sw .pick{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 9px;border-radius:15px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer}
+.inspbody .sw .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
+.inspbody .opts .fwp{font-family:var(--mapFont,inherit);font-size:17px;line-height:22px}
 .inspbody .thopts{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .inspbody .thopts svg{width:100%;max-width:150px;height:auto;border-radius:8px;box-shadow:0 0 0 1px #0000000f}
 .inspbody .all{width:100%;margin-top:10px;font-size:13px}
@@ -660,6 +663,9 @@ body.ui-dark #railDlg{background:#23262d;color:#e9ebef}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 /* ===== v3.5 중심 주제 기본 모양 · 가지 단계 표현 ===== */
 #editor .node.d0{border-color:var(--rc,var(--rootBd,var(--root,#2b2f36)))}
+/* '색만 채움' = 테두리 없음 (테두리 색을 골라도 그리지 않음) · 중심 주제도 테두리 색으로 꽉 채움 */
+#editor .node.sh-fill{border-color:transparent!important;box-shadow:none}
+#editor .node.d0.sh-fill{background:var(--rc,var(--rootBd,var(--root,#2b2f36)));color:var(--rtx,var(--rootFillTx,#fff))}
 .node.d0 .tx.ph:empty::before,.node.d0.editing .tx:empty::before{color:color-mix(in srgb,currentColor 45%,transparent)}
 /* 약하게: 단계별 크기·굵기·테두리 차이를 줄임 */
 .lv-soft #nodes .node.d1{font-size:17px}

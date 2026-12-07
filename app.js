@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.10.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -208,6 +208,8 @@ function syncEls() {
     const wv = n.w ? n.w + 'px' : '', hv = n.h ? n.h + 'px' : '';
     if (el.style.width !== wv) { el.style.width = wv; el.style.maxWidth = n.w ? 'none' : ''; }
     if (el.style.minHeight !== hv) el.style.minHeight = hv;
+    const fw = weightOf(n), fwv = fw === 'auto' ? '' : fw;
+    if (el.style.fontWeight !== fwv) el.style.fontWeight = fwv;
     el.style.setProperty('--c', inf.col);
     if (inf.d === 0 && n.c) { el.style.setProperty('--rc', n.c); el.style.setProperty('--rtx', inkOn(n.c)); } // 중심 주제 색 직접 고름
     else if (el.style.getPropertyValue('--rc')) { el.style.removeProperty('--rc'); el.style.removeProperty('--rtx'); }
@@ -232,54 +234,70 @@ function position() {
     el.style.transform = `translate(${r1(n.x - s.w / 2)}px,${r1(n.y - s.h / 2)}px)`;
   }
 }
-function layoutAll() {
-  const H = new Map();
-  const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
-  const subH = id => {
-    if (H.has(id)) return H.get(id);
-    const n = cur.nodes[id], s = sz.get(id) || {w: 80, h: 32}, ks = kidsOf(n);
-    let h = ks.length ? ks.reduce((a, k) => a + subH(k.id), 0) + VG * (ks.length - 1) : 0;
-    h = Math.max(h, s.h); H.set(id, h); return h;
+/* 자동 정렬
+   - 상위 주제는 하위 주제들(첫째~마지막)의 한가운데에 놓임
+   - 형제 사이 간격은 그 아래 단계가 깊을수록 넓어짐 (가지 묶음이 서로 붙어 보이지 않게)
+   각 주제 묶음을 '자기 위치 기준 위·아래(또는 좌·우) 범위'로 계산해 쌓음 */
+const VSTEP = 10, VMAXD = 6; // 단계 하나마다 더 벌릴 간격 · 최대 단계 수
+function layoutKit(kidsOf, sizeOf, base) {
+  const D = new Map(), E = new Map(), REL = new Map();
+  const depth = id => { // 보이는 하위 단계 수 (잎 = 0)
+    if (D.has(id)) return D.get(id);
+    const ks = kidsOf(cur.nodes[id]); const d = ks.length ? 1 + Math.max(...ks.map(k => depth(k.id))) : 0;
+    D.set(id, d); return d;
   };
+  const gap = (a, b) => base + VSTEP * Math.min(VMAXD, Math.max(depth(a.id), depth(b.id)));
+  // ks를 쌓아 부모 기준 상대 위치(REL)를 정하고, 부모 크기 half와 합친 범위 [lo, hi] 를 돌려줌
+  const stack = (ks, half) => {
+    if (!ks.length) return [-half, half];
+    const off = []; let end = 0;
+    ks.forEach((k, i) => { const e = ext(k.id); const o = i ? end + gap(ks[i - 1], k) - e[0] : -e[0]; off.push(o); end = o + e[1]; });
+    const mid = (off[0] + off[off.length - 1]) / 2; // 첫째와 마지막 하위의 한가운데
+    let lo = -half, hi = half;
+    ks.forEach((k, i) => { const r = off[i] - mid, e = ext(k.id); REL.set(k.id, r); lo = Math.min(lo, r + e[0]); hi = Math.max(hi, r + e[1]); });
+    return [lo, hi];
+  };
+  const ext = id => {
+    if (E.has(id)) return E.get(id);
+    const e = stack(kidsOf(cur.nodes[id]), sizeOf(id) / 2); E.set(id, e); return e;
+  };
+  return {stack, ext, rel: id => REL.get(id) || 0};
+}
+function layoutAll() {
+  const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
+  if (layOf() === 'down') return layoutDown(kidsOf);
+  const S = id => sz.get(id) || {w: 80, h: 32};
+  const L = layoutKit(kidsOf, id => S(id).h, VG);
   const place = (id, ks, side) => {
-    const n = cur.nodes[id], s = sz.get(id) || {w: 80, h: 32};
-    const tot = ks.reduce((a, k) => a + subH(k.id), 0) + VG * Math.max(0, ks.length - 1);
-    let y = n.y - tot / 2;
+    const n = cur.nodes[id], s = S(id);
     for (const k of ks) {
-      const kh = subH(k.id), ks2 = sz.get(k.id) || {w: 80, h: 32};
-      k.y = r1(y + kh / 2); k.x = r1(n.x + side * (s.w / 2 + gapFor(k) + ks2.w / 2));
-      place(k.id, kidsOf(k), side); y += kh + VG;
+      k.y = r1(n.y + L.rel(k.id)); k.x = r1(n.x + side * (s.w / 2 + gapFor(k) + S(k.id).w / 2));
+      place(k.id, kidsOf(k), side);
     }
   };
-  if (layOf() === 'down') return layoutDown(kidsOf);
   for (const t of tops()) {
     const ks = kidsOf(t);
-    if (t.id === cur.root && layOf() === 'lr') { place(t.id, ks.filter(k => (k.s || 1) > 0), 1); place(t.id, ks.filter(k => (k.s || 1) < 0), -1); }
-    else place(t.id, ks, 1);
+    if (t.id === cur.root && layOf() === 'lr') {
+      const R = ks.filter(k => (k.s || 1) > 0), Lf = ks.filter(k => (k.s || 1) < 0);
+      L.stack(R, S(t.id).h / 2); place(t.id, R, 1);
+      L.stack(Lf, S(t.id).h / 2); place(t.id, Lf, -1);
+    } else { L.ext(t.id); place(t.id, ks, 1); }
   }
 }
 /* 지도 배치 방식: lr(양쪽, 기본) · right(오른쪽으로만) · down(아래로, 조직도) */
 const layOf = () => cur?.ly || 'lr';
 const DG = 26, DV = 54; // 아래로 배치: 옆 간격 · 단계 간격
 function layoutDown(kidsOf) {
-  const W = new Map();
-  const subW = id => {
-    if (W.has(id)) return W.get(id);
-    const s = sz.get(id) || {w: 80, h: 32}, ks = kidsOf(cur.nodes[id]);
-    const w = Math.max(s.w, ks.reduce((a, k) => a + subW(k.id), 0) + DG * Math.max(0, ks.length - 1));
-    W.set(id, w); return w;
-  };
+  const S = id => sz.get(id) || {w: 80, h: 32};
+  const L = layoutKit(kidsOf, id => S(id).w, DG);
   const place = id => {
-    const n = cur.nodes[id], s = sz.get(id) || {w: 80, h: 32}, ks = kidsOf(n);
-    const tot = ks.reduce((a, k) => a + subW(k.id), 0) + DG * Math.max(0, ks.length - 1);
-    let x = n.x - tot / 2;
-    for (const k of ks) {
-      const kw = subW(k.id), ks2 = sz.get(k.id) || {w: 80, h: 32};
-      k.x = r1(x + kw / 2); k.y = r1(n.y + s.h / 2 + gapFor(k, DV) + ks2.h / 2);
-      place(k.id); x += kw + DG;
+    const n = cur.nodes[id], s = S(id);
+    for (const k of kidsOf(n)) {
+      k.x = r1(n.x + L.rel(k.id)); k.y = r1(n.y + s.h / 2 + gapFor(k, DV) + S(k.id).h / 2);
+      place(k.id);
     }
   };
-  for (const t of tops()) place(t.id);
+  for (const t of tops()) { L.ext(t.id); place(t.id); }
 }
 /* 박스 모양 · 연결선 종류 */
 const SHAPES = [['round', '둥근 사각'], ['fill', '색만 채움'], ['rect', '사각'], ['pill', '알약'], ['ellipse', '타원'], ['underline', '밑줄'], ['none', '글자만']];
@@ -289,6 +307,9 @@ const lineOf = n => n.ln || cur.st?.ln || window.themeLine?.(n) || 'curve';
 const WIDTHS = [['auto', '자동'], ['1.5', '얇게'], ['3', '보통'], ['5', '굵게'], ['8', '아주 굵게']];
 const ARROWS = [['none', '없음'], ['end', '끝'], ['start', '시작'], ['both', '양쪽']];
 const widthOf = n => n.lw || cur.st?.lw || 'auto';
+// 글자 굵기 ('auto' = 단계·테마 기본: 중심·첫 가지 굵게, 나머지 보통)
+const WEIGHTS = [['auto', '자동'], ['300', '얇게'], ['400', '보통'], ['500', '중간'], ['700', '굵게'], ['900', '아주 굵게']];
+const weightOf = n => n.fw || cur.st?.fw || 'auto';
 const arrowOf = n => n.ar || cur.st?.ar || 'none';
 // 화살표·굵은 선이면 박스 사이를 넓혀 촉이 보이게 함
 function gapFor(n, base = HG) {
@@ -691,8 +712,8 @@ $('styleFly').addEventListener('click', e => {
   if (b.dataset.lw) n.lw = b.dataset.lw;
   if (b.dataset.ar) n.ar = b.dataset.ar;
   if (b.dataset.all) {
-    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n)};
-    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; }
+    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n), fw: weightOf(n)};
+    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; delete k.fw; }
     toast('모든 주제에 적용했어요');
   }
   render(); save(); renderStyleFly();
@@ -740,7 +761,7 @@ $('mKeys').onclick = () => {
   $('moreMenu').hidden = true;
   alert(['[마우스]',
     '휠: 확대/축소 · Shift+휠: 좌우 이동',
-    '가운데·오른쪽 버튼 끌기, 또는 스페이스+끌기: 화면 이동',
+    '빈 곳 끌기: 범위 선택 · 스페이스+끌기, 가운데·오른쪽 버튼 끌기: 화면 이동',
     '빈 곳 더블클릭: 새 주제 · 주제 클릭 두 번: 글자 고치기',
     '', '[키보드]',
     'Tab: 하위 주제 · Enter: 같은 단계 주제 · Space/F2: 글자 고치기',
@@ -756,7 +777,7 @@ $('mKeys').onclick = () => {
     '개요 패널: 고른 줄을 한 번 더 누르면 글 고치기 · Enter 새 줄 · Tab/Shift+Tab 들여쓰기',
     '', '[찾기·선택·발표]',
     'Ctrl+K: 명령 팔레트 · Ctrl+F: 찾기 · Ctrl+H: 찾아 바꾸기 · F5: 프레젠테이션',
-    'Shift+끌기: 범위로 여러 개 선택 · Shift+클릭: 선택에 더하기/빼기',
+    '범위로 고른 뒤 [서식]: 여러 주제를 한 번에 · Shift+클릭: 선택에 더하기/빼기',
     'Ctrl+A: 모두 선택 · 여러 개 선택 후 방향키: 조금씩 옮기기',
     'M: 미니맵 켜기/끄기 · L: 개요 패널 · P: 펜 모드 · ?: 이 안내',
     'Alt 누른 채 끌기: 안내선에 붙지 않기'].join('\n'));
@@ -838,7 +859,7 @@ function eraseAt(x, y) {
   cur.ink = cur.ink.filter((s, j) => !hitIdx.has(j)); drawInk();
 }
 
-/* PC 마우스: 가운데·오른쪽 버튼 끌기 또는 스페이스+끌기 = 화면 이동 */
+/* PC 마우스: 가운데·오른쪽 버튼 끌기 또는 스페이스+끌기 = 화면 이동 (왼쪽 끌기는 범위 선택, extras.js) */
 let spaceDown = false;
 stage.addEventListener('contextmenu', e => { if (!e.target.closest('.editing,[contenteditable="true"]')) e.preventDefault(); });
 stage.addEventListener('pointerdown', e => {

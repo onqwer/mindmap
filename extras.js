@@ -220,7 +220,7 @@ function renderMultiBar() {
   multiBar.innerHTML = `<b class="mcount">${msel.size}개 선택</b><span class="vsep"></span>`
     + ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'].map(ic).join('')
     + '<span class="vsep"></span>' + ic('hdist') + ic('vdist')
-    + '<span class="vsep"></span><button data-mact="dup">복제</button><button data-mact="del" class="danger">삭제</button><button data-mact="none">해제</button>';
+    + '<span class="vsep"></span>' + ([...msel].some(id => cur.nodes[id]) ? '<button data-mact="fmt" title="고른 주제의 색·굵기·모양·선을 한 번에">서식</button>' : '') + '<button data-mact="dup">복제</button><button data-mact="del" class="danger">삭제</button><button data-mact="none">해제</button>';
 }
 function paintMulti() {
   for (const [id, el] of els) el.classList.toggle('msel', msel.has(id));
@@ -324,13 +324,14 @@ multiBar.addEventListener('click', e => {
   if (b.dataset.al) alignMulti(b.dataset.al);
   else if (b.dataset.mact === 'del') deleteMulti();
   else if (b.dataset.mact === 'dup') dupMulti();
+  else if (b.dataset.mact === 'fmt') openInspector('topic');
   else if (b.dataset.mact === 'none') clearMulti();
 });
 
 // 범위 선택 도구 단추(왼쪽 막대) — 손가락·펜으로도 여러 개 고를 수 있게
 {
   const btn = document.createElement('button');
-  btn.dataset.xtool = 'lasso'; btn.title = '끌어서 여러 개 선택 (PC: Shift+끌기)';
+  btn.dataset.xtool = 'lasso'; btn.title = '끌어서 여러 개 선택 (PC 마우스: 빈 곳 끌기)';
   btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 12l6 3-2.6.8L14 18.5z"/></svg>범위';
   const first = $('rail').querySelector('[data-tool="pen"]');
   first.after(btn);
@@ -360,11 +361,12 @@ stage.addEventListener('pointerdown', e => {
     mdrag = {type: 'move', id: e.pointerId, mid, sx: e.clientX, sy: e.clientY, moved: false};
     return;
   }
-  // 빈 곳: Shift+끌기 또는 범위 도구 → 사각형 선택
-  if (!onElem(t) && (e.shiftKey || lassoMode)) {
+  // 빈 곳: Shift+끌기 · 범위 도구 · PC 마우스 왼쪽 끌기 → 사각형 선택 (마우스 화면 이동은 스페이스+끌기 · 가운데/오른쪽 버튼)
+  const mouseBand = e.pointerType === 'mouse' && !e.shiftKey && !lassoMode;
+  if (!onElem(t) && (e.shiftKey || lassoMode || mouseBand)) {
     e.preventDefault(); e.stopImmediatePropagation(); finishEdit(true);
     try { stage.setPointerCapture(e.pointerId); } catch {}
-    mdrag = {type: 'band', id: e.pointerId, sx: e.clientX, sy: e.clientY, add: e.shiftKey && msel.size ? new Set(msel) : null};
+    mdrag = {type: 'band', id: e.pointerId, sx: e.clientX, sy: e.clientY, add: e.shiftKey && msel.size ? new Set(msel) : null, tap: mouseBand};
     const r = stage.getBoundingClientRect(); Object.assign(band.style, {left: (e.clientX - r.left) + 'px', top: (e.clientY - r.top) + 'px', width: '0px', height: '0px'}); band.hidden = false;
     return;
   }
@@ -410,7 +412,11 @@ function endMulti(e) {
     band.hidden = true;
     const [x0, y0] = toWorld(Math.min(g.sx, e.clientX), Math.min(g.sy, e.clientY));
     const [x1, y1] = toWorld(Math.max(g.sx, e.clientX), Math.max(g.sy, e.clientY));
-    if (Math.abs(e.clientX - g.sx) < 4 && Math.abs(e.clientY - g.sy) < 4) { if (!g.add) { clearMulti(); if (sel) { sel = null; render(); } } return; }
+    if (Math.abs(e.clientX - g.sx) < 4 && Math.abs(e.clientY - g.sy) < 4) {
+      // 마우스로 빈 곳을 그냥 누름 → 원래 빈 곳 누르기(선택 해제 · 두 번 눌러 새 주제 · 도구 놓기 · 연결 취소)
+      if (g.tap) { clearMulti(true); if (e.type === 'pointerup') tapEmpty(e); return; }
+      if (!g.add) { clearMulti(); if (sel) { sel = null; render(); } } return;
+    }
     const inside = b => b && b.x0 >= x0 && b.y0 >= y0 && b.x1 <= x1 && b.y1 <= y1;
     const ids = new Set(g.add || []);
     for (const id of els.keys()) if (inside(elemBox(id))) ids.add(id);

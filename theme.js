@@ -60,6 +60,7 @@ function applyThemeUI() {
   for (const k of Object.keys(THEMES)) ed.classList.toggle('th-' + k, k === key);
   const ol = !T.dark; // 밝은 테마: 중심 주제는 흰 바탕·검은 테두리·검은 글씨가 기본 (색을 고르면 그 색으로 채움)
   ed.style.setProperty('--root', ol ? (T.base || '#ffffff') : T.root); ed.style.setProperty('--rootTx', ol ? '#1b1d21' : T.rootTx); ed.style.setProperty('--rootBd', ol ? '#1b1d21' : T.root);
+  ed.style.setProperty('--rootFillTx', ol ? '#ffffff' : T.rootTx); // '색만 채움' 중심 주제의 글자색
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', !ed.hidden && T.bg ? T.bg : '#f6f5f1');
 }
 {
