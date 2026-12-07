@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.1-test.10'; // [테스트 버전] 다이어리 연동 시험용 (/test/)
+const APP_VERSION = '3.12.1-test.11'; // [테스트 버전] 다이어리 연동 시험용 (/test/)
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -455,7 +455,7 @@ function strokePath(s, m = 1, jit = 0) {   // m: 굵기 배율, jit: 가장자�
 }
 /* 연필 질감: 굵기를 달리한 외곽선 3겹(가운데일수록 진함, 가장자리는 살짝 흔들림)을 종이 결 마스크로 덮어
    흑연이 결의 봉우리에만 묻은 것처럼 보이게 함. 다른 펜처럼 SVG 경로라서 이동·되돌리기·테마·필기 설정·확대가 그대로 적용됨.
-   결 마스크는 문서에 하나만 두고(#mmTooth1~3: 세게 누를수록 결이 덜 드러남) 모든 연필 획이 같이 씀 */
+   결 마스크(#mmTooth)는 문서에 하나만 두고 모든 연필 획이 같이 씀. 세게 누를수록 3겹이 진해짐 */
 const isPencil = s => s && s.t === 'pencil' && !s.h;
 const dabH = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const PENCIL_L = [[1.05, 0.36], [0.8, 0.3], [0.55, 0.32]];
@@ -464,8 +464,21 @@ function pencilInner(s) {
   const pa = pencilPress(s), k = 0.75 + 0.5 * pa;
   return PENCIL_L.map(([m, al]) => `<path d="${strokePath(s, m, 0.36)}" fill="${s.c}" fill-opacity="${Math.round(al * k * 100) / 100}"/>`).join('');
 }
-const pencilMask = s => { const pa = pencilPress(s); return pa < 0.4 ? 1 : pa < 0.7 ? 2 : 3; };
-const pencilEl = s => `<g mask="url(#mmTooth${pencilMask(s)})">${pencilInner(s)}</g>`;
+const pencilEl = s => `<g mask="url(#mmTooth)">${pencilInner(s)}</g>`;
+// 여러 획을 한 번에 그릴 때: 연달아 있는 연필 획은 마스크 하나로 묶음 (마스크 수를 줄여 iPad 메모리·확대 부담을 덜고, 위아래 순서는 그대로)
+function strokesHTML(list) {
+  let h = '', run = '';
+  for (const s of list) { if (isPencil(s)) run += pencilInner(s); else { if (run) { h += `<g mask="url(#mmTooth)">${run}</g>`; run = ''; } h += strokeEl(s); } }
+  return run ? h + `<g mask="url(#mmTooth)">${run}</g>` : h;
+}
+// 쓰는 중인 연필 획: 쓰는 중 경로(lp) 바로 앞 묶음(.livePencil)에 끝낸 뒤와 같은 3겹으로
+function pencilLiveTo(lp, s) {
+  lp.removeAttribute('d');
+  let g = lp.previousElementSibling;
+  if (!g || !g.classList.contains('livePencil')) { lp.insertAdjacentHTML('beforebegin', '<g class="livePencil" mask="url(#mmTooth)"></g>'); g = lp.previousElementSibling; }
+  g.innerHTML = pencilInner(s);
+}
+const pencilLiveOff = () => document.querySelectorAll('.livePencil').forEach(g => g.remove());
 (function pencilDefs() {
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), im = g.createImageData(N, N);
@@ -483,12 +496,12 @@ const pencilEl = s => `<g mask="url(#mmTooth${pencilMask(s)})">${pencilInner(s)}
   const S = N * 1.2, B = 100000, url = c.toDataURL();
   document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>`
     + `<pattern id="mmToothPat" patternUnits="userSpaceOnUse" width="${S}" height="${S}"><image href="${url}" width="${S}" height="${S}" preserveAspectRatio="none"/></pattern>`
-    + [0.95, 0.75, 0.55].map((o, i) => `<mask id="mmTooth${i + 1}"><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="#fff"/><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="url(#mmToothPat)" opacity="${o}"/></mask>`).join('')
+    + `<mask id="mmTooth"><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="#fff"/><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="url(#mmToothPat)" opacity="0.8"/></mask>`
     + `</defs></svg>`);
 })();
 const strokeEl = s => { if (isPencil(s)) return pencilEl(s); const a = strokeAlpha(s); return `<path d="${strokePath(s)}" fill="${s.c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`; };
-const inkSVG = ink => `<svg viewBox="0 0 ${ink.w} ${ink.h}" width="${r1(ink.w * INK_K)}" height="${r1(ink.h * INK_K)}">${ink.s.map(strokeEl).join('')}</svg>`;
-function drawInk() { $('inkLayer').innerHTML = cur.ink.map(strokeEl).join('') + '<path id="liveInk"/>'; }
+const inkSVG = ink => `<svg viewBox="0 0 ${ink.w} ${ink.h}" width="${r1(ink.w * INK_K)}" height="${r1(ink.h * INK_K)}">${strokesHTML(ink.s)}</svg>`;
+function drawInk() { $('inkLayer').innerHTML = strokesHTML(cur.ink) + '<path id="liveInk"/>'; }
 
 /* ================= 화면 이동·확대 ================= */
 const stage = $('stage');
@@ -895,7 +908,7 @@ function commitDraw(g) {
   if (gest === g) gest = null;
   mark(); cur.ink.push(g.s);
   const layer = $('inkLayer'), lp = $('liveInk');
-  $('livePencil')?.remove();
+  pencilLiveOff();
   if (lp && isPencil(g.s)) { lp.removeAttribute('d'); lp.insertAdjacentHTML('beforebegin', strokeEl(g.s)); }
   else if (lp) {
     lp.removeAttribute('id');
@@ -910,12 +923,7 @@ function drawLive() {
   liveRaf = requestAnimationFrame(() => {
     liveRaf = 0; const lp = $('liveInk'); if (!lp || !gest || gest.type !== 'draw') return;
     const s = gest.s;
-    if (isPencil(s)) {   // 연필: 끝낸 뒤와 똑같은 3겹 묶음으로
-      lp.removeAttribute('d');
-      let g = $('livePencil');
-      if (!g) { lp.insertAdjacentHTML('beforebegin', '<g id="livePencil"></g>'); g = $('livePencil'); }
-      g.setAttribute('mask', `url(#mmTooth${pencilMask(s)})`); g.innerHTML = pencilInner(s); return;
-    }
+    if (isPencil(s)) { pencilLiveTo(lp, s); return; }   // 연필: 끝낸 뒤와 똑같은 3겹으로
     lp.setAttribute('d', strokePath(s)); lp.setAttribute('fill', s.c); lp.setAttribute('fill-opacity', strokeAlpha(s));
   });
 }
@@ -1206,7 +1214,7 @@ $('padCands').addEventListener('click', e => {
   padNew = false; padS = [];
   closePad(false);
 });
-function drawPad() { $('padInk').innerHTML = padS.map(strokeEl).join(''); $('padLive').removeAttribute('d'); }
+function drawPad() { $('padInk').innerHTML = strokesHTML(padS); $('padLive').removeAttribute('d'); pencilLiveOff(); }
 const padPt = e => { const r = pad.getBoundingClientRect(); return [r1((e.clientX - r.left) * 800 / r.width), r1((e.clientY - r.top) * 360 / r.height), pr(e)]; };
 function padErase(e) {
   const [x, y] = padPt(e), n0 = padS.length;
@@ -1219,7 +1227,8 @@ pad.addEventListener('pointerdown', e => {
   padLast = e.timeStamp;
   if (pen.t === 'er') { padLive = 'er'; padErase(e); return; }
   padLive = {c: pen.c, w: PENW[pen.z] * PAD_W, h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: padPt(e)};
-  $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', strokeAlpha(padLive));
+  if (isPencil(padLive)) pencilLiveTo($('padLive'), padLive);
+  else { $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', strokeAlpha(padLive)); }
 });
 pad.addEventListener('pointermove', e => {
   if (!padLive) return; e.preventDefault();
@@ -1230,7 +1239,7 @@ pad.addEventListener('pointermove', e => {
     const q = padPt(ce), P = padLive.p; if (Math.hypot(q[0] - P[P.length - 3], q[1] - P[P.length - 2]) < 0.25) continue;
     P.push(...q);
   }
-  $('padLive').setAttribute('d', strokePath(padLive));
+  if (isPencil(padLive)) pencilLiveTo($('padLive'), padLive); else $('padLive').setAttribute('d', strokePath(padLive));
 });
 const padEnd = () => { if (padLive && padLive !== 'er') { padS.push(padLive); $('padCands').hidden = true; } padLive = null; drawPad(); };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);

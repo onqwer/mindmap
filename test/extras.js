@@ -844,7 +844,7 @@ function drawAnchorInk() {
   const by = new Map();
   for (const s of cur.aink) { if (!by.has(s.a)) by.set(s.a, []); by.get(s.a).push(s); }
   let h = '';
-  for (const [a, list] of by) { const o = anchorOrigin(a); if (o) h += `<g data-a="${a}" transform="translate(${o[0]} ${o[1]})">${list.map(strokeHTML).join('')}</g>`; }
+  for (const [a, list] of by) { const o = anchorOrigin(a); if (o) h += `<g data-a="${a}" transform="translate(${o[0]} ${o[1]})">${list.some(isPencil) ? strokesHTML(list) : list.map(strokeHTML).join('')}</g>`; }
   ainkLayer.innerHTML = h;
 }
 function moveAnchorInk() { // 끄는 동안에는 위치만
@@ -864,7 +864,7 @@ function moveAnchorInk() { // 끄는 동안에는 위치만
     const P = g.s.p.slice();
     for (let i = 0; i < P.length; i += 3) { P[i] = r1(P[i] - o[0]); P[i + 1] = r1(P[i + 1] - o[1]); }
     (cur.aink ||= []).push({a: g.anchor, c: g.s.c, w: g.s.w, h: g.s.h, ...(g.s.t ? {t: g.s.t} : {}), p: P});   // t: 펜 종류(연필·만년필 등)도 함께
-    $('liveInk')?.removeAttribute('d'); $('livePencil')?.remove();
+    $('liveInk')?.removeAttribute('d'); pencilLiveOff();
     drawAnchorInk(); save();
   };
   const _eraseAt = eraseAt;
@@ -956,7 +956,7 @@ document.addEventListener('pointerdown', e => {
   // 손가락으로 그리던 중 두 번째 손가락 → 그리던 획을 버리고 확대·이동으로
   if (gest?.finger) {
     if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
-    $('liveInk')?.removeAttribute('d'); $('livePencil')?.remove();
+    $('liveInk')?.removeAttribute('d'); pencilLiveOff();
     if (gest.type === 'erase' && gest.changed) undo();
     gest = null; return; // app.js가 두 손가락으로 보고 확대를 시작
   }
@@ -1059,7 +1059,7 @@ inkDlg.innerHTML = `<h2>필기 설정</h2>
 document.body.appendChild(inkDlg);
 $('tpLines').innerHTML = [44, 88, 132].map(y => `<line x1="0" y1="${y}" x2="500" y2="${y}" stroke="#d6e0f0" stroke-width="1"/>`).join('');
 let tpStrokes = [], tpLive = null, tpLast = 0;
-function drawTestPad() { $('tpInk').innerHTML = [...tpStrokes, ...(tpLive ? [tpLive] : [])].map(strokeEl).join(''); }
+function drawTestPad() { $('tpInk').innerHTML = strokesHTML([...tpStrokes, ...(tpLive ? [tpLive] : [])]); }
 function inkUI() {
   $('inkSmooth').value = INK.smooth; $('inkSmoothV').textContent = ['끄기', '약하게', '보통', '강하게'][INK.smooth];
   $('inkCorner').checked = INK.corner; $('inkTaper').checked = INK.taper;
