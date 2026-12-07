@@ -863,8 +863,8 @@ function moveAnchorInk() { // 끄는 동안에는 위치만
     mark();
     const P = g.s.p.slice();
     for (let i = 0; i < P.length; i += 3) { P[i] = r1(P[i] - o[0]); P[i + 1] = r1(P[i + 1] - o[1]); }
-    (cur.aink ||= []).push({a: g.anchor, c: g.s.c, w: g.s.w, h: g.s.h, p: P});
-    $('liveInk')?.removeAttribute('d');
+    (cur.aink ||= []).push({a: g.anchor, c: g.s.c, w: g.s.w, h: g.s.h, ...(g.s.t ? {t: g.s.t} : {}), p: P});   // t: 펜 종류(연필·만년필 등)도 함께
+    $('liveInk')?.removeAttribute('d'); $('liveImg')?.remove();
     drawAnchorInk(); save();
   };
   const _eraseAt = eraseAt;
@@ -956,7 +956,7 @@ document.addEventListener('pointerdown', e => {
   // 손가락으로 그리던 중 두 번째 손가락 → 그리던 획을 버리고 확대·이동으로
   if (gest?.finger) {
     if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
-    $('liveInk')?.removeAttribute('d');
+    $('liveInk')?.removeAttribute('d'); $('liveImg')?.remove();
     if (gest.type === 'erase' && gest.changed) undo();
     gest = null; return; // app.js가 두 손가락으로 보고 확대를 시작
   }
