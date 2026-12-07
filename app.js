@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.13.0';
+const APP_VERSION = '3.14.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -16,6 +16,8 @@ if (!ls.get('ui2')) {
   const rp = ls.get('railPos'); if (!rp || rp.x == null) ls.set('railPos', {...(rp || {}), x: null, y: null, o: 'h', len: null});
   if (!ls.get('railCfg')) ls.set('railCfg', {hidden: ['x:lasso', 't:card', 't:table', 't:icon', 't:link', 't:section', 't:frame', 't:conn', 't:mind', 'x:lock', 't:tpl']});
 }
+// v3.14(한 번만): Freeform·MindNode처럼 미니맵은 기본으로 끔 (메뉴 '미니맵 켜기/끄기'로 다시 켬)
+if (!ls.get('ui3')) { ls.set('ui3', 1); ls.set('mini', false); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const r1 = v => Math.round(v * 10) / 10;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

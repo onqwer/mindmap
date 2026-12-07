@@ -1,10 +1,13 @@
 'use strict';
 /* ================= 지도 테마 (v3.0) =================
    유료 마인드맵 앱(MindNode·Xmind·MindMeister)처럼 지도 전체의 색·가지·상자 모양을 한 번에 바꾼다.
-   - 지도마다 cur.th 에 저장 (없으면 'basic')
+   - 지도마다 cur.th 에 저장 (없으면 'fresh' — v3.14부터 기본)
    - 사용자가 주제마다 직접 고른 모양·선·색(n.sh, n.ln, n.c)과 지도 전체 기본값(cur.st)이 테마보다 우선
    - app.js 는 window.themePal / themeRoot / themeBase / themeShape / themeLine / taperPath / themeBg / themeOf 를 부른다 */
 const THEMES = {
+  fresh: {name: '산뜻한 가지', desc: '흰 중심 카드 · 밑줄 글자 · 굵고 밝은 가지 (기본)',
+    pal: ['#f0883e', '#3b8fe5', '#9b6bdf', '#2faf9b', '#e5636b', '#d9a51f', '#4fa9d9', '#5db36a'],   // 밝기·채도를 맞춘 8색 (시스템 색 계열)
+    root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f4f2', taper: true, taperK: 1.45, shape: d => d >= 1 ? 'underline' : null},
   basic: {name: '기본', desc: '깔끔한 상자 · 굵기가 변하는 가지',
     pal: ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'],
     root: '#2b2f36', rootTx: '#ffffff', base: '#ffffff', taper: true},
@@ -24,7 +27,7 @@ const THEMES = {
     pal: ['#b5533c', '#4a7b58', '#365f94', '#77548c', '#a87a24', '#357f81', '#a64d6f', '#55608f'],
     root: '#2f2a24', rootTx: '#fbf7ec', base: '#fffdf6', bg: '#fbf7ec', taper: true, shape: d => d >= 2 ? 'underline' : null},
 };
-const themeOf = m => THEMES[m?.th] || THEMES.basic;
+const themeOf = m => THEMES[m?.th] || THEMES.fresh;
 const TH = () => themeOf(cur);
 window.themeOf = themeOf;
 window.themePal = () => TH().pal;
@@ -56,7 +59,7 @@ window.taperPath = (n, w, d) => {
 
 /* 테마를 화면에 적용 (편집기 class + 뿌리 색 변수) */
 function applyThemeUI() {
-  const ed = $('editor'), T = TH(), key = THEMES[cur?.th] ? cur.th : 'basic';
+  const ed = $('editor'), T = TH(), key = THEMES[cur?.th] ? cur.th : 'fresh';
   for (const k of Object.keys(THEMES)) ed.classList.toggle('th-' + k, k === key);
   const ol = !T.dark; // 밝은 테마: 중심 주제는 흰 바탕·검은 테두리·검은 글씨가 기본 (색을 고르면 그 색으로 채움)
   ed.style.setProperty('--root', ol ? (T.base || '#ffffff') : T.root); ed.style.setProperty('--rootTx', ol ? '#1b1d21' : T.rootTx); ed.style.setProperty('--rootBd', ol ? '#1b1d21' : T.root);
@@ -69,7 +72,7 @@ function applyThemeUI() {
   window.addEventListener('hashchange', () => setTimeout(() => { if (!cur) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f6f5f1'); }, 0));
 }
 function setTheme(k) {
-  if (!cur || !THEMES[k] || (cur.th || 'basic') === k) return;
+  if (!cur || !THEMES[k] || (cur.th || 'fresh') === k) return;
   mark(); cur.th = k; render(); save();
   toast(`테마: ${THEMES[k].name}`);
   if (!$('styleFly').hidden) renderStyleFly(); // 열린 창의 선택 표시 갱신
@@ -87,7 +90,7 @@ const themeThumb = k => {
   return `<svg viewBox="0 0 78 52"><rect width="78" height="52" rx="6" fill="${bg}"/>${kid(12, c[0])}${kid(26, c[1])}${kid(40, c[2])}<rect x="6" y="19" width="26" height="14" rx="6" fill="${T.dark ? T.root : (T.base || '#fff')}"${T.dark ? '' : ' stroke="#1b1d21" stroke-width="1.6"'}/></svg>`;
 };
 const themeHTML = () => '<h4>지도 테마</h4><div class="thopts">' + Object.entries(THEMES).map(([k, T]) =>
-  `<button data-th="${k}" class="${(cur?.th || 'basic') === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div>';
+  `<button data-th="${k}" class="${(cur?.th || 'fresh') === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div>';
 {
   const _rs = renderStyleFly;
   renderStyleFly = function () {

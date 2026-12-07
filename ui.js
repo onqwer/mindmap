@@ -68,7 +68,7 @@ window.closeInspector = closeInspector; window.openInspector = openInspector;
 const icn = (d, extra = '') => `<svg viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ${extra}>${d}</svg>`;
 /* 지도 탭도 리본처럼: [테마 ▾] 단추(누르면 테마 목록) · 글꼴·배치·단계 표현은 지금 값이 보이는 고르기 칸 */
 function inspMapHTML() {
-  const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard', thk = THEMES[cur?.th] ? cur.th : 'basic';
+  const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard', thk = THEMES[cur?.th] ? cur.th : 'fresh';
   const lyv = cur.auto ? layOf() : 'free';
   return '<div class="rgrp"><h5>지도</h5><div class="rrow">'
       + `<button data-pop="th" class="thbtn${inspPop === 'th' ? ' on' : ''}" title="지도 테마">${themeThumb(thk)}<span><small>테마</small>${THEMES[thk].name}</span><span class="dd">▾</span></button></div>`
@@ -276,7 +276,7 @@ zoomBar.addEventListener('click', e => {
   $('mapList').before(strip);
   strip.addEventListener('click', async e => {
     const b = e.target.closest('[data-newth]'); if (!b) return;
-    const m = newMapObj(); if (b.dataset.newth !== 'basic') m.th = b.dataset.newth;
+    const m = newMapObj(); if (b.dataset.newth !== 'fresh') m.th = b.dataset.newth;
     const df = ls.get('defFont'); if (df && df !== 'pretendard') m.font = df;
     await dbPut(m); window.onMapSaved?.();
     pendingEdit = m.root; location.hash = 'm-' + m.id;

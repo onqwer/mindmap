@@ -63,6 +63,17 @@ nbMore.onclick = () => { if (!nbFly.hidden) { nbFly.hidden = true; return; } pla
 nbFly.addEventListener('click', e => { if (e.target.closest('button') && !e.target.closest('#nbFold')) nbFly.hidden = true; });
 new MutationObserver(() => { if (nb.hidden) nbFly.hidden = true; }).observe(nb, {attributes: true, attributeFilter: ['hidden']});
 
+/* ---------- 4. v3.14 알약 막대 (iPadOS 26 Freeform 참고) ---------- */
+{ // 오른쪽 아래 알약: 자동 정렬(배치) · 시간 배치
+  const br = document.createElement('div'); br.id = 'brPill'; ED.appendChild(br);
+  for (const ev of ['pointerdown', 'mousedown']) br.addEventListener(ev, e => e.preventDefault());
+  for (const id of ['autoBtn', 'timeBtn']) { const b = $(id); if (b) br.appendChild(b); }
+  // 오른쪽 위 끝 동그라미: 서식(붓)
+  const ins = $('inspBtn');
+  if (ins) { const c = document.createElement('div'); c.className = 'island'; c.id = 'brushPill'; c.appendChild(ins); ins.innerHTML = SVG('<path d="M9.5 14.5c-2 0-3.5 1.6-3.5 3.5 0 1-.6 1.8-1.5 2 3.6.9 7-.6 7.5-3.6"/><path d="M10 14l9-9a2 2 0 0 1 3 3l-9 9"/>').replace('<svg', '<svg class="i"'); ins.title = '서식 (테마·색·모양·배치)'; document.querySelector('.tbar').appendChild(c); }
+  const pres = new MutationObserver(() => { br.hidden = document.body.classList.contains('present') || $('editor').hidden; });
+  pres.observe(document.body, {attributes: true, attributeFilter: ['class']}); pres.observe($('editor'), {attributes: true, attributeFilter: ['hidden']});
+}
 /* ---------- 3. 위 막대 정리 ---------- */
 for (const id of ['fitBtn', 'palBtn', 'presentBtn']) { const b = $(id); if (b) b.hidden = true; }
 const mm = $('moreMenu');
