@@ -83,4 +83,37 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
   const pal = [...mm.querySelectorAll('button')].find(x => x.textContent.includes('명령 팔레트'));
   pal ? pal.after(b) : mm.appendChild(b);
 }
+
+/* ---------- 5. v3.15 디자인 1단계 (전수조사 M-04·07·09) ---------- */
+{ // M-09 확대 캡슐: 누르면 맞춤·배율 목록
+  const zb = $('zoomBar'), zf = mkFly('zoomFly');
+  zf.innerHTML = '<div class="ui2list"><button data-zz="fit">전체 보기<small>Ctrl 0</small></button><button data-zz="0.5">50%</button><button data-zz="1">100%</button><button data-zz="2">200%</button><button data-zz="in">확대<small>Ctrl +</small></button><button data-zz="out">축소<small>Ctrl −</small></button></div>';
+  const zp = zb?.querySelector('.zp');
+  if (zp) {
+    zp.dataset.ui2open = 'zoom'; zp.title = '확대 비율';
+    zb.addEventListener('click', e => { if (!e.target.closest('.zp')) return; e.stopImmediatePropagation(); if (!zf.hidden) { zf.hidden = true; return; } placeFly(zf, zp); }, true);
+  }
+  zf.addEventListener('click', e => {
+    const b = e.target.closest('[data-zz]'); if (!b || !cur) return; zf.hidden = true;
+    const r = $('stage').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, z = b.dataset.zz;
+    if (z === 'fit') fit(); else zoomAt(cx, cy, z === 'in' ? 1.25 : z === 'out' ? 1 / 1.25 : (+z) / view.k);
+  });
+}
+{ // M-04 끌기 손잡이는 '막대 위치 옮기기'를 켰을 때만
+  const mm = $('moreMenu');
+  if (mm) {
+    const b = document.createElement('button'); b.id = 'mArrange'; b.textContent = '막대 위치 옮기기';
+    b.onclick = () => { mm.hidden = true; const on = document.body.classList.toggle('arrange'); b.textContent = on ? '막대 위치 옮기기 끝내기' : '막대 위치 옮기기'; toast(on ? '손잡이를 끌어 막대를 옮기세요 · 두 번 누르면 원래 자리' : '막대 위치를 고정했어요'); };
+    const ref = [...mm.querySelectorAll('button')].find(x => x.textContent.includes('단축키'));
+    ref ? ref.before(b) : mm.appendChild(b);
+  }
+}
+{ // M-07 글자 기호(⋯ ⚙) → SVG
+  const dots = '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></svg>';
+  if (nbMore) { nbMore.innerHTML = dots; nbMore.setAttribute('aria-label', nbMore.title || '더 보기'); }
+  const gear = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
+  const fixGear = () => { for (const b of document.querySelectorAll('.pset')) if (b.textContent.includes('⚙')) b.innerHTML = b.textContent.replace('⚙', '').trim() + ' ' + gear; };
+  fixGear(); // 펜 막대는 renderPenBars가 다시 채움 → 그 뒤에만 (지도 그릴 때마다 감시하지 않게)
+  if (typeof renderPenBars === 'function') { const _rp = renderPenBars; renderPenBars = function () { _rp.apply(this, arguments); fixGear(); }; }
+}
 }

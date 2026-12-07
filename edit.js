@@ -640,10 +640,10 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
 /* ================= 메뉴 색 (v3.2) — 강조색 + 메뉴 바탕(밝게·어둡게·지도 테마 따라) =================
    기기마다 저장(ls 'uiAcc', 'uiMode'), 모든 지도에 같게. 색은 CSS 변수(--blue 등)로 한 번에 바뀐다. */
 {
-const ACC = [['#3366ff', '파랑'], ['#7048e8', '보라'], ['#2b8a3e', '초록'], ['#e8590c', '주황'], ['#e03131', '빨강'], ['#d6336c', '분홍'], ['#0c8599', '청록'], ['#343a40', '검정']];
+const ACC = [['#5856d6', '인디고'], ['#3366ff', '파랑'], ['#7048e8', '보라'], ['#2b8a3e', '초록'], ['#e8590c', '주황'], ['#e03131', '빨강'], ['#d6336c', '분홍'], ['#0c8599', '청록'], ['#343a40', '검정']];
 const MODES = [['light', '밝게'], ['dark', '어둡게'], ['auto', '지도 테마 따라']];
 const DARK_BG = '#23262d';
-const uiAcc = () => ls.get('uiAcc') || ACC[0][0], uiMode = () => ls.get('uiMode') || 'light';
+const uiAcc = () => ls.get('uiAcc') || ACC[0][0], uiMode = () => ls.get('uiMode') || 'auto'; // v3.15: 기본 = 지도 테마 따라 (다크 지도에서 막대도 어둡게)
 const isDarkUI = () => uiMode() === 'dark' || (uiMode() === 'auto' && !!cur && !$('editor').hidden && !!window.themeOf?.(cur)?.dark);
 function applyUI() {
   const dark = isDarkUI(), c = uiAcc(), R = document.documentElement.style;

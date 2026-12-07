@@ -14,7 +14,7 @@
 <title>펜슬 마인드맵</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--bg:#f6f5f1;--ink:#1f2328;--mut:#6b7280;--line:#e3e1da;--blue:#007aff;--red:#d63c3c;
+:root{--bg:#f6f5f1;--ink:#1f2328;--mut:#6b7280;--line:#e3e1da;--red:#d63c3c;
   font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","IBM Plex Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -241,13 +241,13 @@ dialog#palDlg{border:0;border-radius:14px;padding:0;width:min(94vw,520px);max-wi
 @media (max-width:700px){#minimap{width:150px;height:98px}#minimap canvas{width:150px;height:98px}}
 
 /* =========== 디자인 다듬기 (v2.3) — 떠 있는 도구 묶음 · 점 격자 · 선 아이콘 =========== */
-:root{--bg:#f5f5f2;--panel:#ffffff;--ink:#1b1d21;--mut:#6b7079;--line:#e6e4de;--line2:#efede8;--blue:#3366ff;--blue-soft:#ebf0ff;--blue-line:#b8c9ff;--red:#e5484d;
+:root{--bg:#f5f5f2;--panel:#ffffff;--ink:#1b1d21;--mut:#6b7079;--line:#e6e4de;--line2:#efede8;--red:#e5484d;
   --r:12px;--sh1:0 1px 2px rgba(17,20,28,.06),0 1px 1px rgba(17,20,28,.04);--sh2:0 2px 6px rgba(17,20,28,.06),0 8px 24px rgba(17,20,28,.08);--sh3:0 12px 40px rgba(17,20,28,.18);
   font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 button{border-radius:10px;border-color:var(--line);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s}
 button:active:not(:disabled){transform:scale(.97)}
-button.pri{background:var(--blue);border-color:var(--blue);box-shadow:0 1px 2px #3366ff40,inset 0 1px 0 #ffffff26}
+button.pri{background:var(--blue);border-color:var(--blue);box-shadow:0 1px 2px color-mix(in srgb,var(--blue) 25%,transparent),inset 0 1px 0 #ffffff26}
 button.on{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue)}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 @media (hover:hover) and (pointer:fine){button:hover:not(:disabled){background-color:#f3f3f0}button.pri:hover:not(:disabled){background:#2952e6}button.on:hover{background:#e0e8ff}}
@@ -472,7 +472,7 @@ dialog#inkDlg{border:0;border-radius:18px;padding:18px 20px;width:min(94vw,560px
 .node.d0.sh-underline{border-bottom-color:var(--rc,var(--root,#2b2f36))}
 .node.sh-underline{border-bottom-color:var(--c)}
 .node.d1:not(.sh-underline):not(.sh-none):not(.sh-fill){box-shadow:0 1px 2px #0000000d,0 3px 10px -4px color-mix(in srgb,var(--c) 35%,transparent)}
-.node.sel,.item.sel{outline:2px solid var(--blue);outline-offset:3px;box-shadow:0 0 0 6px #3366ff1f}
+.node.sel,.item.sel{outline:2px solid var(--blue);outline-offset:3px;box-shadow:0 0 0 6px color-mix(in srgb,var(--blue) 12%,transparent)}
 #links .tp{stroke:none}
 .penbar,.subbar,#rail,#colorFly{scrollbar-width:none}
 .penbar::-webkit-scrollbar,.subbar::-webkit-scrollbar,#rail::-webkit-scrollbar,#colorFly::-webkit-scrollbar{display:none}
@@ -829,7 +829,7 @@ body.ui-dark .ui2fly{background:#23262df2;color:#e9ebef;border-color:#3a3e47}bod
 .th-fresh .node.d1.sh-underline{border-bottom-width:6px}
 /* ===== v3.14 디자인 기준 (iPadOS 시스템 색 · Freeform·MindNode 실제 화면 참고) =====
    바탕 #F4F4F2 · 메뉴 = 반투명 흰 알약(0.5px 실선 + 그림자) · 글자 Pretendard 6단계 · 강조 시스템 파랑 하나 */
-:root{--ink:#1b1d21;--mut:#5e6168;--mut2:#9a9da3;--line:#e5e4df;--line2:#efeee9;--blue:#007aff;--blue-soft:#e6f0ff;--blue-line:#b3d4ff;--red:#ff3b30;--green:#34c759;--orange:#ff9500;
+:root{--ink:#1b1d21;--mut:#5e6168;--mut2:#9a9da3;--line:#e5e4df;--line2:#efeee9;--blue:#5856d6;--blue-soft:#eeeefb;--blue-line:#c5c4f2;--red:#ff3b30;--green:#34c759;--orange:#ff9500;
   --sh1:0 1px 2px rgba(17,20,28,.06);--sh2:0 0 0 .5px rgba(17,20,28,.08),0 4px 16px rgba(17,20,28,.07);--sh3:0 0 0 .5px rgba(17,20,28,.08),0 12px 40px rgba(17,20,28,.16);
   --pill:rgba(255,255,255,.8);--pillSh:var(--sh2)}
 .island .ico,.island .tx-btn,#rail button,#zoomBar button,#brPill button,.subbar button{color:var(--ink)}
@@ -843,6 +843,34 @@ body.ui-dark .ui2fly{background:#23262df2;color:#e9ebef;border-color:#3a3e47}bod
 .th-fresh .node.sh-underline{border-bottom-width:3px}
 .th-fresh .node.d1.sh-underline{border-bottom-width:5px}
 .node.sel,.node.selected{outline-color:var(--blue)}
+/* ===== v3.15 디자인 1단계: 기준값·막대 (전수조사 M-01~11·19·70) — 강조 인디고 #5856D6 =====
+   강조색 기준은 위 v3.14 :root 하나뿐(앞 블록의 --blue 삭제). 실행 중에는 edit.js applyUI가 고른 강조색으로 덮음 */
+.th-fresh #stage{background-color:#f4f3f8}
+#toast{background:rgba(28,28,30,.92);color:#fff;font-size:15px;font-weight:500;border-radius:14px;padding:11px 18px}
+body.ui-dark{--pill:rgba(44,44,46,.82);--pillSh:0 0 0 .5px rgba(255,255,255,.08),0 8px 28px -8px rgba(0,0,0,.6)}
+body.ui-dark :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu){background:rgba(44,44,46,.82)!important;border-color:transparent!important;color:#f2f2f7;box-shadow:var(--pillSh)}
+body.ui-dark .tbar>.island:first-child:is(#_,*){background:none!important;box-shadow:none!important}
+body.ui-dark .tbar>.island:first-child #mapTitle,body.ui-dark #brPill button:not(.on):not([aria-pressed="true"]),body.ui-dark #zoomBar button{color:#f2f2f7}
+/* M-04 끌기 손잡이·방향 단추는 '막대 위치 옮기기' 때만 */
+body:not(.arrange) :is(#rail,#penDock,#inkBar,#padPen) :is(.grip,.orient){display:none!important}
+body:not(.arrange) .mgrip{display:none!important}
+body.arrange :is(#rail,#penDock) {box-shadow:0 0 0 2px var(--blue),var(--pillSh)}
+/* M-08 오른쪽 아래 알약: 아이콘 원 */
+#brPill button{font-size:0;width:40px;min-width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}
+#brPill button svg{width:22px;height:22px}
+/* M-09 확대 = 비율 캡슐 하나 (누르면 맞춤·100%·200%) */
+#zoomBar [data-z="out"],#zoomBar [data-z="in"]{display:none}
+#zoomBar{padding:0}#zoomBar .zp{min-width:64px;min-height:40px;font-size:14px;border-radius:20px}
+#zoomFly .ui2list button{font-size:15px;min-height:44px}
+#zoomFly .ui2list small{margin-left:auto;color:var(--mut2,#9a9da3);font-size:13px}
+/* M-07 글자 기호 → 같은 SVG */
+#nbMore svg,.pset svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+/* M-06 위쪽 알약 간격 8 · 가장자리 16 */
+@media (min-width:700px){.tbar{gap:8px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+@media (hover:hover){button.pri:hover{background:color-mix(in srgb,var(--blue) 88%,#000)}button.on:hover{background:var(--blue-soft)}}
+/* M-70 눌림 */
+:is(.island,#rail,#brPill,#zoomBar,.subbar,#penDock,.ui2fly) button{transition:transform .08s,background-color .12s}
+:is(.island,#rail,#brPill,#zoomBar,.subbar,#penDock,.ui2fly) button:active{transform:scale(.94)}
 </style>
 </head>
 <body>
