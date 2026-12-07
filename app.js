@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.12.1';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -590,6 +590,10 @@ function toggleFold(id) {
 }
 function select(id) { if (sel === id) return; sel = id; $('colorFly').hidden = true; $('itemFly').hidden = true; render(); }
 
+// 한글 조합 중인 키인지. 사파리는 조합을 끝낸 '뒤에' Enter를 keyCode 229로 보내므로 그 Enter는 보통 Enter로 처리
+const imeBusy = e => e.isComposing || (e.keyCode === 229 && e.key !== 'Enter');
+// Shift+Enter 줄바꿈: 브라우저마다 다르게 처리하지 않게 직접 넣음
+function lineBreak(e) { e.preventDefault(); if (!document.execCommand('insertLineBreak')) document.execCommand('insertText', false, '\n'); }
 const CE = (() => { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'; })();
 function startEdit(id, isNew, selectAll) {
   if (editing) finishEdit(true);
@@ -621,9 +625,10 @@ nodesEl.addEventListener('input', e => {
 });
 nodesEl.addEventListener('keydown', e => {
   if (!editing || !e.target.classList.contains('tx')) return;
-  if (e.isComposing || e.keyCode === 229) return; // 한글 조합 중
+  if (imeBusy(e)) return; // 한글 조합 중
   const id = editing;
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEdit(); }
+  if (e.key === 'Enter' && e.shiftKey) lineBreak(e);
+  else if (e.key === 'Enter') { e.preventDefault(); finishEdit(); }
   else if (e.key === 'Tab') { e.preventDefault(); finishEdit(); if (cur.nodes[id]) (e.shiftKey ? addSibling(id) : addChild(id)); }
   else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); }
   e.stopPropagation();

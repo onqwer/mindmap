@@ -430,8 +430,9 @@ function outdent(id) {
   (index().get(p.p) || []).forEach((k, i) => { k.o = i; }); reflow(id); return true;
 }
 function olKey(e) {
-  if (e.isComposing || e.keyCode === 229) return;
+  if (imeBusy(e)) return;
   e.stopPropagation();
+  if (e.key === 'Enter' && e.shiftKey) { lineBreak(e); return; }
   if (e.key === 'Escape') { e.preventDefault(); ol.t.textContent = ol.orig; olCommit(); renderLayers(); return; }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault(); const id = olCommit(), n = cur.nodes[id]; if (!n) return;

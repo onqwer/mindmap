@@ -216,10 +216,11 @@ itemsEl.addEventListener('input', () => {
 });
 itemsEl.addEventListener('keydown', e => {
   if (!editEl) return;
-  if (e.isComposing || e.keyCode === 229) return;
+  if (imeBusy(e)) return;
   const it = cur.items[editing]; if (!it) return;
   const single = it.k === 'table' || it.k === 'section' || it.k === 'frame' || it.k === 'link';
-  if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && single)) { e.preventDefault(); finishEdit(); }
+  if (e.key === 'Enter' && e.shiftKey) lineBreak(e);
+  else if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && single)) { e.preventDefault(); finishEdit(); }
   else if (e.key === 'Tab' && it.k === 'table') {
     e.preventDefault(); const [r, c] = editCell, R = it.cells.length, C = it.cells[0].length;
     let n = r * C + c + (e.shiftKey ? -1 : 1); n = (n + R * C) % (R * C);
