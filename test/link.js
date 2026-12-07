@@ -358,8 +358,9 @@ function openImport() {
    상단 [시간 배치] → 지도 위에 덮는 보기 전용 화면. 주제 위치는 날짜로 계산하고 지도에 저장된 위치는 건드리지 않음.
    첫 단계 가지마다 가로 레인 하나, 하위 주제는 예정일(없으면 마감, 둘 다 없으면 하위 주제들의 가장 이른 날짜) 자리에 놓고
    글자가 겹치면 아래 줄로 비킴. 주제를 누르면 날짜 창. 옵션은 위쪽 막대에서 고르고 이 기기에 기억 */
-const TOPT = Object.assign({scale: 'month', fill: true, today: true, span: true, week: false, bars: true, und: true, wkend: true}, ls.get('timeOpts') || {});
+const TOPT = Object.assign({layout: 'map', scale: 'month', fill: true, today: true, span: true, week: false, bars: true, und: true, wkend: true}, ls.get('timeOpts') || {});
 let timeOn = false;
+const gFold = new Set();   // 간트에서 접은 가지
 document.head.insertAdjacentHTML('beforeend', `<style>
 #timeView{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 58px);z-index:7;background:#fbfaf7;display:flex;flex-direction:column}
 #timeView .tvbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;border-bottom:1px solid #e9e6de;background:#fff;font-size:13px;color:#495057}
@@ -389,11 +390,13 @@ function setTime(on) {
 window.addEventListener('hashchange', () => setTime(false));
 const OPTS = [['fill', '진행률 채우기'], ['today', '오늘 선'], ['span', '가지 기간'], ['week', '이번 주만 강조'], ['bars', '기간 막대'], ['und', '일정 없는 주제'], ['wkend', '주말 음영']];
 function drawBar() {
-  $('tvBar').innerHTML = `<span class="tvseg">${[['2w', '2주'], ['month', '한 달'], ['q', '석 달']].map(([k, l]) => `<button data-sc="${k}" class="${TOPT.scale === k ? 'on' : ''}">${l}</button>`).join('')}</span>`
+  $('tvBar').innerHTML = `<span class="tvseg">${[['map', '가지 연결'], ['gantt', '간트']].map(([k, l]) => `<button data-ly="${k}" class="${TOPT.layout === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="tvseg">${[['2w', '2주'], ['month', '한 달'], ['q', '석 달']].map(([k, l]) => `<button data-sc="${k}" class="${TOPT.scale === k ? 'on' : ''}">${l}</button>`).join('')}</span>`
     + OPTS.map(([k, l]) => `<label><input type="checkbox" data-op="${k}"${TOPT[k] ? ' checked' : ''}>${l}</label>`).join('')
     + '<button id="tvToday" style="margin-left:auto">오늘로</button>';
 }
 tv.addEventListener('click', e => {
+  const ly = e.target.closest('[data-ly]'); if (ly) { TOPT.layout = ly.dataset.ly; ls.set('timeOpts', TOPT); drawTime(); return; }
+  const gf = e.target.closest('[data-gf]'); if (gf) { gFold.has(gf.dataset.gf) ? gFold.delete(gf.dataset.gf) : gFold.add(gf.dataset.gf); drawTime(); return; }
   const sc = e.target.closest('[data-sc]'); if (sc) { TOPT.scale = sc.dataset.sc; ls.set('timeOpts', TOPT); drawTime(true); return; }
   if (e.target.closest('#tvToday')) { scrollToday(); return; }
   const g = e.target.closest('[data-tid]');
@@ -430,12 +433,20 @@ function drawTime(jump) {
   const need = Math.ceil((vw - L - (TOPT.und ? 170 : 20)) / PX); if (days < need) { to = addD(from, need - 1); days = need; }
   const di = s => Math.round((parseL(s) - parseL(from)) / 864e5);
   const X = s => L + di(s) * PX + PX / 2; tvX = X;
-  const UX = L + days * PX + 30, W = L + days * PX + (TOPT.und ? 190 : 24);
+  const G = TOPT.layout === 'gantt';   // 간트: 가지마다 묶음 막대 + 하위 주제 한 줄씩
+  const UX = L + days * PX + 30, W = L + days * PX + (TOPT.und && !G ? 190 : 24);
   const ws = addD(today, -parseL(today).getDay()), we = addD(ws, 6);
   const col = id => INF.get(id)?.col || '#868e96';
   const font = 13, ROW = 30;
   // 레인 배치
-  const pos = new Map(); let y = 18; const lanes = [];
+  const pos = new Map(); let y = 18; const lanes = [], grows = [];
+  if (G) {
+    for (const b of branches) {
+      const top = y; grows.push({n: b, d: 0, y: y + 14, sp: spanOf(b)}); y += 30;
+      if (!gFold.has(b.id)) { const walk = (n, d) => { for (const k of kidsOf(n.id)) { const sp = spanOf(k); if (sp || TOPT.und) { grows.push({n: k, d, y: y + 12, sp}); y += 24; } walk(k, d + 1); } }; walk(b, 1); }
+      lanes.push({b, top, h: y - top + 4}); y += 12;
+    }
+  } else
   for (const b of branches) {
     const top = y, rowsEnd = [], list = [];
     const walk = (n, d) => { for (const k of kidsOf(n.id)) { const sp = spanOf(k); if (sp || TOPT.und) list.push({n: k, d, sp}); walk(k, d + 1); } };
@@ -462,12 +473,38 @@ function drawTime(jump) {
     if (lab) head += `<text x="${x0 + (TOPT.scale === '2w' ? PX / 2 : 2)}" y="19" font-size="11.5" text-anchor="${TOPT.scale === '2w' ? 'middle' : 'start'}" fill="${s === today ? '#e03131' : d.getDate() === 1 ? '#343a40' : '#868e96'}" font-weight="${d.getDate() === 1 ? 600 : 400}">${lab}</text>`;
     if (dw === 1 || d.getDate() === 1) body += `<line x1="${x0}" y1="0" x2="${x0}" y2="${H}" stroke="#e9e6de" stroke-width="${d.getDate() === 1 ? 1.2 : .6}"/>`;
   }
-  if (TOPT.und) { head += `<text x="${UX - 6}" y="19" font-size="11.5" fill="#868e96">일정 없음</text>`; body += `<line x1="${UX - 14}" y1="0" x2="${UX - 14}" y2="${H}" stroke="#ced4da" stroke-dasharray="3 3"/>`; }
+  if (TOPT.und && !G) { head += `<text x="${UX - 6}" y="19" font-size="11.5" fill="#868e96">일정 없음</text>`; body += `<line x1="${UX - 14}" y1="0" x2="${UX - 14}" y2="${H}" stroke="#ced4da" stroke-dasharray="3 3"/>`; }
   head += `<rect x="0" y="0" width="${L - 6}" height="30" fill="#fff"/><text x="14" y="19" font-size="11.5" fill="#868e96">${esc(titleOf(cur))}</text>`;
   for (const ln of lanes) body += `<rect x="${L}" y="${ln.top}" width="${W - L}" height="${ln.h}" fill="${col(ln.b.id)}" opacity=".05"/>`;
   // 가지 기간 묶음
-  if (TOPT.span) for (const ln of lanes) { const sp = spanOf(ln.b); if (sp) body += `<path d="M${X(sp[0]) - PX / 2} ${ln.top + 6}v-3h${X(sp[1]) - X(sp[0]) + PX}v3" fill="none" stroke="${col(ln.b.id)}" stroke-width="1.5" opacity=".6"/>`; }
+  if (TOPT.span && !G) for (const ln of lanes) { const sp = spanOf(ln.b); if (sp) body += `<path d="M${X(sp[0]) - PX / 2} ${ln.top + 6}v-3h${X(sp[1]) - X(sp[0]) + PX}v3" fill="none" stroke="${col(ln.b.id)}" stroke-width="1.5" opacity=".6"/>`; }
   if (TOPT.today) { const tx = X(today); body += `<line x1="${tx}" y1="0" x2="${tx}" y2="${H}" stroke="#e03131" stroke-width="1.2" stroke-dasharray="4 3"/>`; head += `<text x="${tx + 3}" y="28" font-size="10" fill="#e03131">오늘</text>`; }
+  if (G) {
+    for (const r of grows) {
+      const n = r.n, c = col(n.id), label = nodeLabel(n), y0 = r.y;
+      if (r.d === 0) {
+        const sub = []; const w = k => kidsOf(k.id).forEach(x => { if (x.ds || x.de) sub.push(x); w(x); }); w(n);
+        const prog = sub.length ? sub.filter(x => x.dd).length / sub.length : (n.dd ? 1 : 0);
+        body += `<g class="tn" data-gf="${n.id}"><title>누르면 접기·펴기</title><rect x="4" y="${y0 - 12}" width="${L - 12}" height="24" fill="transparent"/><text x="10" y="${y0 + 5}" font-size="13.5" font-weight="700" fill="#212529">${gFold.has(n.id) ? '▸' : '▾'} ${esc(label.length > 12 ? label.slice(0, 12) + '…' : label)}</text></g>`;
+        if (r.sp) {
+          const x0 = X(r.sp[0]) - PX / 2, w0 = X(r.sp[1]) - X(r.sp[0]) + PX;
+          body += `<g class="tn" data-tid="${n.id}"><rect x="${x0}" y="${y0 - 9}" width="${w0}" height="18" rx="4" fill="${c}" opacity=".22"/>`
+            + (TOPT.fill ? `<rect x="${x0}" y="${y0 - 9}" width="${w0 * prog}" height="18" rx="4" fill="${c}" opacity=".85"/>` : '')
+            + `<text x="${x0 + w0 + 6}" y="${y0 + 4}" font-size="11" fill="#868e96">${Math.round(prog * 100)}%${TOPT.span ? ` · ${mdL(r.sp[0])}–${mdL(r.sp[1])}` : ''}</text></g>`;
+        }
+        continue;
+      }
+      const late = !n.dd && n.de && n.de < today, own = r.sp && r.sp[2], dim = TOPT.week && !(r.sp && r.sp[0] <= we && r.sp[1] >= ws);
+      let g = `<g class="tn" data-tid="${n.id}" opacity="${dim ? .25 : 1}"><title>${esc(pathOf(cur, n))}${r.sp ? ` · ${mdL(r.sp[0])}${r.sp[1] !== r.sp[0] ? '–' + mdL(r.sp[1]) : ''}` : ' · 일정 없음'}</title>`
+        + `<rect x="4" y="${y0 - 11}" width="${L - 12}" height="22" fill="transparent"/><text x="${12 + r.d * 14}" y="${y0 + 4}" font-size="${r.d > 1 ? 12 : 12.5}" fill="${late ? '#e03131' : '#343a40'}"${n.dd ? ' text-decoration="line-through" opacity=".55"' : ''}>${esc(label.length > 13 ? label.slice(0, 13) + '…' : label)}</text>`;
+      if (r.sp) {
+        if (own && n.ds && n.de && n.de !== n.ds) g += `<rect x="${X(n.ds) - PX / 2 + 1}" y="${y0 - 6}" width="${X(n.de) - X(n.ds) + PX - 2}" height="12" rx="3" fill="${c}" opacity="${n.dd ? .3 : .65}"${late ? ' stroke="#e03131" stroke-width="1.5"' : ''}/>`;
+        else if (own) { const cx = X(n.ds || n.de); g += `<rect x="${cx - 5}" y="${y0 - 5}" width="10" height="10" transform="rotate(45 ${cx} ${y0})" fill="${c}" opacity="${n.dd ? .35 : 1}"${late ? ' stroke="#e03131" stroke-width="1.5"' : ''}/>`; }
+        else g += `<rect x="${X(r.sp[0]) - PX / 2 + 1}" y="${y0 - 4}" width="${X(r.sp[1]) - X(r.sp[0]) + PX - 2}" height="8" rx="3" fill="none" stroke="${c}" stroke-dasharray="3 2"/>`;
+      }
+      body += g + '</g>';
+    }
+  } else {
   // 연결선
   const root = {x: 14, y: H / 2};
   for (const [id, p] of pos) {
@@ -501,6 +538,7 @@ function drawTime(jump) {
     body += g + '</g>';
   }
   body += `<g class="tn" data-tid="${cur.root}"><rect x="${root.x - 6}" y="${root.y - 17}" width="56" height="34" rx="11" fill="#fff" stroke="#212529" stroke-width="1.5"/><text x="${root.x + 22}" y="${root.y + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#212529">${esc(nodeLabel(nodes[cur.root]).slice(0, 4))}</text></g>`;
+  }
   box.innerHTML = (branches.length ? '' : '<div class="empty">가지가 없습니다. 중심 주제에 하위 주제를 만들어 보세요.</div>')
     + (all.length ? '' : '<div class="empty">아직 일정을 단 주제가 없습니다. 지도에서 주제를 고르고 [일정]을 누르거나, 여기서 주제를 눌러 일정을 다세요.</div>')
     + `<svg class="tvhead" width="${W}" height="30">${head}</svg><svg width="${W}" height="${H}" style="display:block">${body}</svg>`;
