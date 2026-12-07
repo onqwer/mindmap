@@ -44,7 +44,7 @@ function quickItem(id, dir, from) {
   for (let i = 0; i < 14 && !freeAt(x, y, w, hh, id); i++) { x += step[0]; y += step[1]; }
   mark();
   const nid = uid(), keep = {};
-  if (same) for (const p of ['c', 'tc', 'bc', 'sk', 'fs']) if (it[p] != null) keep[p] = it[p];
+  if (same) for (const p of ['c', 'tc', 'bc', 'sk', 'fs', 'fw']) if (it[p] != null) keep[p] = it[p];
   cur.items[nid] = {id: nid, k, x: r1(x), y: r1(y), w, h, t: '', z: maxZ() + 1, ...ITEM_DEF[k](), ...keep};
   const a = from === undefined ? id : from;
   if (a && (cur.items[a] || cur.nodes[a])) { const eid = uid(); cur.edges[eid] = {id: eid, a, b: nid, ln: edgeStyle.ln, ar: edgeStyle.ar, w: edgeStyle.w, c: edgeStyle.c}; }

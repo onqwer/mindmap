@@ -220,7 +220,7 @@ function renderMultiBar() {
   multiBar.innerHTML = `<b class="mcount">${msel.size}개 선택</b><span class="vsep"></span>`
     + ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'].map(ic).join('')
     + '<span class="vsep"></span>' + ic('hdist') + ic('vdist')
-    + '<span class="vsep"></span>' + ([...msel].some(id => cur.nodes[id]) ? '<button data-mact="fmt" title="고른 주제의 색·굵기·모양·선을 한 번에">서식</button>' : '') + '<button data-mact="dup">복제</button><button data-mact="del" class="danger">삭제</button><button data-mact="none">해제</button>';
+    + '<span class="vsep"></span>' + ([...msel].some(id => cur.nodes[id] || ['sticky', 'shape', 'section', 'text', 'card'].includes(cur.items[id]?.k)) ? '<button data-mact="fmt" title="고른 주제·메모지·도형의 색·글자 크기·굵기를 한 번에">서식</button>' : '') + '<button data-mact="dup">복제</button><button data-mact="del" class="danger">삭제</button><button data-mact="none">해제</button>';
 }
 function paintMulti() {
   for (const [id, el] of els) el.classList.toggle('msel', msel.has(id));

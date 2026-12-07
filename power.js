@@ -96,7 +96,7 @@ function lockSel() {
 
 /* ---------- 2. 서식 복사 ---------- */
 let painter = null;
-const IKEYS = ['c', 'tc', 'bc', 'sk', 'fs', 'fl'], NKEYS = ['c', 'sh', 'ln', 'lw', 'ar'], EKEYS = ['ln', 'ar', 'w', 'c', 'dash'];
+const IKEYS = ['c', 'tc', 'bc', 'sk', 'fs', 'fw', 'fl'], NKEYS = ['c', 'sh', 'ln', 'lw', 'ar', 'fw', 'fs', 'fc', 'bc'], EKEYS = ['ln', 'ar', 'w', 'c', 'dash'];
 const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
 function takeStyle(id = sel) {
   const it = cur.items[id], n = cur.nodes[id], e = cur.edges[id];

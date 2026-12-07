@@ -78,41 +78,122 @@ function inspMapHTML() {
 function inspTargets() {
   if (!cur) return [];
   const ms = typeof msel !== 'undefined' && msel.size > 1 ? [...msel].filter(id => cur.nodes[id]) : [];
-  return ms.length ? ms : sel && cur.nodes[sel] ? [sel] : [];
+  return ms.length ? ms : sel && cur.nodes[sel] && !(typeof msel !== 'undefined' && msel.size > 1) ? [sel] : [];
 }
+// 함께 고른 보드 요소(메모지·도형·텍스트·카드·섹션) — 주제와 같이 적용할 수 있는 것만 바꿈
+const FILL_K = ['sticky', 'shape', 'section'], BORDER_K = ['shape'], TEXT_K = ['text', 'sticky', 'shape', 'card'];
+function inspItems() {
+  if (!cur || typeof msel === 'undefined' || msel.size < 2) return [];
+  return [...msel].map(id => cur.items[id]).filter(Boolean);
+}
+const itemFs = it => it.fs || parseFloat(getComputedStyle(ielS.get(it.id) || document.body).fontSize) || 16;
+const stepFs = (now, up) => up ? (FSIZES.find(z => z > now) || FSIZES[FSIZES.length - 1]) : ([...FSIZES].reverse().find(z => z < now) || FSIZES[0]);
+/* 주제 탭 = 엑셀 리본처럼: 지금 값을 보여 주는 고르기 칸 + 색 단추(아래 막대가 지금 색, ▾로 색 목록) */
+let inspPop = null; // 열린 색 목록: 'c' | 'fc' | 'bc'
+const optList = (key, opts, vals, title, fmt = l => l) => {
+  const one = vals.length && vals.every(v => v === vals[0]) ? vals[0] : null;
+  return `<select data-sel="${key}" title="${title}">` + (one === null ? '<option value="" selected disabled>여러 값</option>' : '')
+    + opts.map(([k, l]) => `<option value="${k}"${one === k ? ' selected' : ''}>${fmt(l, k)}</option>`).join('') + '</select>';
+};
+const C_ICON = {
+  c: '<path d="M3 17C9 17 9 7 15 7h6" fill="none" stroke-width="2.2"/><circle cx="4" cy="17" r="2.4"/>',
+  fc: '<path d="M5 11l6-6 7 7-6 6z" fill="none" stroke-width="1.8"/><path d="M19.5 14.5s1.8 2.1 1.8 3.2a1.8 1.8 0 0 1-3.6 0c0-1.1 1.8-3.2 1.8-3.2z" stroke="none"/>',
+  bc: '<rect x="4" y="4" width="16" height="13" rx="2" fill="none" stroke-width="2" stroke-dasharray="3 2"/>',
+};
 function inspTopicHTML() {
-  const ids = inspTargets(), N = ids.map(id => cur.nodes[id]), n = N[0];
-  if (!n) return '<p class="inspempty">주제를 고르면 그 주제의 색·굵기·모양·선을 바꿀 수 있어요.<br><small>빈 곳을 끌어 여러 주제를 고르면 한 번에 바꿀 수 있어요.</small></p>';
-  const multi = N.length > 1, on = (f, k) => N.every(x => f(x) === k) ? 'on' : '';
-  // 중심 주제(처음 상자)는 진한 색 몇 가지 + 테마 색, '자동' = 테마의 중심 색
-  const isRoot = !multi && n.id === cur.root; // 부모 없는 떨어진 주제와 구분
-  const cols = isRoot ? ROOT_COLS() : PAL();
-  const anyP = N.some(x => x.p), anySet = N.some(x => x.sh || x.ln || x.lw || x.ar || x.c || x.fw || x.fc || x.bc);
-  // 채우기·테두리 색 줄 (자동 = 테마·가지 색 따르기, ＋ = 직접 고르기)
-  const swRow = (key, title, list, hint) => {
-    const vals = N.map(x => x[key] || ''), one = vals.every(v => v === vals[0]) ? vals[0] : null;
-    return `<h4>${title}</h4>` + (hint ? `<p class="insphint">${hint}</p>` : '') + '<div class="sw">'
-      + list.map(c => `<button data-${key}="${c}" class="${one && one.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}"></button>`).join('')
-      + `<button data-${key}="" class="auto ${one === '' ? 'on' : ''}" title="테마 기본">자동</button>`
-      + `<label class="auto pick" title="직접 고르기">＋<input type="color" data-pick="${key}" value="${/^#[0-9a-f]{6}$/i.test(one || '') ? one : '#3366ff'}"></label></div>`;
-  };
-  const noBorder = N.every(x => ['fill', 'none'].includes(shapeOf(x)));
-  const FP = typeof FILL_PAL === 'function' ? FILL_PAL() : ['#ffffff', '#f1f3f5', '#fff3a3', ...PAL()];
+  const ids = inspTargets(), N = ids.map(id => cur.nodes[id]), n = N[0], I = inspItems();
+  const IF = I.filter(i => FILL_K.includes(i.k)), IB = I.filter(i => BORDER_K.includes(i.k)), IT = I.filter(i => TEXT_K.includes(i.k));
+  if (!n && !IF.length && !IB.length && !IT.length) return '<p class="inspempty">주제를 고르면 그 주제의 색·굵기·모양·선을 바꿀 수 있어요.<br><small>빈 곳을 끌어 여러 주제·메모지·도형을 고르면 함께 쓸 수 있는 서식을 한 번에 바꿀 수 있어요.</small></p>';
+  const multi = N.length + I.length > 1;
+  const same = vals => vals.length && vals.every(v => v === vals[0]) ? vals[0] : null;
+  const isRoot = !multi && n && n.id === cur.root; // 부모 없는 떨어진 주제와 구분
+  const anyP = N.some(x => x.p);
+  const anySet = N.some(x => x.sh || x.ln || x.lw || x.ar || x.c || x.fw || x.fs || x.fc || x.bc) || IT.some(i => i.fw || i.fs);
+  const FP = N.length ? (typeof FILL_PAL === 'function' ? FILL_PAL() : ['#ffffff', '#f1f3f5', '#fff3a3', ...PAL()]) : FILL_C;
   const LP = typeof LINE_PAL === 'function' ? LINE_PAL() : [...PAL(), '#1b1d21'];
-  return (multi ? `<h4>주제 ${N.length}개 함께 바꾸기</h4><p class="insphint">고른 주제에 한꺼번에 적용돼요.</p>` : '')
-    + (isRoot ? '<h4>중심 주제</h4><p class="insphint">처음 만든 상자예요. 색·모양을 바꿔도 가지 색은 그대로예요.</p>' : '')
-    + '<h4>가지 색</h4><div class="sw">' + cols.map(c => `<button data-c="${c}" class="${on(x => x.c, c)}" style="background:${c}"></button>`).join('')
-      + `<button data-c="" class="auto ${on(x => x.c || '', '')}" title="${isRoot ? '테마 기본 색' : '가지 색 따르기'}">자동</button></div>`
-    + swRow('fc', '채우기 색', FP)
-    + swRow('bc', '테두리 색', LP, noBorder ? '지금 모양(색만 채움·글자만)은 테두리가 없어요. 다른 모양을 고르면 보여요.' : '')
-    + '<h4>글자 굵기</h4><div class="opts">' + WEIGHTS.map(([k, l]) => `<button data-fw="${k}" class="${on(weightOf, k)}"><span class="fwp" style="font-weight:${k === 'auto' ? (!multi && INF.get(n.id)?.d > 1 ? 400 : 700) : k}">가Aa</span>${l}</button>`).join('') + '</div>'
-    + '<h4>상자 모양</h4><div class="opts">' + SHAPES.map(([k, l]) => `<button data-sh="${k}" class="${on(shapeOf, k)}">${icn(SH_ICON[k])}${l}</button>`).join('') + '</div>'
-    + (anyP ? '<h4>들어오는 선</h4><div class="opts">' + LINES.map(([k, l]) => `<button data-ln="${k}" class="${on(lineOf, k)}">${icn(LN_ICON[k])}${l}</button>`).join('') + '</div>'
-      + '<h4>선 두께</h4><div class="opts">' + WIDTHS.map(([k, l]) => `<button data-lw="${k}" class="${on(widthOf, k)}">${icn(k === 'auto' ? '<path d="M3 20C22 20 22 4 41 4" stroke-width="4"/><path d="M30 20h11" stroke-width="1.5"/>' : `<path d="M3 12H41" stroke-width="${k}"/>`)}${l}</button>`).join('') + '</div>'
-      + '<h4>화살표</h4><div class="opts">' + ARROWS.map(([k, l]) => `<button data-ar="${k}" class="${on(arrowOf, k)}">${icn(AR_ICON[k])}${l}</button>`).join('') + '</div>' : '')
-    + (multi ? '' : '<button class="all" data-all="1">이 굵기·모양·선을 모든 주제에 적용</button>')
-    + (anySet ? `<button class="all ghost" data-reset="1">${multi ? '고른 주제를' : '이 주제를'} 테마 기본으로 되돌리기</button>` : '')
+  // 색 단추: 막대 = 지금 보이는 색 (값이 여러 개면 빗금)
+  const shown = {
+    c: N.map(x => INF.get(x.id)?.col || ''),
+    fc: [...N.map(x => x.fc || (els.get(x.id) ? getComputedStyle(els.get(x.id)).backgroundColor : '')), ...IF.map(i => i.c || '')],
+    bc: [...N.map(x => x.bc || (els.get(x.id) ? getComputedStyle(els.get(x.id)).borderTopColor : '')), ...IB.map(i => i.bc || '#343a40')],
+  };
+  const set = {c: N.map(x => x.c || ''), fc: [...N.map(x => x.fc || ''), ...IF.map(i => i.c || '')], bc: [...N.map(x => x.bc || ''), ...IB.map(i => i.bc || '')]};
+  const cBtn = (k, title, show) => {
+    if (!show) return '';
+    const v = same(shown[k]);
+    return `<button data-pop="${k}" class="cbtn${inspPop === k ? ' on' : ''}" title="${title}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor">${C_ICON[k]}</svg><i style="background:${v || 'repeating-linear-gradient(45deg,#ced4da 0 3px,#fff 3px 6px)'}"></i><span class="dd">▾</span></button>`;
+  };
+  const palette = k => {
+    const list = k === 'c' ? (isRoot ? ROOT_COLS() : PAL()) : k === 'fc' ? FP : LP, one = same(set[k]), auto = k !== 'fc' || N.length;
+    const title = {c: '가지 색', fc: '채우기 색', bc: '테두리 색'}[k];
+    const hint = k === 'bc' && N.length && !IB.length && N.every(x => ['fill', 'none'].includes(shapeOf(x))) ? '<p class="insphint">지금 모양(색만 채움·글자만)은 테두리가 없어요.</p>' : '';
+    return `<div class="cpal"><b>${title}</b>${hint}<div class="sw">`
+      + list.map(c => `<button data-${k}="${c}" class="${one && one.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('')
+      + (auto ? `<button data-${k}="" class="auto ${one === '' ? 'on' : ''}" title="테마 기본">자동</button>` : '')
+      + `<label class="auto pick" title="직접 고르기">＋<input type="color" data-pick="${k}" value="${/^#[0-9a-f]{6}$/i.test(one || '') ? one : '#3366ff'}"></label></div></div>`;
+  };
+  // 글자 크기: 지금 보이는 크기를 숫자로 (자동이면 '자동 (17)')
+  const effFs = [...N.map(x => Math.round(parseFloat(getComputedStyle(els.get(x.id) || document.body).fontSize))), ...IT.map(i => Math.round(itemFs(i)))];
+  const fsVals = [...N.map(x => String(fsizeOf(x))), ...IT.map(i => String(i.fs || 'auto'))];
+  const effOne = same(effFs);
+  const fsOpts = [['auto', '자동'], ...FSIZES.map(z => [String(z), String(z)])];
+  const fwVals = [...N.map(weightOf), ...IT.map(i => i.fw || 'auto')];
+  const txt = N.length || IT.length, fk = fontOf(cur)[0];
+  const parts = [N.length && `주제 ${N.length}개`, I.length && `메모지·도형 등 ${I.length}개`].filter(Boolean).join(' · ');
+  return (multi ? `<p class="insphint rhead"><b>${parts}</b> 함께 바꾸기${I.length && N.length ? ' · 가지 색·모양·선은 주제에만' : ''}</p>` : '')
+    + (isRoot ? '<p class="insphint rhead"><b>중심 주제</b> · 색·모양을 바꿔도 가지 색은 그대로예요.</p>' : '')
+    + (txt ? '<div class="rgrp"><h5>글꼴</h5>'
+      + `<div class="rrow"><select data-sel="font" class="wide" title="글꼴 (지도 전체)">${FONTS.map(([k, name]) => `<option value="${k}"${fk === k ? ' selected' : ''}>${name}</option>`).join('')}</select></div>`
+      + '<div class="rrow">' + optList('fs', fsOpts, fsVals, '글자 크기', (l, k) => k === 'auto' && effOne ? `자동 (${effOne})` : l).replace('<select', '<select class="num"')
+        + '<button data-fstep="1" class="rb" title="글자 크게">가<sup>▲</sup></button><button data-fstep="-1" class="rb" title="글자 작게">가<sup>▼</sup></button>'
+        + optList('fw', WEIGHTS, fwVals, '글자 굵기') + '</div></div>' : '')
+    + '<div class="rgrp"><h5>색</h5><div class="rrow">'
+      + cBtn('c', '가지 색', N.length) + cBtn('fc', '채우기 색', N.length || IF.length) + cBtn('bc', '테두리 색', N.length || IB.length) + '</div>'
+      + (inspPop && ((inspPop === 'c' && N.length) || (inspPop === 'fc' && (N.length || IF.length)) || (inspPop === 'bc' && (N.length || IB.length))) ? palette(inspPop) : '') + '</div>'
+    + (N.length ? '<div class="rgrp"><h5>모양 · 선</h5><div class="rrow">' + optList('sh', SHAPES, N.map(shapeOf), '상자 모양')
+      + (anyP ? optList('ln', LINES, N.filter(x => x.p).map(lineOf), '연결선 모양') + optList('lw', WIDTHS, N.filter(x => x.p).map(widthOf), '선 두께', l => '두께: ' + l)
+        + optList('ar', ARROWS, N.filter(x => x.p).map(arrowOf), '화살표', l => '화살표: ' + l) : '') + '</div></div>' : '')
+    + (multi || !n ? '' : '<button class="all" data-all="1">이 크기·굵기·모양·선을 모든 주제에 적용</button>')
+    + (anySet ? `<button class="all ghost" data-reset="1">${multi ? '고른 것을' : '이 주제를'} 기본으로 되돌리기</button>` : '')
     ;
+}
+// 보드 요소에 같은 서식 적용 (주제와 함께 쓸 수 있는 것만)
+function applyItemsFmt(I, d) {
+  for (const it of I) {
+    const fillK = FILL_K.includes(it.k), bordK = BORDER_K.includes(it.k), textK = TEXT_K.includes(it.k);
+    if (d.fc && fillK) it.c = d.fc; // '자동'은 요소에 없음 → 그대로
+    if (d.bc !== undefined && bordK) { if (d.bc) it.bc = d.bc; else delete it.bc; }
+    if (textK) {
+      if (d.fs) { if (d.fs === 'auto') delete it.fs; else it.fs = +d.fs; }
+      if (d.fstep) it.fs = stepFs(itemFs(it), +d.fstep > 0);
+      if (d.fw) { if (d.fw === 'auto') delete it.fw; else it.fw = d.fw; }
+      if (d.reset) { delete it.fs; delete it.fw; }
+    }
+  }
+}
+// 고른 주제·요소에 서식 적용. d = {c|fc|bc: 색('' = 자동), fs, fstep, fw, sh, ln, lw, ar, reset, all}
+function applyFmt(d) {
+  const N = inspTargets().map(id => cur.nodes[id]), n = N[0], I = inspItems(); if (!n && !I.length) return;
+  mark();
+  for (const x of N) {
+    if (d.c !== undefined) { if (d.c) x.c = d.c; else delete x.c; }
+    if (d.sh) x.sh = d.sh;
+    if (d.ln && x.p) x.ln = d.ln;
+    if (d.lw && x.p) x.lw = d.lw;
+    if (d.ar && x.p) x.ar = d.ar;
+    if (d.fw) { if (d.fw === 'auto') delete x.fw; else x.fw = d.fw; }
+    if (d.fs) { if (d.fs === 'auto') delete x.fs; else x.fs = +d.fs; }
+    if (d.fstep) x.fs = stepFs(x.fs || parseFloat(getComputedStyle(els.get(x.id) || document.body).fontSize) || 15, +d.fstep > 0); // 지금 보이는 크기에서 한 단계씩
+    for (const k of ['fc', 'bc']) if (d[k] !== undefined) { if (d[k]) x[k] = d[k]; else delete x[k]; }
+    if (d.reset) { delete x.sh; delete x.ln; delete x.lw; delete x.ar; delete x.c; delete x.fw; delete x.fs; delete x.fc; delete x.bc; }
+  }
+  applyItemsFmt(I, d);
+  if (d.all && N.length === 1 && !I.length) {
+    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n), fw: weightOf(n), fs: fsizeOf(n)};
+    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; delete k.fw; delete k.fs; }
+    toast('모든 주제에 적용했어요');
+  }
+  render(); save(); inspRender();
 }
 let inspRaf = 0;
 function inspRender() {
@@ -124,39 +205,27 @@ function inspRender() {
   if (inspTab === 'map') FONTS.forEach(f => loadFont(f[0], `${f[1]} 가나다 Aa`)); // 미리보기용 글자만 받기
 }
 const inspSoon = () => { if (insp.hidden || inspRaf) return; inspRaf = setTimeout(() => { inspRaf = 0; inspRender(); }, 30); }; // rAF는 화면이 가려지면 멈출 수 있어 타이머로
-insp.addEventListener('pointerdown', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }); // 글자 고치는 중에도 입력이 끊기지 않게
+insp.addEventListener('pointerdown', e => { if (!e.target.closest('input,textarea,select')) e.preventDefault(); }); // 글자 고치는 중에도 입력이 끊기지 않게
 insp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.tab) { inspTab = b.dataset.tab; inspRender(); return; }
+  if (b.dataset.tab) { inspTab = b.dataset.tab; inspPop = null; inspRender(); return; }
   if (b.classList.contains('inspx')) { closeInspector(); return; }
   if (b.dataset.th) { setTheme(b.dataset.th); inspRender(); return; }
   if (b.dataset.font) { setFont(b.dataset.font); return; }
   if (b.dataset.deffont) { ls.set('defFont', b.dataset.deffont); toast(`새 지도 기본 글꼴: ${fontOf({font: b.dataset.deffont})[1]}`); inspRender(); return; }
   if (b.dataset.ly) { setLayout(b.dataset.ly); inspRender(); return; }
-  const N = inspTargets().map(id => cur.nodes[id]), n = N[0]; if (!n) return;
-  mark();
-  for (const x of N) {
-    if (b.dataset.c !== undefined) { if (b.dataset.c) x.c = b.dataset.c; else delete x.c; }
-    if (b.dataset.sh) x.sh = b.dataset.sh;
-    if (b.dataset.ln && x.p) x.ln = b.dataset.ln;
-    if (b.dataset.lw && x.p) x.lw = b.dataset.lw;
-    if (b.dataset.ar && x.p) x.ar = b.dataset.ar;
-    if (b.dataset.fw) { if (b.dataset.fw === 'auto') delete x.fw; else x.fw = b.dataset.fw; }
-    for (const k of ['fc', 'bc']) if (b.dataset[k] !== undefined) { if (b.dataset[k]) x[k] = b.dataset[k]; else delete x[k]; }
-    if (b.dataset.reset) { delete x.sh; delete x.ln; delete x.lw; delete x.ar; delete x.c; delete x.fw; delete x.fc; delete x.bc; }
-  }
-  if (b.dataset.all && N.length === 1) {
-    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n), fw: weightOf(n)};
-    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; delete k.fw; }
-    toast('모든 주제에 적용했어요');
-  }
-  render(); save(); inspRender();
+  if (b.dataset.pop) { inspPop = inspPop === b.dataset.pop ? null : b.dataset.pop; inspRender(); return; } // 색 목록 열고 닫기
+  const d = {...b.dataset};
+  if (['c', 'fc', 'bc'].some(k => d[k] !== undefined)) inspPop = null; // 색을 고르면 목록 닫음
+  applyFmt(d);
 });
-// 채우기·테두리 색 직접 고르기
+// 고르기 칸(크기·굵기·모양·선·글꼴) · 색 직접 고르기
 insp.addEventListener('change', e => {
-  const k = e.target.dataset?.pick; if (!k || !['fc', 'bc'].includes(k)) return;
-  const N = inspTargets().map(id => cur.nodes[id]); if (!N.length) return;
-  mark(); for (const x of N) x[k] = e.target.value; render(); save(); inspRender();
+  const t = e.target;
+  if (t.dataset?.sel === 'font') { setFont(t.value); return; }
+  if (t.dataset?.sel && t.value) { applyFmt({[t.dataset.sel]: t.value}); return; }
+  const k = t.dataset?.pick; if (!k || !['c', 'fc', 'bc'].includes(k)) return;
+  inspPop = null; applyFmt({[k]: t.value});
 });
 // 주제 선택 막대의 '모양' → 서식 패널의 주제 탭
 $('nbStyle').onclick = () => { if (inspOpen() && inspTab === 'topic') closeInspector(); else openInspector('topic'); };

@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.10.0';
+const APP_VERSION = '3.11.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -210,6 +210,8 @@ function syncEls() {
     if (el.style.minHeight !== hv) el.style.minHeight = hv;
     const fw = weightOf(n), fwv = fw === 'auto' ? '' : fw;
     if (el.style.fontWeight !== fwv) el.style.fontWeight = fwv;
+    const fz = fsizeOf(n), fzv = fz === 'auto' ? '' : fz + 'px';
+    if (el.style.fontSize !== fzv) el.style.fontSize = fzv;
     el.style.setProperty('--c', inf.col);
     if (inf.d === 0 && n.c) { el.style.setProperty('--rc', n.c); el.style.setProperty('--rtx', inkOn(n.c)); } // 중심 주제 색 직접 고름
     else if (el.style.getPropertyValue('--rc')) { el.style.removeProperty('--rc'); el.style.removeProperty('--rtx'); }
@@ -310,6 +312,9 @@ const widthOf = n => n.lw || cur.st?.lw || 'auto';
 // 글자 굵기 ('auto' = 단계·테마 기본: 중심·첫 가지 굵게, 나머지 보통)
 const WEIGHTS = [['auto', '자동'], ['300', '얇게'], ['400', '보통'], ['500', '중간'], ['700', '굵게'], ['900', '아주 굵게']];
 const weightOf = n => n.fw || cur.st?.fw || 'auto';
+// 글자 크기 (px, 'auto' = 단계 기본: 중심 22 · 첫 가지 17 · 그 아래 15 · 넷째 단계부터 14)
+const FSIZES = [12, 14, 15, 16, 18, 20, 24, 28, 32, 40, 48];
+const fsizeOf = n => n.fs || cur.st?.fs || 'auto';
 const arrowOf = n => n.ar || cur.st?.ar || 'none';
 // 화살표·굵은 선이면 박스 사이를 넓혀 촉이 보이게 함
 function gapFor(n, base = HG) {
@@ -712,8 +717,8 @@ $('styleFly').addEventListener('click', e => {
   if (b.dataset.lw) n.lw = b.dataset.lw;
   if (b.dataset.ar) n.ar = b.dataset.ar;
   if (b.dataset.all) {
-    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n), fw: weightOf(n)};
-    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; delete k.fw; }
+    cur.st = {sh: shapeOf(n), ln: lineOf(n), lw: widthOf(n), ar: arrowOf(n), fw: weightOf(n), fs: fsizeOf(n)};
+    for (const k of Object.values(cur.nodes)) { delete k.sh; delete k.ln; delete k.lw; delete k.ar; delete k.fw; delete k.fs; }
     toast('모든 주제에 적용했어요');
   }
   render(); save(); renderStyleFly();

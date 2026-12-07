@@ -90,6 +90,7 @@ function renderItems() {
     st.background = it.k === 'sticky' || it.k === 'section' ? it.c : '';
     st.color = textColorOf(it);
     st.fontSize = it.fs ? it.fs + 'px' : '';
+    st.fontWeight = it.fw || '';
     st.transform = `translate(${it.x}px,${it.y}px)`;
     if (layer.children[i] !== el) layer.insertBefore(el, layer.children[i] || null);
   });
