@@ -128,14 +128,14 @@ function drawFly(n) {
     }
     fly.innerHTML = head + `<div class="pick"><div class="row"><button id="pkPrev" aria-label="전날">‹</button><input type="date" id="pkDay" value="${pickDay}"><button id="pkNext" aria-label="다음 날">›</button><small>${isDate(pickDay) ? DOWK[parseL(pickDay).getDay()] + '요일' : ''}</small></div>
       <div class="plist">${list}</div>
-      <label class="row"><input type="checkbox" id="pkName"${(n.t || '').trim() ? '' : ' checked'}> 주제 이름도 일정 제목으로 바꾸기</label></div>
+      <div class="pmsg" style="padding:2px">고르면 <b>${esc(nodeLabel(n))}</b> 아래에 새 하위 주제로 추가됩니다. 이 주제는 바뀌지 않습니다.</div></div>
       <div class="btns"><span class="err" id="dfErr"></span><button id="dfX">닫기</button></div>`;
     fly.hidden = false; placeFly();
     const go = d => { pickDay = d; drawFly(n); };
     $('pkPrev').onclick = () => go(addD(pickDay, -1)); $('pkNext').onclick = () => go(addD(pickDay, 1));
     $('pkDay').onchange = e => { if (isDate(e.target.value)) go(e.target.value); };
     $('dfX').onclick = closeDate;
-    fly.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const x = pickItems(pickDay).find(i => i.k === b.dataset.pk); if (x) applyPick(n, x, $('pkName').checked); });
+    fly.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const x = pickItems(pickDay).find(i => i.k === b.dataset.pk); if (x) applyPick(n, x); });
     fly.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { flyMode = b.dataset.fm; drawFly(n); });
     return;
   }
@@ -169,14 +169,14 @@ function apply(n, s, t, e, d) {
   render(); save();
   toast(s || e ? '일정을 달았어요 · 동기화되면 다이어리 달력에 표시됩니다' : '일정을 지웠어요');
 }
-function applyPick(n, x, rename) {
-  closeDate(); mark();
-  n.ds = x.s; if (x.tm) n.dt = x.tm; else delete n.dt;
-  if (x.e && x.e !== x.s) n.de = x.e; else delete n.de;
-  n.lk = x.k; if (x.link) n.lkUrl = x.link; else delete n.lkUrl;
-  if (rename) n.t = x.t;
-  render(); save();
-  toast(`다이어리 ${SL[x.src]} 일정 '${x.t}'을(를) 불러왔어요`);
+function applyPick(n, x) {   // 다이어리 일정 하나를 n 아래 새 하위 주제로 (기존 주제는 그대로)
+  closeDate(); finishEdit(true); mark();
+  if (n.f) n.f = false;   // 접혀 있으면 펴서 새 주제가 보이게
+  const id = addNode(n.id, nextOrder(n.id)), k = cur.nodes[id];
+  k.t = x.t; k.lk = x.k; if (x.link) k.lkUrl = x.link;
+  k.ds = x.s; if (x.tm) k.dt = x.tm; if (x.e && x.e !== x.s) k.de = x.e;
+  sel = id; render(); save();
+  toast(`'${x.t}'을(를) '${nodeLabel(n)}' 아래 새 주제로 추가했어요`);
 }
 function closeDate() { flyId = null; fly.hidden = true; }
 document.addEventListener('pointerdown', e => { if (flyId && !e.target.closest('#dateFly,#nbDate')) closeDate(); }, true);
@@ -303,8 +303,9 @@ function draw() {
    <span class="lab">미리보기</span><div class="lst">${L.length ? L.map(x => { const d = already(x.k); return `<label class="it${d && !isOn(x) ? ' dup' : ''}"><input type="checkbox" data-pick="${esc(x.k)}"${isOn(x) ? ' checked' : ''}><span class="d">${x.src === 'road' ? mdL(x.s) + '~' + mdL(x.e) : mdw(x.s)}</span><span class="t">${esc(x.t)}${x.tm ? ` <small style="color:#868e96">${x.tm}</small>` : ''}</span>${d ? '<small style="color:#868e96">이미 있음</small>' : ''}<span class="src s-${x.src}">${SL[x.src]}</span></label>`; }).join('')
       : `<div class="hint" style="padding:10px">${D.loading ? '받는 중…' : bad ? '기간을 고쳐 주세요' : '이 기간에 불러올 항목이 없습니다'}</div>`}</div>
    <span class="lab">놓을 곳</span><div style="display:flex;flex-direction:column;gap:4px">
-    <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ipMode" value="date"${D.mode === 'date' ? ' checked' : ''}>날짜별 가지로 <small style="color:#868e96">(중심 주제 아래 "12/8 (화)" 가지)</small></label>
-    <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ipMode" value="sel"${D.mode === 'sel' ? ' checked' : ''}>선택한 주제 아래로 <b style="color:#5b3fc4">${esc(target)}</b></label></div>
+    <div style="font-size:13px"><b style="color:#5b3fc4">${esc(target)}</b> 아래에 새 묶음 주제 <b>"다이어리 일정 ${isDate(a) ? mdL(a) : ''}~${isDate(b) ? mdL(b) : ''}"</b>를 만들어 넣습니다 <small style="color:#868e96">(기존 주제는 바뀌거나 합쳐지지 않음)</small></div>
+    <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ipMode" value="date"${D.mode === 'date' ? ' checked' : ''}>날짜별 가지로 나눠서 <small style="color:#868e96">(묶음 안에 "12/8 (화)" 가지)</small></label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="ipMode" value="sel"${D.mode === 'sel' ? ' checked' : ''}>나누지 않고 한 묶음으로 <small style="color:#868e96">(날짜 가지 없이)</small></label></div>
   </div>
   <div class="foot"><span class="err" id="ipErr">${esc(D.err)}</span><button id="ipX">취소</button><button id="ipGo" class="pri">${n}개 불러오기</button></div>
   <div class="hint">한 번 복사입니다. 불러온 뒤 주제를 고쳐도 다이어리·캘린더는 그대로입니다.</div>`;
@@ -327,17 +328,22 @@ dlg.addEventListener('change', e => {
   if (e.target.name === 'ipMode') { D.mode = e.target.value; draw(); }
 });
 dlg.addEventListener('keydown', e => e.stopPropagation());
-function doImport(list) {
+function doImport(list) {   // 늘 새 주제만 추가: 기존 주제·가지는 찾거나 합치거나 지우지 않음
   finishEdit(true); mark();
-  const keepAuto = cur.auto, base = D.mode === 'sel' && cur.nodes[sel] ? sel : cur.root;
-  let last = null;
+  const keepAuto = cur.auto, base = cur.nodes[sel] ? sel : cur.root;   // 선택한 주제(없으면 중심 주제) 아래
+  if (cur.nodes[base].f) cur.nodes[base].f = false;
+  const [a, b] = rangeOf();
+  // 이번에 불러온 것을 묶는 새 주제 하나 (예: 다이어리 일정 12/6~12/12)
+  const gid = addNode(base, nextOrder(base)), grp = cur.nodes[gid];
+  grp.t = `다이어리 일정 ${mdL(a)}~${mdL(b)}`;
+  const sub = new Map();   // 이번 묶음 안에서만 쓰는 날짜 가지
+  let last = gid;
   for (const x of list) {
-    let parent = base;
+    let parent = gid;
     if (D.mode === 'date') {
       const label = x.src === 'road' ? '기간 일정' : mdw(x.s);
-      let g = Object.values(cur.nodes).find(n => n.p === cur.root && (n.t || '') === label);
-      if (!g) { const gid = addNode(cur.root, nextOrder(cur.root)); g = cur.nodes[gid]; g.t = label; }
-      parent = g.id;
+      if (!sub.has(label)) { const sid = addNode(gid, nextOrder(gid)); cur.nodes[sid].t = label; sub.set(label, sid); }
+      parent = sub.get(label);
     }
     const id = addNode(parent, nextOrder(parent)), n = cur.nodes[id];
     n.t = x.t; n.lk = x.k; if (x.link) n.lkUrl = x.link;
@@ -345,8 +351,8 @@ function doImport(list) {
     else { n.ds = x.s; if (x.tm) n.dt = x.tm; if (x.e && x.e !== x.s) n.de = x.e; }
     last = id;
   }
-  cur.auto = keepAuto; sel = last; render(); save(); dlg.close();
-  toast(`${list.length}개 주제를 불러왔어요 · 일정이 붙어 있어 시간 배치·다이어리에서 보입니다`);
+  cur.auto = keepAuto; sel = gid; render(); save(); dlg.close();
+  toast(`'${grp.t}' 새 주제 아래에 ${list.length}개를 추가했어요 · 기존 주제는 그대로입니다`);
 }
 function openImport() {
   if (!cur) return;
