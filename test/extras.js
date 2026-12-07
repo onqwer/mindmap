@@ -1232,7 +1232,7 @@ railMover.apply();
 
 // 펜 도구 막대 (편집·필기 모드 공용) + 펜슬로 선택 켜기/끄기
 const penMover = makeMovable(penDock, 'penPos', 'h', {orient: true});
-const pselHTML = () => `<button class="psel${penWrites ? '' : ' on'}" title="켜면 펜슬로 요소를 고르고 옮깁니다. 끄면 펜슬로 씁니다">${penWrites ? '펜슬 선택 끔' : '펜슬 선택 켬'}</button>`;
+const pselHTML = () => `<button class="psel${penWrites ? '' : ' on'}" title="${penWrites ? '지금: 펜슬로 씀 · 누르면 펜슬로 고르기·옮기기' : '지금: 펜슬로 고르고 옮김 · 누르면 펜슬로 쓰기'}">${penWrites ? '펜슬: 쓰기' : '펜슬: 선택'}</button>`;   // 지금 상태를 그대로 보여 줌
 {
   const _r = renderPenBars;
   renderPenBars = function () {
