@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.12.6';
+const APP_VERSION = '3.12.7';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -407,7 +407,7 @@ const strokeAlpha = s => {
   if (s.h) return 0.35; if (s.t !== 'pencil') return 1;
   const P = s.p; let a = 0, n = 0; for (let i = 2; i < P.length; i += 3) { a += penWA(s, (P[i] ?? 50) / 100)[1]; n++; } return n ? Math.round(a / n * 100) / 100 : 1;
 };
-function strokePath(s) {
+function strokePath(s, m = 1, jit = 0) {   // m: 굵기 배율, jit: 가장자리 흔들림(연필) — 점 번호로 정해져 다시 그려도 같은 모양
   const P = s.p, n = P.length / 3, f = v => Math.round(v * 10) / 10;
   const X = new Float64Array(n), Y = new Float64Array(n), Pr = new Float64Array(n);
   for (let i = 0; i < n; i++) { X[i] = P[i * 3]; Y[i] = P[i * 3 + 1]; Pr[i] = P[i * 3 + 2] ?? 50; }
@@ -431,7 +431,7 @@ function strokePath(s) {
     const pp = Math.pow(Math.max(0, Math.min(1, Pr[i] / 100)), gma);
     let rr = Math.max(0.6, penWA(s, pp)[0], floor) / 2;
     if (INK.taper && !s.h && n > 8) { const e = Math.min(i, n - 1 - i); if (e < 6) rr *= 0.35 + 0.65 * e / 6; }
-    R.push(rr);
+    R.push(rr * m * (jit ? 1 + jit * (dabH(i + 1) - 0.5) : 1));
   }
   if (n < 2) { const r = R[0]; return `M${f(X[0] - r)} ${f(Y[0])}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`; }
   const L = [], Rt = [];
@@ -453,9 +453,64 @@ function strokePath(s) {
   const rs = f(R[0]); d += s.h ? 'Z' : `A${rs} ${rs} 0 0 0 ${f(L[0][0])} ${f(L[0][1])}Z`;
   return d;
 }
-const strokeEl = s => { const a = strokeAlpha(s); return `<path d="${strokePath(s)}" fill="${s.c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`; };
-const inkSVG = ink => `<svg viewBox="0 0 ${ink.w} ${ink.h}" width="${r1(ink.w * INK_K)}" height="${r1(ink.h * INK_K)}">${ink.s.map(strokeEl).join('')}</svg>`;
-function drawInk() { $('inkLayer').innerHTML = cur.ink.map(strokeEl).join('') + '<path id="liveInk"/>'; }
+/* 연필 질감: 굵기를 달리한 외곽선 3겹(가운데일수록 진함, 가장자리는 살짝 흔들림)을 종이 결 마스크로 덮어
+   흑연이 결의 봉우리에만 묻은 것처럼 보이게 함. 다른 펜처럼 SVG 경로라서 이동·되돌리기·테마·필기 설정·확대가 그대로 적용됨.
+   결 마스크(#mmTooth)는 문서에 하나만 두고 모든 연필 획이 같이 씀. 세게 누를수록 3겹이 진해짐 */
+const isPencil = s => s && s.t === 'pencil' && !s.h;
+const dabH = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+const PENCIL_L = [[1.05, 0.36], [0.8, 0.3], [0.55, 0.32]];
+function pencilPress(s) { const P = s.p; let a = 0, n = 0; for (let i = 2; i < P.length; i += 3) { a += (P[i] ?? 50) / 100; n++; } return n ? a / n : 0.5; }
+function pencilInner(s) {
+  const pa = pencilPress(s), k = 0.75 + 0.5 * pa;
+  return PENCIL_L.map(([m, al]) => `<path d="${strokePath(s, m, 0.36)}" fill="${s.c}" fill-opacity="${Math.round(al * k * 100) / 100}"/>`).join('');
+}
+const pencilEl = s => `<g mask="url(#mmTooth)">${pencilInner(s)}</g>`;
+// 여러 획을 한 번에 그릴 때: 연달아 있는 연필 획은 마스크 하나로 묶음 (마스크 수를 줄여 iPad 메모리·확대 부담을 덜고, 위아래 순서는 그대로)
+function strokesHTML(list) {
+  // 묶음이 너무 넓어지면(가로·세로 1,200 지도단위 넘음) 새 묶음 — 마스크 버퍼가 지도 전체만큼 커지지 않게
+  let h = '', run = '', bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+  const flush = () => { if (run) { h += `<g mask="url(#mmTooth)">${run}</g>`; run = ''; } };
+  for (const s of list) {
+    if (!isPencil(s)) { flush(); h += strokeEl(s); continue; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const P = s.p;
+    for (let i = 0; i < P.length; i += 3) { if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i]; if (P[i + 1] < y0) y0 = P[i + 1]; if (P[i + 1] > y1) y1 = P[i + 1]; }
+    if (run && (Math.max(bx1, x1) - Math.min(bx0, x0) > 1200 || Math.max(by1, y1) - Math.min(by0, y0) > 1200)) flush();
+    if (!run) { bx0 = x0; by0 = y0; bx1 = x1; by1 = y1; } else { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); }
+    run += pencilInner(s);
+  }
+  flush(); return h;
+}
+// 쓰는 중인 연필 획: 쓰는 중 경로(lp) 바로 앞 묶음(.livePencil)에 끝낸 뒤와 같은 3겹으로
+function pencilLiveTo(lp, s) {
+  lp.removeAttribute('d');
+  let g = lp.previousElementSibling;
+  if (!g || !g.classList.contains('livePencil')) { lp.insertAdjacentHTML('beforebegin', '<g class="livePencil" mask="url(#mmTooth)"></g>'); g = lp.previousElementSibling; }
+  g.innerHTML = pencilInner(s);
+}
+const pencilLiveOff = () => document.querySelectorAll('.livePencil').forEach(g => g.remove());
+(function pencilDefs() {
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), im = g.createImageData(N, N);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const grid = (sz, ax) => { const mx = N / (sz * ax), my = N / sz, A = Array.from({length: mx * my}, rnd); return (x, y) => {
+    const gx = x / (sz * ax), gy = y / sz, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const v = (i, j) => A[((j % my) * mx) + (i % mx)];
+    return (v(x0, y0) * (1 - sx) + v(x0 + 1, y0) * sx) * (1 - sy) + (v(x0, y0 + 1) * (1 - sx) + v(x0 + 1, y0 + 1) * sx) * sy; }; };
+  const fine = grid(2, 1), fib = grid(2, 4), mid = grid(8, 1), coarse = grid(32, 1);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // 검정(결의 골: 흑연이 안 묻는 곳)만 남기고 나머지는 투명
+    const v = 0.3 * rnd() + 0.3 * fine(x, y) + 0.22 * fib(x, y) + 0.12 * mid(x, y) + 0.06 * coarse(x, y);
+    im.data[(y * N + x) * 4 + 3] = Math.max(0, Math.min(1, (v - 0.43) * 4.6)) * 255;
+  }
+  g.putImageData(im, 0, 0);
+  const S = N * 1.2, B = 100000, url = c.toDataURL();
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>`
+    + `<pattern id="mmToothPat" patternUnits="userSpaceOnUse" width="${S}" height="${S}"><image href="${url}" width="${S}" height="${S}" preserveAspectRatio="none"/></pattern>`
+    + `<mask id="mmTooth"><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="#fff"/><rect x="${-B}" y="${-B}" width="${2 * B}" height="${2 * B}" fill="url(#mmToothPat)" opacity="0.8"/></mask>`
+    + `</defs></svg>`);
+})();
+const strokeEl = s => { if (isPencil(s)) return pencilEl(s); const a = strokeAlpha(s); return `<path d="${strokePath(s)}" fill="${s.c}"${a < 1 ? ` fill-opacity="${a}"` : ''}/>`; };
+const inkSVG = ink => `<svg viewBox="0 0 ${ink.w} ${ink.h}" width="${r1(ink.w * INK_K)}" height="${r1(ink.h * INK_K)}">${strokesHTML(ink.s)}</svg>`;
+function drawInk() { $('inkLayer').innerHTML = strokesHTML(cur.ink) + '<path id="liveInk"/>'; }
 
 /* ================= 화면 이동·확대 ================= */
 const stage = $('stage');
@@ -862,7 +917,9 @@ function commitDraw(g) {
   if (gest === g) gest = null;
   mark(); cur.ink.push(g.s);
   const layer = $('inkLayer'), lp = $('liveInk');
-  if (lp) {
+  pencilLiveOff();
+  if (lp && isPencil(g.s)) { lp.removeAttribute('d'); lp.insertAdjacentHTML('beforebegin', strokeEl(g.s)); }
+  else if (lp) {
     lp.removeAttribute('id');
     lp.setAttribute('d', strokePath(g.s)); lp.setAttribute('fill', g.s.c);
     const al = strokeAlpha(g.s); if (al < 1) lp.setAttribute('fill-opacity', al); else lp.removeAttribute('fill-opacity');
@@ -874,7 +931,9 @@ function drawLive() {
   if (liveRaf) return;
   liveRaf = requestAnimationFrame(() => {
     liveRaf = 0; const lp = $('liveInk'); if (!lp || !gest || gest.type !== 'draw') return;
-    const s = gest.s; lp.setAttribute('d', strokePath(s)); lp.setAttribute('fill', s.c); lp.setAttribute('fill-opacity', strokeAlpha(s));
+    const s = gest.s;
+    if (isPencil(s)) { pencilLiveTo(lp, s); return; }   // 연필: 끝낸 뒤와 똑같은 3겹으로
+    lp.setAttribute('d', strokePath(s)); lp.setAttribute('fill', s.c); lp.setAttribute('fill-opacity', strokeAlpha(s));
   });
 }
 function eraseAt(x, y) {
@@ -1164,7 +1223,7 @@ $('padCands').addEventListener('click', e => {
   padNew = false; padS = [];
   closePad(false);
 });
-function drawPad() { $('padInk').innerHTML = padS.map(strokeEl).join(''); $('padLive').removeAttribute('d'); }
+function drawPad() { $('padInk').innerHTML = strokesHTML(padS); $('padLive').removeAttribute('d'); pencilLiveOff(); }
 const padPt = e => { const r = pad.getBoundingClientRect(); return [r1((e.clientX - r.left) * 800 / r.width), r1((e.clientY - r.top) * 360 / r.height), pr(e)]; };
 function padErase(e) {
   const [x, y] = padPt(e), n0 = padS.length;
@@ -1177,7 +1236,8 @@ pad.addEventListener('pointerdown', e => {
   padLast = e.timeStamp;
   if (pen.t === 'er') { padLive = 'er'; padErase(e); return; }
   padLive = {c: pen.c, w: PENW[pen.z] * PAD_W, h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: padPt(e)};
-  $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', strokeAlpha(padLive));
+  if (isPencil(padLive)) pencilLiveTo($('padLive'), padLive);
+  else { $('padLive').setAttribute('d', strokePath(padLive)); $('padLive').setAttribute('fill', padLive.c); $('padLive').setAttribute('fill-opacity', strokeAlpha(padLive)); }
 });
 pad.addEventListener('pointermove', e => {
   if (!padLive) return; e.preventDefault();
@@ -1188,7 +1248,7 @@ pad.addEventListener('pointermove', e => {
     const q = padPt(ce), P = padLive.p; if (Math.hypot(q[0] - P[P.length - 3], q[1] - P[P.length - 2]) < 0.25) continue;
     P.push(...q);
   }
-  $('padLive').setAttribute('d', strokePath(padLive));
+  if (isPencil(padLive)) pencilLiveTo($('padLive'), padLive); else $('padLive').setAttribute('d', strokePath(padLive));
 });
 const padEnd = () => { if (padLive && padLive !== 'er') { padS.push(padLive); $('padCands').hidden = true; } padLive = null; drawPad(); };
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd);
@@ -1232,7 +1292,9 @@ function wrapText(ctx, text, W) {
   }
   return out;
 }
-function fillStroke(ctx, s) { ctx.globalAlpha = strokeAlpha(s); ctx.fillStyle = s.c; ctx.fill(new Path2D(strokePath(s))); ctx.globalAlpha = 1; }
+function fillStroke(ctx, s) {
+  if (isPencil(s)) { const k = 0.75 + 0.5 * pencilPress(s); ctx.fillStyle = s.c; for (const [m, al] of PENCIL_L) { ctx.globalAlpha = al * k; ctx.fill(new Path2D(strokePath(s, m, 0.36))); } ctx.globalAlpha = 1; return; }
+  ctx.globalAlpha = strokeAlpha(s); ctx.fillStyle = s.c; ctx.fill(new Path2D(strokePath(s))); ctx.globalAlpha = 1; }
 function drawNodeTo(ctx, n, s, el) {
   const cs = getComputedStyle(el), x = n.x - s.w / 2, y = n.y - s.h / 2;
   const shp = shapeOf(n), bw = parseFloat(cs.borderTopWidth) || 0;
