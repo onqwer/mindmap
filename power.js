@@ -712,8 +712,9 @@ const lvOf = () => LV.some(l => l[0] === cur?.lvl) ? cur.lvl : 'def';
   const _lw = linkW; // 선 굵기 '자동'일 때 단계별 굵기
   linkW = function (n, d) { const v = lvOf(); if (v === 'def' || widthOf(n) !== 'auto') return _lw(n, d); return v === 'flat' ? 4 : (d === 1 ? 4 : d === 2 ? 3.2 : 2.6); };
 }
-const lvHTML = () => '<h4>가지 단계 표현</h4><div class="pgopts lvopts">' + LV.map(([k, l]) => `<button data-lvl="${k}" class="${lvOf() === k ? 'on' : ''}">${l}</button>`).join('') + '</div>';
-{ const _m = inspMapHTML; inspMapHTML = function () { const h = _m(), i = h.indexOf('<h4>지도 배치'); return i >= 0 ? h.slice(0, i) + lvHTML() + h.slice(i) : h + lvHTML(); }; }
+const lvHTML = () => '<div class="rrow"><label class="rl">단계</label><select data-sel="lvl" title="가지 단계 표현">' + LV.map(([k, l]) => `<option value="${k}"${lvOf() === k ? ' selected' : ''}>${l}</option>`).join('') + '</select></div>';
+{ const _m = inspMapHTML; inspMapHTML = function () { const h = _m(); return h.includes('<!--lv-->') ? h.replace('<!--lv-->', lvHTML()) : h + lvHTML(); }; }
+$('insp').addEventListener('change', e => { if (e.target.dataset?.sel !== 'lvl') return; e.stopImmediatePropagation(); setLv(e.target.value); inspRender(); }, true);
 const setLv = k => { if (!cur || lvOf() === k) return; mark(); if (k === 'def') delete cur.lvl; else cur.lvl = k; render(); save(); toast('가지 단계 표현: ' + LV.find(l => l[0] === k)[1]); };
 $('insp').addEventListener('click', e => { const b = e.target.closest('[data-lvl]'); if (!b) return; e.stopImmediatePropagation(); setLv(b.dataset.lvl); inspRender(); }, true);
 for (const [k, l] of LV) COMMANDS.push([`가지 단계 표현: ${l}`, '', '단계 깊이 크기 흐리게 작게 글자', () => setLv(k)]);

@@ -66,13 +66,19 @@ window.closeInspector = closeInspector; window.openInspector = openInspector;
   const _sl = setLayers; setLayers = function (on) { if (on && !insp.hidden) closeInspector(); _sl(on); };
 }
 const icn = (d, extra = '') => `<svg viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ${extra}>${d}</svg>`;
+/* 지도 탭도 리본처럼: [테마 ▾] 단추(누르면 테마 목록) · 글꼴·배치·단계 표현은 지금 값이 보이는 고르기 칸 */
 function inspMapHTML() {
-  const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard';
-  return themeHTML()
-    + '<h4>글꼴</h4><div class="fontlist">' + FONTS.map(([k, name, fam, , kind]) =>
-      `<button data-font="${k}" class="${fk === k ? 'on' : ''}"><span class="fp" style="font-family:${fam.replace(/"/g, '&quot;')}${FONT_FALLBACK.replace(/"/g, '&quot;')}">${name} 가나다 Aa</span><small>${kind}${def === k ? ' · 새 지도 기본' : ''}</small></button>`).join('') + '</div>'
-    + (fk !== def ? `<button class="all" data-deffont="${fk}">이 글꼴을 새 지도 기본으로</button>` : '')
-    + '<h4>지도 배치 (자동 정렬)</h4><div class="opts">' + LAYS.map(([k, l]) => `<button data-ly="${k}" class="${cur.auto && layOf() === k ? 'on' : ''}">${icn(LY_ICON[k])}${l}</button>`).join('') + '</div>';
+  const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard', thk = THEMES[cur?.th] ? cur.th : 'basic';
+  const lyv = cur.auto ? layOf() : 'free';
+  return '<div class="rgrp"><h5>지도</h5><div class="rrow">'
+      + `<button data-pop="th" class="thbtn${inspPop === 'th' ? ' on' : ''}" title="지도 테마">${themeThumb(thk)}<span><small>테마</small>${THEMES[thk].name}</span><span class="dd">▾</span></button></div>`
+      + (inspPop === 'th' ? '<div class="cpal"><b>지도 테마</b><div class="thopts">' + Object.entries(THEMES).map(([k, T]) => `<button data-th="${k}" class="${thk === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div></div>' : '')
+      + '<div class="rrow"><label class="rl">글꼴</label>'
+        + `<select data-sel="font" title="글꼴 (이 지도 전체)">${FONTS.map(([k, name, , , kind]) => `<option value="${k}"${fk === k ? ' selected' : ''}>${name} · ${kind}${def === k ? ' (새 지도 기본)' : ''}</option>`).join('')}</select>`
+        + (fk !== def ? `<button class="rb small" data-deffont="${fk}" title="이 글꼴을 새 지도의 기본으로">기본으로</button>` : '') + '</div>'
+      + '<div class="rrow"><label class="rl">배치</label>'
+        + `<select data-sel="ly" title="지도 배치 (자동 정렬)">${LAYS.map(([k, l]) => `<option value="${k}"${lyv === k ? ' selected' : ''}>${l}</option>`).join('')}${lyv === 'free' ? '<option value="" selected disabled>자유 배치 (자동 정렬 꺼짐)</option>' : ''}</select></div>`
+      + '<!--lv--></div>';
 }
 // 서식을 바꿀 주제들: 범위·Shift로 여러 개 골랐으면 그 안의 주제 전부, 아니면 고른 주제 하나
 function inspTargets() {
@@ -209,6 +215,7 @@ insp.addEventListener('pointerdown', e => { if (!e.target.closest('input,textare
 insp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.tab) { inspTab = b.dataset.tab; inspPop = null; inspRender(); return; }
+  if (b.dataset.th) inspPop = null; // 테마를 고르면 목록 닫음
   if (b.classList.contains('inspx')) { closeInspector(); return; }
   if (b.dataset.th) { setTheme(b.dataset.th); inspRender(); return; }
   if (b.dataset.font) { setFont(b.dataset.font); return; }
@@ -223,7 +230,8 @@ insp.addEventListener('click', e => {
 insp.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset?.sel === 'font') { setFont(t.value); return; }
-  if (t.dataset?.sel && t.value) { applyFmt({[t.dataset.sel]: t.value}); return; }
+  if (t.dataset?.sel === 'ly') { if (t.value) setLayout(t.value); inspRender(); return; }
+  if (['fs', 'fw', 'sh', 'ln', 'lw', 'ar'].includes(t.dataset?.sel) && t.value) { applyFmt({[t.dataset.sel]: t.value}); return; }
   const k = t.dataset?.pick; if (!k || !['c', 'fc', 'bc'].includes(k)) return;
   inspPop = null; applyFmt({[k]: t.value});
 });

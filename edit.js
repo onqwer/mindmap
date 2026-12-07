@@ -657,18 +657,24 @@ window.applyUI = applyUI;
 { const _r = render; render = function () { _r(); if (document.body.classList.contains('ui-dark') !== isDarkUI()) applyUI(); }; }
 window.addEventListener('hashchange', () => setTimeout(applyUI, 0));
 applyUI();
-const uiHTML = () => '<h4>메뉴 색 <small>(이 기기 · 모든 지도)</small></h4><div class="sw uiacc">'
-  + ACC.map(([c, l]) => `<button data-uiacc="${c}" class="${uiAcc() === c ? 'on' : ''}" style="background:${c}" title="${l}" aria-label="강조색 ${l}"></button>`).join('') + '</div>'
-  + '<div class="opts uimode">' + MODES.map(([k, l]) => `<button data-uimode="${k}" class="${uiMode() === k ? 'on' : ''}">${l}</button>`).join('') + '</div>';
+// 리본처럼: [강조색 ▾] 단추 + 메뉴 바탕 고르기 칸
+let uiPop = false;
+const uiHTML = () => '<div class="rgrp"><h5>메뉴 <small>(이 기기 · 모든 지도)</small></h5><div class="rrow">'
+  + `<button data-uipop="1" class="cbtn${uiPop ? ' on' : ''}" title="메뉴 강조색"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zM4 11h10v3H4z"/></svg><i style="background:${uiAcc()}"></i><span class="dd">▾</span></button>`
+  + '<select data-sel="uimode" title="메뉴 바탕">' + MODES.map(([k, l]) => `<option value="${k}"${uiMode() === k ? ' selected' : ''}>바탕: ${l}</option>`).join('') + '</select></div>'
+  + (uiPop ? '<div class="cpal"><b>메뉴 강조색</b><div class="sw uiacc">' + ACC.map(([c, l]) => `<button data-uiacc="${c}" class="${uiAcc() === c ? 'on' : ''}" style="background:${c}" title="${l}" aria-label="강조색 ${l}"></button>`).join('') + '</div></div>' : '')
+  + '</div>';
 { const _m = inspMapHTML; inspMapHTML = function () { return _m() + uiHTML(); }; }
 const setAcc = c => { ls.set('uiAcc', c); applyUI(); toast('메뉴 강조색을 바꿨어요'); };
 const setUIMode = m => { ls.set('uiMode', m); applyUI(); toast('메뉴 바탕: ' + MODES.find(x => x[0] === m)[1]); };
 $('insp').addEventListener('click', e => { // 서식 패널의 원래 처리(주제 바꾸기·되돌리기 기록)보다 먼저
-  const b = e.target.closest('[data-uiacc],[data-uimode]'); if (!b) return;
+  const b = e.target.closest('[data-uiacc],[data-uimode],[data-uipop]'); if (!b) return;
   e.stopImmediatePropagation();
-  if (b.dataset.uiacc) setAcc(b.dataset.uiacc); else setUIMode(b.dataset.uimode);
+  if (b.dataset.uipop) { uiPop = !uiPop; window.openInspector?.('map'); return; }
+  if (b.dataset.uiacc) { uiPop = false; setAcc(b.dataset.uiacc); } else setUIMode(b.dataset.uimode);
   window.openInspector?.('map');
 }, true);
+$('insp').addEventListener('change', e => { if (e.target.dataset?.sel !== 'uimode') return; e.stopImmediatePropagation(); setUIMode(e.target.value); window.openInspector?.('map'); }, true);
 for (const [m, l] of MODES) COMMANDS.push([`메뉴 바탕: ${l}`, '', '메뉴 색 다크 모드 어둡게 밝게 ui', () => setUIMode(m)]);
 for (const [c, l] of ACC) COMMANDS.push([`메뉴 강조색: ${l}`, '', '메뉴 색 강조 accent', () => setAcc(c)]);
 }
