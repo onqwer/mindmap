@@ -374,6 +374,7 @@ function boardBars() {
   if (!show) { $('itemFly').hidden = true; return; }
   const B = (act, label, cls = '') => `<button data-act="${act}"${cls ? ` class="${cls}"` : ''}>${label}</button>`;
   const dot = c => `<i class="dot" style="background:${c};box-shadow:0 0 0 1px #ced4da"></i>`;
+  const TRASH = act => `<button data-act="${act}" class="danger ibdel" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg></button>`;
   let h = '';
   if (it) {
     if (!['image', 'icon'].includes(it.k)) h += B('edit', isBack(it) ? '이름' : it.k === 'table' ? '칸 입력' : '텍스트');
@@ -386,10 +387,10 @@ function boardBars() {
     if (['text', 'sticky', 'shape'].includes(it.k)) h += B('fs', '글자 크기');
     if (it.k === 'table') h += B('row+', '행＋') + B('col+', '열＋') + B('row-', '행－') + B('col-', '열－');
     if (it.k === 'link') h += B('open', '열기') + B('url', '주소');
-    h += '<span class="vsep"></span>' + B('connect', '연결') + B('dup', '복제') + B('front', '앞으로') + B('back', '뒤로') + '<span class="vsep"></span>' + B('del', '삭제', 'danger');
+    h += '<span class="vsep"></span>' + B('connect', '연결') + '<button data-ibmore title="더 보기 (복제·앞뒤)" aria-label="더 보기" aria-expanded="' + !!(ibxOpen && ibxSel === sel) + '"' + (ibxOpen && ibxSel === sel ? ' class="on"' : '') + '><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></svg></button><span class="ibx"' + (ibxOpen && ibxSel === sel ? '' : ' hidden') + '>' + B('dup', '복제') + B('front', '앞으로') + B('back', '뒤로') + '</span>' + TRASH('del');   // v3.21 주요 단추 + ⋯ (M-22)
   } else {
     h += B('estyle', '선 모양') + B('ecolor', dot(ed.c || LINE_C[0]) + '색') + B('dash', '점선', ed.dash ? 'on' : '') + B('thin', '가늘게') + B('thick', '굵게') + B('flip', '방향 바꾸기')
-      + '<span class="vsep"></span>' + B('edel', '삭제', 'danger');
+      + '<span class="vsep"></span>' + TRASH('edel');
   }
   ib.innerHTML = h;
 }
@@ -415,6 +416,8 @@ function edgeStyleHTML(ed) {
     + [['none', '없음', '<path d="M4 12H40"/>'], ['end', '끝', '<path d="M4 12H34"/><path d="M41 12l-9-5v10z" fill="currentColor"/>'], ['start', '시작', '<path d="M10 12H40"/><path d="M3 12l9-5v10z" fill="currentColor"/>'], ['both', '양쪽', '<path d="M10 12H34"/><path d="M41 12l-9-5v10z" fill="currentColor"/><path d="M3 12l9-5v10z" fill="currentColor"/>']]
       .map(([k, l, d]) => `<button data-ear="${k}" class="${(ed.ar || 'end') === k ? 'on' : ''}">${ic(d)}${l}</button>`).join('') + '</div>';
 }
+var ibxOpen = false, ibxSel = null; // ⋯ 펼침 상태 (같은 요소를 고른 동안은 다시 그려도 유지)
+$('itemBar').addEventListener('click', e => { const m = e.target.closest('[data-ibmore]'); if (!m) return; const x = $('itemBar').querySelector('.ibx'); if (!x) return; x.hidden = !x.hidden; ibxOpen = !x.hidden; ibxSel = sel; m.classList.toggle('on', ibxOpen); m.setAttribute('aria-expanded', ibxOpen); if (typeof refreshNow === 'function') refreshNow(); });
 $('itemBar').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, it = cur.items[sel], ed = cur.edges[sel];

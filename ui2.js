@@ -123,4 +123,5 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
   const _av = applyView;
   applyView = function () { _av.apply(this, arguments); if (!cur) return; if (!ED.classList.contains('moving') && ED.querySelector('#inkLayer [mask]')) ED.classList.add('moving'); clearTimeout(t); t = setTimeout(() => ED.classList.remove('moving'), 180); };
 }
+
 }

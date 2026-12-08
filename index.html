@@ -989,6 +989,14 @@ body.ui-dark #home{background:#191919}
 @media (min-width:1000px){#rail.horz:not(.moved){top:calc(env(safe-area-inset-top) + 10px)}}
 #brPill:not(.x){left:16px;right:auto;top:calc(env(safe-area-inset-top) + 114px);bottom:auto;flex-direction:column;padding:4px}
 .insp-open #brPill:not(.x),.layers-open #brPill:not(.x){left:16px;right:auto}
+/* ===== v3.21 남은 항목: 보드 요소 막대·메뉴 줄이기·발표·최소 글자 (M-22·35·65·69) ===== */
+#itemBar [data-ibmore] svg,#itemBar .ibdel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+#itemBar .ibdel{color:#ff3b30}
+#itemBar .ibx{display:contents}#itemBar .ibx[hidden]{display:none}
+#presentBar{border-radius:999px;padding:6px 8px;background:rgba(28,28,30,.82);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+#presentBar button{border-radius:999px}
+#presentBar #pNum{font-variant-numeric:tabular-nums;font-size:14px;font-weight:500;min-width:52px;text-align:center}
+.inspbody small,.inspbody .hint,#dateFly small,.ui2fly small,.menu small{font-size:max(13px,1em)}
 </style>
 </head>
 <body>
