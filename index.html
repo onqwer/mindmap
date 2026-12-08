@@ -1032,6 +1032,33 @@ body.ui-dark #tplCats{background:#1c1c1e}body.ui-dark #tplCats button{color:#f2f
   #penDock:not(.moved){top:calc(env(safe-area-inset-top) + 136px)!important}
   #findBox{top:calc(env(safe-area-inset-top) + 136px)!important}
 }
+
+/* v3.23 메뉴 테마 3종 — M1 캡슐 바(인디고) · M2 떠 있는 원(라일락) · M3 타일(미드나잇 레몬). 고르기 = 서식 > 지도 > 메뉴 */
+.mtPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 10px}
+.mtPick button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border:1.5px solid transparent;border-radius:14px;background:var(--line2);font-size:12px;color:var(--ink);min-height:0;text-align:left}
+.mtPick button.on{border-color:var(--blue);background:var(--blue-soft)}
+.mtPick button b{font-size:13px;font-weight:600}.mtPick button small{color:var(--mut);font-size:11px}
+.mtPick .pv{height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:2px}
+.mtPick .pv i{display:block;width:14px;height:14px}
+.pv-cap{background:#f4f3f8}.pv-cap i{border-radius:50%;background:#c9c9d6}.pv-cap i:first-child{background:var(--a)}
+.pv-cir{background:#f3eefa}.pv-cir i{width:16px!important;height:16px!important;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}.pv-cir i:first-child{box-shadow:0 0 0 2px var(--a)}
+.pv-til{background:#1d1f2b}.pv-til i{border-radius:4px;background:#3a3d50}.pv-til i:first-child{background:var(--a)}
+body.mt-cap :is(.island,#zoomBar,#rail,.subbar,#penDock,#brPill,.ui2fly,.menu) button.on:not(.pc):not([style*="background"]){background:var(--blue)!important;color:var(--blue-ink)!important}
+body.mt-cir :is(.tbar>.island:not(:first-child),#zoomBar,#penDock,#brPill,#rail,.subbar){background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;gap:8px}
+body.mt-cir :is(.tbar>.island:not(:first-child),#zoomBar,#penDock,#brPill,.subbar) button{border-radius:999px!important;background:var(--pill)!important;box-shadow:var(--pillSh)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);min-width:44px;min-height:44px}
+body.mt-cir #rail button{border-radius:16px!important;background:var(--pill)!important;box-shadow:var(--pillSh)!important;margin-bottom:6px}
+body.mt-cir #penDock{padding:6px}
+body.mt-cir :is(.tbar,#zoomBar,#penDock,#brPill,#rail,.subbar) button.on{box-shadow:0 0 0 2px var(--blue),var(--pillSh)!important;color:var(--blue)!important}
+body.mt-cir :is(.tbar .isep,.subbar .vsep){display:none}
+body.mt-til :is(.island,#zoomBar,#rail,.subbar,#penDock,#brPill,.ui2fly,.menu){border-radius:16px!important}
+body.mt-til :is(.island,#zoomBar,#rail,.subbar,#penDock,#brPill,.ui2fly,.menu) button{border-radius:10px!important}
+body.mt-til .tbar>.island:first-child #back{border-radius:14px}
+body.mt-til :is(.island,#zoomBar,#rail,.subbar,#penDock,#brPill,.ui2fly,.menu) button.on:not(.pc):not([style*="background"]){background:var(--blue-soft)!important;color:var(--blue)!important}
+body.ui-dark .tbar>.island:first-child #back{background:var(--pill)!important;box-shadow:var(--pillSh)!important}
+body.ui-dark .tbar>.island:first-child #mapTitle{background:var(--pill)!important;box-shadow:var(--pillSh)!important;border-radius:22px;height:44px;padding:0 16px!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.mt-til.ui-dark .tbar>.island:first-child #mapTitle{background:rgba(29,31,43,.9)!important;border-radius:14px}
+body.mt-til.ui-dark .tbar>.island:first-child #back{background:rgba(29,31,43,.9)!important}
+body.mt-til.ui-dark :is(.island:not(.tbar>.island:first-child),#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu){background:rgba(29,31,43,.9)!important}
 </style>
 </head>
 <body>
