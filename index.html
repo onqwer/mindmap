@@ -997,6 +997,41 @@ body.ui-dark #home{background:#191919}
 #presentBar button{border-radius:999px}
 #presentBar #pNum{font-variant-numeric:tabular-nums;font-size:14px;font-weight:500;min-width:52px;text-align:center}
 .inspbody small,.inspbody .hint,#dateFly small,.ui2fly small,.menu small{font-size:max(13px,1em)}
+/* ===== v3.22 남은 항목 2차: 대화 상자 세부·맥락 메뉴·손바닥 (M-28·40·43~48·68) ===== */
+#ctxMenu{min-width:220px;padding:6px;border-radius:16px}
+#ctxMenu .ui2list button{min-height:44px;font-size:15px;justify-content:space-between}
+#ctxMenu .ui2list button small{color:#8e8e93;font-size:13px}
+#ctxMenu .ui2list button.danger{color:#ff3b30}
+/* 대화 상자 공통 */
+dialog h2,dialog h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
+dialog .hint{font-size:13px;color:#6d6d72}
+dialog .dlgBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+dialog .dlgBtns button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:rgba(118,118,128,.12);font-weight:500}
+dialog .dlgBtns button.pri{background:var(--blue);color:#fff;font-weight:600}
+/* 도구 모음 편집 (M-45): ↑↓ 대신 ≡ 끌기, 줄 44, 보임/숨김은 캡슐 */
+#railDlg{border-radius:20px;padding:20px}
+#railDlg .rlr{border:0;background:rgba(118,118,128,.08);border-radius:12px;min-height:48px;padding:4px 8px}
+#railDlg .rlr [data-mv]{display:none}
+#railDlg .rlh{font-size:18px;color:#8e8e93;padding:0 6px;cursor:grab;touch-action:none}
+#railDlg .rleye{border:0;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-weight:600}
+#railDlg .rlr.off .rleye{background:rgba(118,118,128,.16);color:#6d6d72}
+#railDlg .rlr.off{opacity:.55}
+/* 템플릿 창 (M-46): 검정 사이드바 → 연회색 */
+#tplCats{background:#f2f2f7;border-right:.5px solid rgba(0,0,0,.08)}
+#tplCats button{color:var(--ink);font-weight:500;min-height:40px}
+#tplCats button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tplMain{background:#fff}
+.tplMain h2{font-size:20px;font-weight:600}
+body.ui-dark #tplCats{background:#1c1c1e}body.ui-dark #tplCats button{color:#f2f2f7}body.ui-dark #tplCats button.on{background:#2c2c2e}body.ui-dark .tplMain{background:#2c2c2e}
+/* 아이콘 격자 (M-28): 칸 크기 통일 */
+#itemFly .emo button,.inspbody .emo button{width:44px;height:44px;border-radius:12px;font-size:24px;line-height:1}
+/* 세로 화면(1000px 미만): 도구 모음이 위 둘째 줄을 쓰므로 확대 캡슐·자동 정렬·펜 막대는 그 아래로 (M-67) */
+@media (max-width:999px){
+  #zoomBar:not(.umoved){top:calc(env(safe-area-inset-top) + 136px)!important}
+  #brPill:not(.x){top:calc(env(safe-area-inset-top) + 184px)}
+  #penDock:not(.moved){top:calc(env(safe-area-inset-top) + 136px)!important}
+  #findBox{top:calc(env(safe-area-inset-top) + 136px)!important}
+}
 </style>
 </head>
 <body>

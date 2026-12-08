@@ -124,4 +124,53 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
   applyView = function () { _av.apply(this, arguments); if (!cur) return; if (!ED.classList.contains('moving') && ED.querySelector('#inkLayer [mask]')) ED.classList.add('moving'); clearTimeout(t); t = setTimeout(() => ED.classList.remove('moving'), 180); };
 }
 
+
+/* ---------- 8. v3.22 주제 맥락 메뉴 (M-40): 마우스 오른쪽 클릭 · 손가락 길게 누르기 ---------- */
+{
+  const cm = mkFly('ctxMenu');
+  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbDel', '삭제', '']];
+  const open = (id, x, y) => {
+    if (!cur?.nodes[id] || mode !== 'edit' || presenting) return;
+    if (sel !== id) select(id);
+    cm.innerHTML = '<div class="ui2list">' + ACTS.filter(([b]) => $(b) && !$(b).hidden && !$(b).disabled).map(([b, l, k]) => `<button data-cm="${b}" class="${b === 'nbDel' ? 'danger' : ''}">${l}${k ? `<small>${k}</small>` : ''}</button>`).join('') + '</div>';
+    cm.hidden = false;
+    const E = ED.getBoundingClientRect(), w = cm.offsetWidth, h = cm.offsetHeight;
+    cm.style.left = Math.round(Math.max(8, Math.min(E.width - w - 8, x - E.left))) + 'px';
+    cm.style.top = Math.round(Math.max(60, Math.min(E.height - h - 8, y - E.top - h / 3))) + 'px';
+  };
+  cm.addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (!b) return; cm.hidden = true; $(b.dataset.cm)?.click(); });
+  let down = null;   // 오른쪽 단추로 끌어 화면을 옮긴 경우는 메뉴를 열지 않음
+  ED.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; }, true);
+  ED.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 2) return;
+    const n = e.target.closest?.('#nodes .node'); if (!n || e.target.closest('.editing')) return;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+    open(n.dataset.id, e.clientX, e.clientY);
+  }, true);
+  // 손가락으로 길게(0.55초) 누르고 움직이지 않으면
+  let lp = null;
+  const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+  ED.addEventListener('pointerdown', e => {
+    cancel(); if (e.pointerType !== 'touch' || !e.isPrimary || ED.classList.contains('writing')) return;
+    const n = e.target.closest?.('#nodes .node'); if (!n || n.classList.contains('editing') || e.target.closest('.rsz,.fold,.notepin')) return;
+    lp = {x: e.clientX, y: e.clientY, id: e.pointerId, t: setTimeout(() => {
+      const p = lp; lp = null; if (!p || ED.classList.contains('writing')) return;
+      if (typeof gest !== 'undefined' && gest && (gest.type !== 'node' || gest.moved)) return;   // 끌기·핀치 중이면 열지 않음
+      if (typeof gest !== 'undefined') gest = {type: 'none'};   // 손을 뗄 때 탭(글자 편집)으로 처리되지 않게
+      open(n.dataset.id, p.x, p.y);
+    }, 550)};
+  }, true);
+  ED.addEventListener('pointermove', e => { if (lp && e.pointerId === lp.id && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) cancel(); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) ED.addEventListener(ev, e => { if (lp && e.pointerId === lp.id) cancel(); }, true);
+}
+
+/* ---------- 9. v3.22 피시본 맞춤 배율 최소 80% (M-54): 너무 작게 줄어 글자가 안 보이던 문제 ---------- */
+if (typeof fit === 'function') {
+  const _fit = fit;
+  fit = function () {
+    const r = _fit.apply(this, arguments);
+    if (cur && cur.auto && typeof layOf === 'function' && layOf() === 'fish' && view.k < .8) { const s = $('stage').getBoundingClientRect(); zoomAt(s.left + s.width / 2, s.top + s.height / 2, .8 / view.k); window.saveViewSoon?.(); if (typeof saveViewSoon === 'function') saveViewSoon(); }
+    return r;
+  };
+}
 }

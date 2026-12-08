@@ -471,7 +471,7 @@ function drawTime(jump) {
   let body = '';
   for (let i = 0; i < days; i++) {
     const s = addD(from, i), d = parseL(s), dw = d.getDay(), x0 = L + i * PX;
-    if (TOPT.wkend && (dw === 0 || dw === 6) && PX >= 10) body += `<rect x="${x0}" y="0" width="${PX}" height="${H}" fill="#f1efe8" opacity=".7"/>`;
+    if (TOPT.wkend && (dw === 0 || dw === 6) && PX >= 10) body += `<rect x="${x0}" y="0" width="${PX}" height="${H}" fill="#f1efe8" opacity=".45"/>`;
     const nearM = d.getDate() !== 1 && (d.getDate() <= 3 || new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() < 3);   // 1일 글씨와 겹치지 않게
     const lab = TOPT.scale === '2w' ? `${d.getDate()} ${DOWK[dw]}` : TOPT.scale === 'month' ? (d.getDate() === 1 || (dw === 1 && !nearM) ? mdL(s) : '') : (d.getDate() === 1 ? `${d.getMonth() + 1}월` : dw === 1 ? String(d.getDate()) : '');
     if (lab) head += `<text x="${x0 + (TOPT.scale === '2w' ? PX / 2 : 2)}" y="19" font-size="11.5" text-anchor="${TOPT.scale === '2w' ? 'middle' : 'start'}" fill="${s === today ? '#e03131' : d.getDate() === 1 ? '#343a40' : '#868e96'}" font-weight="${d.getDate() === 1 ? 600 : 400}">${lab}</text>`;
@@ -482,7 +482,7 @@ function drawTime(jump) {
   for (const ln of lanes) body += `<rect x="${L}" y="${ln.top}" width="${W - L}" height="${ln.h}" fill="${col(ln.b.id)}" opacity=".05"/>`;
   // 가지 기간 묶음
   if (TOPT.span && !G) for (const ln of lanes) { const sp = spanOf(ln.b); if (sp) body += `<path d="M${X(sp[0]) - PX / 2} ${ln.top + 6}v-3h${X(sp[1]) - X(sp[0]) + PX}v3" fill="none" stroke="${col(ln.b.id)}" stroke-width="1.5" opacity=".6"/>`; }
-  if (TOPT.today) { const tx = X(today); body += `<line x1="${tx}" y1="0" x2="${tx}" y2="${H}" stroke="#e03131" stroke-width="1.2" stroke-dasharray="4 3"/>`; head += `<text x="${tx + 3}" y="28" font-size="10" fill="#e03131">오늘</text>`; }
+  if (TOPT.today) { const tx = X(today); body += `<line x1="${tx}" y1="0" x2="${tx}" y2="${H}" stroke="#ff3b30" stroke-width="1.5"/>`; body += `<rect x="${tx - 17}" y="3" width="34" height="14" rx="7" fill="#ff3b30"/><text x="${tx}" y="13.5" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff">오늘</text>`; }
   if (G) {
     for (const r of grows) {
       const n = r.n, c = col(n.id), label = nodeLabel(n), y0 = r.y;
@@ -502,7 +502,7 @@ function drawTime(jump) {
       let g = `<g class="tn" data-tid="${n.id}" opacity="${dim ? .25 : 1}"><title>${esc(pathOf(cur, n))}${r.sp ? ` · ${mdL(r.sp[0])}${r.sp[1] !== r.sp[0] ? '–' + mdL(r.sp[1]) : ''}` : ' · 일정 없음'}</title>`
         + `<rect x="4" y="${y0 - 11}" width="${L - 12}" height="22" fill="transparent"/><text x="${12 + r.d * 14}" y="${y0 + 4}" font-size="${r.d > 1 ? 12 : 12.5}" fill="${late ? '#e03131' : '#343a40'}"${n.dd ? ' text-decoration="line-through" opacity=".55"' : ''}>${esc(label.length > 13 ? label.slice(0, 13) + '…' : label)}</text>`;
       if (r.sp) {
-        if (own && n.ds && n.de && n.de !== n.ds) g += `<rect x="${X(n.ds) - PX / 2 + 1}" y="${y0 - 6}" width="${X(n.de) - X(n.ds) + PX - 2}" height="12" rx="3" fill="${c}" opacity="${n.dd ? .3 : .65}"${late ? ' stroke="#e03131" stroke-width="1.5"' : ''}/>`;
+        if (own && n.ds && n.de && n.de !== n.ds) g += `<rect x="${X(n.ds) - PX / 2 + 1}" y="${y0 - 9}" width="${X(n.de) - X(n.ds) + PX - 2}" height="18" rx="6" fill="${c}" opacity="${n.dd ? .35 : .95}"${late ? ' stroke="#e03131" stroke-width="1.5"' : ''}/>`;
         else if (own) { const cx = X(n.ds || n.de); g += `<rect x="${cx - 5}" y="${y0 - 5}" width="10" height="10" transform="rotate(45 ${cx} ${y0})" fill="${c}" opacity="${n.dd ? .35 : 1}"${late ? ' stroke="#e03131" stroke-width="1.5"' : ''}/>`; }
         else g += `<rect x="${X(r.sp[0]) - PX / 2 + 1}" y="${y0 - 4}" width="${X(r.sp[1]) - X(r.sp[0]) + PX - 2}" height="8" rx="3" fill="none" stroke="${c}" stroke-dasharray="3 2"/>`;
       }

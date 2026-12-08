@@ -1343,7 +1343,7 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   let writeT = 0, miniTouch = null; // {id, t, view, cancelled}
   const quietEls = () => [document.getElementById('minimap'), document.getElementById('zoomBar')].filter(el => el && !el.hidden && el.offsetParent !== null);
   // 흐려진 동안엔 손이 그 자리(아래 화면)에 닿아도 손바닥으로 봄
-  const isQuiet = (el, x, y) => el?.closest?.('#minimap,#zoomBar') || (ed.classList.contains('writing') && quietEls().some(q => { const r = q.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; }));
+  const isQuiet = (el, x, y) => el?.closest?.('#minimap,#zoomBar,#rail,.tbar,#brPill,#nodeBar,#itemBar') ||   /* v3.22 막대도: 쓰는 중 손바닥 터치는 버림(펜슬은 통과) */ (ed.classList.contains('writing') && quietEls().some(q => { const r = q.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8; }));
   const palmIds = new Set();
   window.addEventListener('pointerdown', e => {
     if (e.pointerType === 'pen') {
