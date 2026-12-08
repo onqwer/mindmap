@@ -1059,6 +1059,41 @@ body.ui-dark .tbar>.island:first-child #mapTitle{background:var(--pill)!importan
 body.mt-til.ui-dark .tbar>.island:first-child #mapTitle{background:rgba(29,31,43,.9)!important;border-radius:14px}
 body.mt-til.ui-dark .tbar>.island:first-child #back{background:rgba(29,31,43,.9)!important}
 body.mt-til.ui-dark :is(.island:not(.tbar>.island:first-child),#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu){background:rgba(29,31,43,.9)!important}
+
+/* ===== v3.24 1단계 UI 기준 (디자인_원칙 · 계산_이론 v2 토큰) =====
+   글자 15/13/17/20 · 회색 2단(text,text2)+비활성 text3 · 선택 = 옅은 강조 면 · 대화상자 22 · 알림 띠 위쪽 · 다크 N 토큰 */
+:root{--ink:#1B1D24;--mut:#565A69;--mut2:#9599A6;--line:#E3E5EC;--line2:#ECEDF1;--red:#C23036;--blue-text:#4A48C4;--press:rgba(27,29,36,.10)}
+body.ui-dark{--ink:#F2F3F5;--mut:#C4C7CE;--mut2:#8B8E99;--line:#2E3038;--line2:#2A2C33;--red:#F07A7D;--blue-text:#C6C5FA;--press:rgba(236,237,240,.12);--pill:rgba(34,36,42,.86)}
+body.ui-dark :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu){background:rgba(34,36,42,.86)!important;color:#F2F3F5}
+body.ui-dark .tbar>.island:first-child :is(#back,#mapTitle){background:rgba(34,36,42,.86)!important}
+body.ui-dark :is(.tbar .ttl,#mapTitle,#zoomBar button,#brPill button:not(.on):not([aria-pressed="true"])){color:#F2F3F5}
+/* 메뉴가 어두워도 밝은 지도의 내용 글자는 지도 테마 색 그대로 (UI 토큰이 노드 글자로 새던 문제) */
+body.ui-dark #editor:not(.th-dark) :is(.node,.notepin,.stk){--ink:#1B1D24;--mut:#565A69}
+/* 선택 = 옅은 강조 면 + 강조 아이콘 (기본 테마 std) */
+body.mt-std :is(.island,#zoomBar,#rail,.subbar,#penDock,#brPill,.ui2fly,.menu) button.on:not(.pc):not([style*="background"]){background:var(--blue-soft)!important;color:var(--blue)!important}
+/* 메뉴·문맥 메뉴: 15/400 행 44, 보조값 13 text2, 위험 행 */
+.menu button,#ctxMenu button{font-size:15px;font-weight:400;min-height:44px;border-radius:10px}
+.menu button.danger,#ctxMenu button.danger{color:var(--red)}
+.menu small,#ctxMenu small,.menu .k,#ctxMenu .k{font-size:13px;color:var(--mut)}
+/* 대화상자: 모서리 22, 여백 24, 제목 20/600, 본문 15 text, 단추 44 알약 */
+dialog.askDlg{border-radius:22px;padding:24px}
+dialog.askDlg h3{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+dialog.askDlg p{font-size:15px;line-height:22px;color:var(--ink)}
+dialog.askDlg .askBtns{margin-top:24px;gap:8px}
+dialog.askDlg .askBtns button{border-radius:999px;background:var(--press);color:var(--ink)}
+dialog.askDlg .askBtns button.pri{background:var(--blue);color:var(--blue-ink,#fff)}
+dialog.askDlg .askBtns button.danger{background:var(--red);color:#fff}
+body.ui-dark dialog.askDlg{background:#22242A;color:#F2F3F5}
+body.ui-dark dialog.askDlg .askBtns button.danger{color:#17181C}
+/* 알림 띠: 위쪽 가운데 (아래는 손에 가림) */
+#toast{top:calc(env(safe-area-inset-top) + 124px);bottom:auto;border-radius:999px;font-size:15px;font-weight:400;padding:11px 20px}
+/* 키보드 초점 */
+:focus-visible:not(.tx):not([contenteditable]){outline:2px solid var(--blue);outline-offset:2px}
+body:has(#penDock:not([hidden]):not(.moved)) #toast{top:calc(env(safe-area-inset-top) + 176px)}
+/* 글자 아이콘 → 선 아이콘 (ui2.js iconify) */
+.gic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.mtPick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.pv-std{background:#F4F5F8}.pv-std i{border-radius:50%;background:#D5D7DF}.pv-std i:first-child{background:#E6E5FA;box-shadow:inset 0 0 0 1.5px var(--a)}
 </style>
 </head>
 <body>

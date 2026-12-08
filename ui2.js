@@ -174,3 +174,20 @@ if (typeof fit === 'function') {
   };
 }
 }
+
+/* ===== v3.24 글자 기호 단추 → 선 아이콘 (‹ › ✕ ×) — 1단계 아이콘 한 벌 ===== */
+{
+  const P = {'‹': '<path d="M15 18l-6-6 6-6"/>', '›': '<path d="M9 18l6-6-6-6"/>', '✕': '<path d="M6 6l12 12M18 6L6 18"/>', '×': '<path d="M6 6l12 12M18 6L6 18"/>'};
+  const L = {'‹': '이전', '›': '다음', '✕': '닫기', '×': '닫기'};
+  const fix = root => {
+    for (const b of (root.querySelectorAll ? root.querySelectorAll('button') : [])) {
+      const t = b.textContent.trim();
+      if (b.children.length || !P[t]) continue;
+      if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title || L[t]);
+      b.innerHTML = `<svg class="gic" viewBox="0 0 24 24" aria-hidden="true">${P[t]}</svg>`;
+    }
+  };
+  fix(document);
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'BUTTON') fix(n.parentElement || n); else fix(n); } })
+    .observe(document.body, {childList: true, subtree: true});
+}

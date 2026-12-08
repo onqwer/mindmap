@@ -643,7 +643,7 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i
 {
 const ACC = [['#5856d6', '인디고'], ['#9b6bd6', '라일락'], ['#f2d64b', '레몬'], ['#3366ff', '파랑'], ['#7048e8', '보라'], ['#2b8a3e', '초록'], ['#e8590c', '주황'], ['#e03131', '빨강'], ['#d6336c', '분홍'], ['#0c8599', '청록'], ['#343a40', '검정']];
 const MODES = [['light', '밝게'], ['dark', '어둡게'], ['auto', '지도 테마 따라']];
-const DARK_BG = '#23262d';
+const DARK_BG = '#22242A';
 const uiAcc = () => ls.get('uiAcc') || ACC[0][0], uiMode = () => ls.get('uiMode') || 'auto'; // v3.15: 기본 = 지도 테마 따라 (다크 지도에서 막대도 어둡게)
 const isDarkUI = () => uiMode() === 'dark' || (uiMode() === 'auto' && !!cur && !$('editor').hidden && !!window.themeOf?.(cur)?.dark);
 function applyUI() {
@@ -651,7 +651,7 @@ function applyUI() {
   const n = parseInt(c.slice(1), 16), lum = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255;
   const acc = dark && c === '#343a40' ? '#ced4da' : dark ? mixHex(c, '#ffffff', .78) : lum > .62 ? mixHex(c, '#000000', .58) : c; // 어두운 바탕에선 조금 밝게, 밝은 바탕에선 너무 밝은 색(레몬)을 진하게
   R.setProperty('--blue', acc);
-  R.setProperty('--blue-soft', dark ? mixHex(acc, DARK_BG, .28) : mixHex(c, '#ffffff', .1));
+  R.setProperty('--blue-soft', dark ? mixHex(acc, DARK_BG, .28) : mixHex(c, '#ffffff', .15)); // v3.24 옅은 면 15% (계산: 면 색차 13)
   R.setProperty('--blue-line', dark ? mixHex(acc, DARK_BG, .55) : mixHex(c, '#ffffff', .35));
   R.setProperty('--blue-ink', dark ? '#16181c' : '#ffffff'); // 강조색 위 글자
   document.body.classList.toggle('ui-dark', dark);
@@ -663,8 +663,8 @@ applyUI();
 // 리본처럼: [강조색 ▾] 단추 + 메뉴 바탕 고르기 칸
 let uiPop = false;
 /* v3.23 메뉴 테마 3종: 모양(body.mt-*) + 강조색 + 바탕을 한 번에. 고른 뒤 강조색·바탕만 따로 바꿔도 모양은 유지 */
-const MT = [['cap', '캡슐 바', '인디고 미스트', '#5856d6', 'auto'], ['cir', '떠 있는 원', '라일락 듀오', '#9b6bd6', 'light'], ['til', '타일', '미드나잇 레몬', '#f2d64b', 'dark']];
-const uiMT = () => MT.some(m => m[0] === ls.get('uiTheme')) ? ls.get('uiTheme') : 'cap';
+const MT = [['std', '기본', '인디고 · 옅은 선택', '#5856d6', 'auto'], ['cap', '캡슐 바', '인디고 미스트', '#5856d6', 'auto'], ['cir', '떠 있는 원', '라일락 듀오', '#9b6bd6', 'light'], ['til', '타일', '미드나잇 레몬', '#f2d64b', 'dark']];
+const uiMT = () => MT.some(m => m[0] === ls.get('uiTheme')) ? ls.get('uiTheme') : 'std'; // v3.24 기본 = 1단계 기준
 const applyMT = () => { for (const m of MT) document.body.classList.toggle('mt-' + m[0], uiMT() === m[0]); };
 applyMT();
 const setMT = k => { const m = MT.find(x => x[0] === k); if (!m) return; ls.set('uiTheme', k); ls.set('uiAcc', m[3]); ls.set('uiMode', m[4]); applyMT(); applyUI(); toast('메뉴 테마: ' + m[1] + ' · ' + m[2]); };
