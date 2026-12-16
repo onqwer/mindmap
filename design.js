@@ -19,6 +19,7 @@ const DV = [
   ['rose', '장미 시안', '연분홍 바탕 · 장밋빛 강조 · 흰 막대'],
   ['lav', '라벤더 시안', '연보라 바탕 · 보라 강조 · 흰 막대'],
   ['lemon', '레몬 시안', '연노랑 바탕 · 겨자색 강조 · 흰 막대'],
+  ['navy', '남색 밤 시안', '남색 어두운 메뉴 · 밝은 파랑 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -48,15 +49,17 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
+const DARKS = new Set(['dark', 'navy']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
+  if (k === 'navy') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
   const was = dvCur();
-  if (k === 'dark' && was !== 'dark') { ls.set('dvPrevUiMode', ls.get('uiMode') || 'auto'); ls.set('uiMode', 'dark'); }
-  if (was === 'dark' && k !== 'dark') { ls.set('uiMode', ls.get('dvPrevUiMode') || 'auto'); ls.set('dvPrevUiMode', null); }
+  if (DARKS.has(k) && !DARKS.has(was)) { ls.set('dvPrevUiMode', ls.get('uiMode') || 'auto'); ls.set('uiMode', 'dark'); }
+  if (DARKS.has(was) && !DARKS.has(k)) { ls.set('uiMode', ls.get('dvPrevUiMode') || 'auto'); ls.set('dvPrevUiMode', null); }
   ls.set('designVer', k);
   applyDV(); window.applyUI?.();
   if (cur && !$('editor').hidden) render();
@@ -273,6 +276,12 @@ body.dv-lemon #stage{background-color:#fdfbee!important;background-image:radial-
 body.dv-lemon :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #eee3b3!important;box-shadow:0 2px 8px #9a74001f!important}
 body.dv-lemon #home{background:#fbf8e6}
 body.do-label-hide #rail button{font-size:0!important;gap:0!important;min-height:42px!important;justify-content:center}
+body.dv-navy{--blue:#7aa7ff;--blue-soft:#1d2b4a;--line:#2a3a5e;--line2:#22304f}
+body.dv-navy #home{background:#0f1729!important}
+body.dv-navy #home :is(.hbar button:not(.pri),.gchip){background:#18223a;border-color:#2a3a5e}
+body.dv-navy #mapList .cprev{background:#18223a;box-shadow:0 0 0 1px #2a3a5e}
+body.dv-navy :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(24,34,58,.95)!important}
+body.dv-navy dialog{background:#18223a}
 /* 그림자 */
 body.do-shadow-none :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog){box-shadow:none!important}
 body.do-shadow-deep :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){box-shadow:0 6px 22px #0000003a,0 1px 3px #00000026!important}
@@ -280,6 +289,7 @@ body.do-shadow-deep :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){b
 .dvpv-rose{background:#fbeef1!important}.dvpv-rose i{background:#fff!important;border:1px solid #f1d3dc}.dvpv-rose i.d{background:#c2456b!important}
 .dvpv-lav{background:#f2effa!important}.dvpv-lav i{background:#fff!important;border:1px solid #ddd5f3}.dvpv-lav i.d{background:#6a4fc9!important}
 .dvpv-lemon{background:#fbf8e6!important}.dvpv-lemon i{background:#fff!important;border:1px solid #eee3b3}.dvpv-lemon i.d{background:#9a7400!important}
+.dvpv-navy{background:#0f1729!important}.dvpv-navy i{background:#1d2a48!important;border:1px solid #2a3a5e}.dvpv-navy i.d{background:#7aa7ff!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
