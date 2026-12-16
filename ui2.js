@@ -615,6 +615,15 @@ const blobText = b => b.text ? b.text() : new Promise((ok, no) => { const f = ne
       document.querySelector('#expDlg [data-x="copy"]').hidden = true;
       $('expHint').textContent = '받는 사람이 브라우저로 열어 보기만 하는 파일이에요. 지도 그림(사진 포함)과 개요가 들어가고, 고칠 수는 없어요.';
     };
+    // v3.25 M10: 범례는 내보내기에만 — 이 지도에 쓴 기호를 묶음 이름과 함께
+    const legend = () => {
+      const used = new Set(Object.values(cur.nodes).map(n => n.ic).filter(Boolean)); if (!used.size) return '';
+      const G = window.NICON_GROUPS || [];
+      const rows = G.map(([g, l]) => [g, [...l].filter(e => used.has(e))]).filter(r => r[1].length);
+      const other = [...used].filter(e => !G.some(([, l]) => [...l].includes(e)));
+      if (other.length) rows.push(['기타', other]);
+      return `<details open class="lg"><summary>기호 범례</summary><p>${rows.map(([g, l]) => `<b>${esc(g)}</b> ${l.map(esc).join(' ')}`).join(' · ')}</p></details>`;
+    };
     const build = async () => {
       const box = EXP.range === 'sel' ? window.selExportBox() : null;
       const blob = window.exportSvg({box}); if (!blob) return null;
@@ -629,7 +638,7 @@ header button{min-width:44px;min-height:36px;border:1px solid #d1d1d6;background
 #map svg{display:block;max-width:none}details{background:#fff;margin:0;padding:12px 16px;border-top:1px solid #e5e5ea}
 summary{font-weight:600;cursor:pointer}ul{list-style:none;padding:8px 0 0;margin:0}li{padding:3px 0}.nt{color:#5a5a64;font-size:13px;white-space:pre-wrap;margin-left:12px}</style></head>
 <body><header><h1>${esc(title)}</h1><small>보기 전용</small><button id="zo" title="작게">−</button><button id="zf" title="화면에 맞추기">맞춤</button><button id="zi" title="크게">＋</button></header>
-<div id="map"><div id="cv">${svg}</div></div><details><summary>개요</summary><ul>${rows}</ul></details>
+<div id="map"><div id="cv">${svg}</div></div>${legend()}<details><summary>개요</summary><ul>${rows}</ul></details>
 <script>(()=>{const m=document.getElementById('map'),c=document.getElementById('cv'),s=c.querySelector('svg'),W=+s.getAttribute('width'),H=+s.getAttribute('height');let k=1;
 const set=v=>{k=Math.max(.1,Math.min(4,v));s.setAttribute('width',W*k);s.setAttribute('height',H*k);};
 const fit=()=>set(Math.min(m.clientWidth/W,m.clientHeight/H,1));
