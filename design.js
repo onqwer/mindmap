@@ -40,6 +40,7 @@ const DV = [
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
   ['aurora', '오로라 밤 시안', '짙은 남청 어두운 메뉴 · 민트빛 강조 (지도 색은 지도 테마 그대로)'],
   ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 테마 그대로)'],
+  ['neon', '네온 밤 시안', '아주 어두운 남보라 메뉴 · 분홍 네온 강조 · 은은한 빛 (지도 색은 지도 테마 그대로)'],
   ['ember', '숯불 밤 시안', '짙은 숯색 어두운 메뉴 · 주황 불빛 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
@@ -73,6 +74,7 @@ const OPTS = [
   ['cim', '썸네일 아래 날짜·주제 수', [['show', '보이기'], ['hide', '숨기기']], 'show'],
   ['cbd', '썸네일 테두리', [['none', '없음'], ['line', '선']], 'none'],
   ['cgp', '썸네일 사이 간격', [['normal', '보통'], ['tight', '좁게'], ['wide', '넓게']], 'normal'],
+  ['fch', '폴더 단추 모양', [['pill', '알약'], ['square', '네모']], 'pill'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -90,11 +92,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember', 'aurora']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember', 'aurora', 'neon']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink' || k === 'ember' || k === 'aurora') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink' || k === 'ember' || k === 'aurora' || k === 'neon') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -145,7 +147,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -511,6 +513,16 @@ body.dv-stone #home{background:#f0eeeb}
 .dvpv-stone{background:#f0eeeb!important}.dvpv-stone i{background:#fff!important;border:1px solid #e2ded8}.dvpv-stone i.d{background:#57534e!important}
 body.do-cgp-tight #mapList{gap:8px!important}
 body.do-cgp-wide #mapList{gap:40px 32px!important}
+body.dv-neon{--blue:#ff4fd8;--blue-soft:#2a1530;--line:#2c2c44;--line2:#25253a}
+body.dv-neon #home{background:#0b0b12!important}
+body.dv-neon #home :is(.hbar button:not(.pri),.gchip){background:#151520;border-color:#2c2c44}
+body.dv-neon #mapList .cprev{background:#151520;box-shadow:0 0 0 1px #2c2c44}
+body.dv-neon :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(20,20,32,.95)!important;box-shadow:0 0 14px #ff4fd833!important}
+body.dv-neon dialog{background:#141420!important}
+body.dv-neon #bkNudge{background:#151520;box-shadow:0 0 0 1px #2c2c44}
+body.dv-neon :is(button.pri,.pri){color:#0b0b12;box-shadow:0 0 12px #ff4fd866}
+.dvpv-neon{background:#0b0b12!important}.dvpv-neon i{background:#151520!important;border:1px solid #2c2c44}.dvpv-neon i.d{background:#ff4fd8!important;box-shadow:0 0 8px #ff4fd8}
+body.do-fch-square .foldBar button{border-radius:6px!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
