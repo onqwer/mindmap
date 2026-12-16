@@ -724,3 +724,44 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     paint();
   }
 }
+
+/* ===== v3.25 A20: 방사형 배치 — 중심 둘레로 가지를 고리마다 펼침 (잎 수만큼 각도를 나눠 가짐) ===== */
+{
+  LAYS.push(['radial', '방사형']);
+  LY_ICON.radial = '<rect x="17" y="9" width="10" height="6" rx="2"/><path d="M22 9V4M22 15v5M17 12h-7M27 12h7M18 9l-5-5M26 9l5-5M18 15l-5 5M26 15l5 5"/>';
+  const S = id => sz.get(id) || {w: 80, h: 32};
+  COMMANDS.push(['지도 배치: 방사형', '', '레이아웃 자동 정렬 방사형 원형 둘레 radial', () => setLayout('radial')]);
+  const _la = layoutAll;
+  layoutAll = function () {
+    if (layOf() !== 'radial') return _la.apply(this, arguments);
+    LAYM = new Map(); LAYDECO = [];
+    const root = cur.nodes[cur.root]; if (!root) return;
+    const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
+    const LV = new Map(), DP = new Map();
+    const leaves = id => { if (LV.has(id)) return LV.get(id); const ks = kidsOf(cur.nodes[id]); const v = ks.length ? ks.reduce((a, k) => a + leaves(k.id), 0) : 1; LV.set(id, v); return v; };
+    const depth = id => { if (DP.has(id)) return DP.get(id); const ks = kidsOf(cur.nodes[id]); const v = ks.length ? 1 + Math.max(...ks.map(k => depth(k.id))) : 0; DP.set(id, v); return v; };
+    const total = leaves(root.id), maxD = Math.max(1, depth(root.id));
+    let maxW = 0; for (const n of Object.values(cur.nodes)) if (n.id !== root.id) maxW = Math.max(maxW, Math.min(220, S(n.id).w));
+    const g = Math.max(150, maxW + 50, (total * 48) / (2 * Math.PI * maxD));
+    const r0 = Math.max(S(root.id).w, S(root.id).h) / 2 + 40;
+    const place = (n, a0, a1, d) => {
+      const ks = kidsOf(n), L = leaves(n.id); let a = a0;
+      for (const k of ks) {
+        const span = (a1 - a0) * leaves(k.id) / L, mid = a + span / 2, r = r0 + g * (d + 0.7);
+        k.x = r1(root.x + Math.cos(mid) * r); k.y = r1(root.y + Math.sin(mid) * r);
+        k.s = Math.cos(mid) >= 0 ? 1 : -1;
+        place(k, a, a + span, d + 1); a += span;
+      }
+    };
+    place(root, -Math.PI / 2, Math.PI * 1.5, 0);
+  };
+  const _lg = linkGeo;
+  linkGeo = function (n, w) {
+    if (!(cur.auto && layOf() === 'radial')) return _lg.apply(this, arguments);
+    const p = cur.nodes[n.p], ps = S(p.id), cs = S(n.id), f = r1;
+    const dx = n.x - p.x, dy = n.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const edge = (m, s, x, y) => { const t = Math.min(s.w / 2 / (Math.abs(x) || 1e-9), s.h / 2 / (Math.abs(y) || 1e-9)); return [m.x + x * t, m.y + y * t]; };
+    const [x1, y1] = edge(p, ps, ux, uy), [x2, y2] = edge(n, cs, -ux, -uy);
+    return {d: `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, heads: []};
+  };
+}
