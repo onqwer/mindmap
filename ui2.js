@@ -857,3 +857,24 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   const _rb = renderPenBars; renderPenBars = function () { const r = _rb.apply(this, arguments); upd(); return r; };
   window.addEventListener('hashchange', () => setTimeout(upd, 0));
 }
+
+/* ===== v3.25 A23: 주제 잠금 — 🔒 표시, 잠긴 주제(와 그 가지)는 글 고치기·옮기기·지우기가 막힘 ===== */
+{
+  const lockedIn = id => subtree(id).some(k => cur.nodes[k]?.lk);
+  const toggle = () => {
+    const n = cur?.nodes[sel]; if (!n) return;
+    finishEdit(true); mark(); if (n.lk) delete n.lk; else n.lk = true; render(); save();
+    toast(n.lk ? '주제를 잠갔어요 · 고치기·옮기기·지우기가 막혀요' : '주제 잠금을 풀었어요');
+  };
+  const _se = startEdit; startEdit = function (id) { if (cur?.nodes[id]?.lk) { toast('잠긴 주제예요 · 잠금을 풀면 고칠 수 있어요'); return; } return _se.apply(this, arguments); };
+  const _dn = delNode; delNode = function (id) { if (cur?.nodes[id] && lockedIn(id)) { toast('잠긴 주제가 있어 지울 수 없어요 (잠금을 먼저 푸세요)'); return; } return _dn.apply(this, arguments); };
+  $('stage').addEventListener('pointermove', () => { if (gest?.type === 'node' && !gest.moved && cur?.nodes[gest.nid]?.lk) { gest.type = 'pan'; gest.vx = view.x; gest.vy = view.y; } }, true);
+  const _r = render; render = function () { const r = _r.apply(this, arguments); if (cur) for (const [id, el] of els) el.classList.toggle('nlocked', !!cur.nodes[id]?.lk); const b = $('nbLockN'); if (b && cur?.nodes[sel]) b.textContent = cur.nodes[sel].lk ? '잠금 풀기' : '잠그기'; return r; };
+  const box = $('nbDel')?.parentElement;
+  if (box) { const b = document.createElement('button'); b.id = 'nbLockN'; b.textContent = '잠그기'; b.onclick = toggle; box.insertBefore(b, $('nbFocus') || $('nbCopyM') || $('nbDel')); }
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.key.toLowerCase() !== 'l' || !cur?.nodes[sel] || msel.size || editing) return;
+    e.preventDefault(); e.stopImmediatePropagation(); toggle();
+  }, true);
+  COMMANDS.push(['주제 잠그기/풀기', 'Mod+Shift+L', '잠금 lock 고정 주제', toggle, () => !!cur?.nodes[sel]]);
+}
