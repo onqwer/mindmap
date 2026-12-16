@@ -123,6 +123,7 @@ async function showHome() {
   for (const m of all) if (m.trash && Date.now() - m.trash > TRASH_DAYS * 864e5) { await dbDel(m.id); window.onMapDeleted?.(m.id); }
   const trashed = all.filter(m => m.trash && Date.now() - m.trash <= TRASH_DAYS * 864e5), maps = all.filter(m => !m.trash);
   const list = $('mapList');
+  if (homeTrash && !trashed.length) homeTrash = false; // 마지막 것을 되살리면 목록으로
   if (homeTrash) { renderTrash(list, trashed); return; }
   const trashBtn = trashed.length ? `<button class="trashOpen" data-trash-open="1">휴지통 ${trashed.length}개 · 30일 뒤 지워져요</button>` : '';
   if (!maps.length) { // v3.25 M8: 빈 맵이 크게(강조), 템플릿은 보조. 예시는 자동으로 열지 않음
