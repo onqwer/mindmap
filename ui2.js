@@ -403,3 +403,85 @@ if (typeof fit === 'function') {
   window.addEventListener('online', () => $('offHint')?.remove());
   window.addEventListener('hashchange', () => setTimeout(() => { if (!navigator.onLine) show(); }, 400));
 }
+
+/* ===== v3.25 M21: 바꾸기에 [메모도 바꾸기], 찾기 결과가 메모에만 있으면 '메모' 표시 ===== */
+{
+  const row = $('replRow');
+  if (row) {
+    row.insertAdjacentHTML('beforeend', '<label id="replMemoL"><input type="checkbox" id="replMemo"> 메모도 바꾸기</label>');
+    const rx = () => { const q = $('findIn').value.trim(); return q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'gi') : null; };
+    const run = all => {
+      const re = rx(); if (!re || !findRes.length) return toast('먼저 찾을 글자를 넣으세요');
+      const to = $('replIn').value, memo = $('replMemo').checked, ids = all ? [...findRes] : [findRes[Math.max(0, findI)]];
+      mark(); let c = 0;
+      const f = s => s == null ? s : s.replace(re, () => { c++; return to; });
+      for (const id of ids) {
+        const n = cur.nodes[id], it = cur.items[id];
+        if (n) { n.t = f(n.t); if (memo && n.note) n.note = f(n.note); }
+        if (it) { it.t = f(it.t); if (it.cells) it.cells = it.cells.map(r => r.map(f)); if (memo && it.note) it.note = f(it.note); }
+      }
+      if (!c) { undoS.pop(); updateUndo(); return toast(memo ? '바꿀 글자가 없어요' : '바꿀 글자가 주제 글에 없어요. 메모에만 있으면 [메모도 바꾸기]를 켜세요'); }
+      for (const el of ielS.values()) el._sig = null;
+      render(); save(); toast(`${c}곳을 바꿨어요`); runFind();
+    };
+    $('replOne').onclick = () => run(false); $('replAll').onclick = () => run(true);
+    $('replIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); e.stopImmediatePropagation(); run(e.ctrlKey || e.metaKey); } }, true);
+  }
+  const _sfc = showFindCount;
+  showFindCount = function (q) {
+    _sfc(q);
+    const id = findRes[findI], n = id && (cur.nodes[id] || cur.items[id]); if (!n || !q) return;
+    const qq = norm($('findIn').value).trim();
+    const main = cur.nodes[id] ? norm(n.t) : norm(textOfItem(n));
+    if (qq && !main.includes(qq)) $('findCnt').insertAdjacentHTML('beforeend', ' <span class="fMemo">메모</span>');
+  };
+}
+
+/* ===== v3.25 M20: 인쇄 — 기본 한 장에 맞추기, 글자가 10pt 밑이면 경고 + [여러 장으로] ===== */
+{
+  const PG = {land: [1047, 718], port: [718, 1047]}; // A4, 여백 10mm, 96dpi 기준 px
+  const minFont = () => {
+    let m = Infinity;
+    for (const el of document.querySelectorAll('#nodes .node')) { const v = parseFloat(getComputedStyle(el).fontSize); if (v > 0) m = Math.min(m, v); }
+    return m === Infinity ? 15 : m;
+  };
+  function plan(multi) {
+    const b = bounds(); if (!b) return null;
+    const W = b.x1 - b.x0 + 80, H = b.y1 - b.y0 + 80, o = W >= H ? 'land' : 'port', [pw, ph] = PG[o];
+    const fit = Math.min(pw / W, ph / H), mf = minFont(), pt = mf * fit * 0.75;
+    if (!multi) return {o, tiles: [[0, 0, W, H]], pt, W, H};
+    const s = Math.max(fit, 10 / 0.75 / mf), tw = pw / s, th = ph / s, cols = Math.ceil(W / tw), rows = Math.ceil(H / th), tiles = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tiles.push([c * tw, r * th, tw, th]);
+    return {o, tiles, pt: mf * s * 0.75, W, H};
+  }
+  async function doPrint(multi) {
+    const p = plan(multi), blob = exportSvg({bg: '#ffffff'}); if (!p || !blob) return toast('인쇄할 내용이 없어요');
+    const svg = await blob.text(), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+    const pages = p.tiles.map(([x, y, w, h]) => `<div class="pg">${svg.replace(/viewBox="[^"]+" width="[^"]+" height="[^"]+"/, `viewBox="${vb[0] + x} ${vb[1] + y} ${w} ${h}" preserveAspectRatio="xMidYMid meet"`)}</div>`).join('');
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
+    const d = fr.contentDocument;
+    d.open(); d.write(`<!doctype html><title>${esc(titleOf(cur))}</title><style>@page{size:A4 ${p.o === 'land' ? 'landscape' : 'portrait'};margin:10mm}html,body{margin:0}.pg{width:100%;height:${p.o === 'land' ? 190 : 277}mm;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}.pg svg{width:100%;height:100%}</style>${pages}`); d.close();
+    setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('인쇄를 열지 못했어요'); } setTimeout(() => fr.remove(), 60000); }, 300);
+  }
+  const dlg = document.createElement('dialog'); dlg.id = 'printDlg';
+  document.body.appendChild(dlg);
+  function openPrint() {
+    if (!cur) return; $('moreMenu') && ($('moreMenu').hidden = true); finishEdit(true);
+    const one = plan(false); if (!one) return toast('인쇄할 내용이 없어요');
+    const multi = plan(true), low = one.pt < 10;
+    dlg.innerHTML = `<h3>인쇄</h3><p>A4 ${one.o === 'land' ? '가로' : '세로'} 한 장에 맞춰요. 가장 작은 글자 약 ${one.pt.toFixed(1)}pt</p>`
+      + (low ? `<p class="prWarn">글자가 10pt보다 작아져 읽기 어려워요. [여러 장으로]를 고르면 ${multi.tiles.length}장에 10pt 이상으로 나눠 찍어요.</p>` : '')
+      + `<div class="dlgBtns"><button data-x="close">닫기</button>${low ? '<button data-x="multi">여러 장으로</button>' : ''}<button data-x="one" class="pri">한 장에 인쇄</button></div>`;
+    dlg.showModal();
+  }
+  dlg.addEventListener('click', e => {
+    const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return;
+    dlg.close(); if (x === 'one') doPrint(false); if (x === 'multi') doPrint(true);
+  });
+  { const b = document.createElement('button'); b.id = 'mPrint'; b.textContent = '인쇄…'; b.onclick = openPrint; $('mPng')?.after(b); }
+  COMMANDS.push(['인쇄', 'Mod+P', '인쇄 print 종이', openPrint]);
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p' && cur && !$('editor').hidden) { e.preventDefault(); e.stopImmediatePropagation(); openPrint(); }
+  }, true);
+  window.openPrint = openPrint; window._printPlan = plan;
+}
