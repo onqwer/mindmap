@@ -76,7 +76,7 @@
     if (!el) { el = document.createElement('p'); el.id = 'lastBk'; $('mapList').before(el); }
     const t = ls.get('lastBackup');
     el.innerHTML = `<span></span> <button type="button" id="trashBtn">휴지통</button>`;
-    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : (document.getElementById('bkNudge') ? '' : '아직 백업한 적이 없어요');
+    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : '';
     el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
     el.querySelector('#trashBtn').onclick = openTrash;
   }
@@ -114,6 +114,7 @@
       while (st.length) { const id = st.pop(); keep.add(id); for (const c of (CH.get(id) || [])) st.push(typeof c === 'string' ? c : c.id); }
     }
     for (const el of layer.children) el.classList.toggle('ftDim', !!keep && !keep.has(el.dataset.id));
+    for (const el of $('links')?.querySelectorAll('[data-n]') || []) el.classList.toggle('ftDim', !!keep && !keep.has(el.dataset.n));
     document.body.classList.toggle('ftFocus', focusOn);
   }
   function setFocus(on) {
@@ -167,7 +168,7 @@
 #trashDlg .danger{color:#d70015}
 #trashDlg .tempty{color:var(--mut,#6b6b72);text-align:center;padding:18px 0}
 body.dv-dark #lastBk button{background:#24242C;color:#ECECF1;border-color:#3a3a44}
-#nodes .node.ftDim{opacity:.18;transition:opacity .2s}
+#nodes .node.ftDim,#links .ftDim{opacity:.18;transition:opacity .2s}
 body.ftFocus #items .item{opacity:.35}
 #histDlg{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
 #histDlg h3{margin:0 0 4px}#histDlg .tsub{margin:0 0 12px;color:var(--mut,#6b6b72);font-size:13px}
