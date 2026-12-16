@@ -51,13 +51,17 @@ async function gApi(url, opts = {}) {
   if (!haveTok()) throw Object.assign(new Error('다시 연결 필요'), {code: 'auth'});
   const r = await fetch(url, {...opts, headers: {...(opts.headers || {}), Authorization: 'Bearer ' + gTok.a}});
   if (r.status === 401) { gTok = null; localStorage.removeItem('mm:tok'); throw Object.assign(new Error('다시 연결 필요'), {code: 'auth'}); }
-  if (!r.ok) { let m = ''; try { m = (await r.json()).error?.message || ''; } catch {} throw new Error(`구글 오류 ${r.status} ${m.slice(0, 60)}`); }
+  if (!r.ok) {
+    let m = '', why = ''; try { const e = (await r.json()).error || {}; m = e.message || ''; why = e.errors?.[0]?.reason || ''; } catch {}
+    if (/storageQuotaExceeded|quotaExceeded/i.test(why) || /storage quota/i.test(m)) throw Object.assign(new Error('구글 드라이브 공간이 꽉 찼어요'), {code: 'quota'});
+    throw new Error(`구글 오류 ${r.status} ${m.slice(0, 60)}`);
+  }
   if (r.status === 204) return null;
   return (r.headers.get('content-type') || '').includes('json') ? r.json() : r.text();
 }
 
 /* ---------- 상태 표시 ---------- */
-let gBusy = false, gErr = '', gLast = ls.get('lastSync') || 0;
+let gBusy = false, gErr = '', gErrCode = '', gLast = ls.get('lastSync') || 0;
 const hhmm = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function gStat() {
   const c = $('gSync'); if (!c) return;
@@ -103,7 +107,7 @@ const syncSoon = (ms = 3000) => { clearTimeout(gTimer); gTimer = setTimeout(sync
 async function syncAll() {
   if (!gConnected() || !navigator.onLine || !haveTok()) { gStat(); return; }
   if (gBusy) { gAgain = true; return; }
-  gBusy = true; gErr = ''; gStat();
+  gBusy = true; gErr = ''; gErrCode = ''; gStat();
   let listChanged = false;
   try {
     const remote = await listRemote(), M = meta(), T = tombs();
@@ -143,7 +147,7 @@ async function syncAll() {
       M[id] = {fid: r.fid}; listChanged = true;
     }
     ls.set('meta', M); gLast = Date.now(); ls.set('lastSync', gLast);
-  } catch (e) { gErr = e.code === 'auth' ? '' : (e.message || '오류'); }
+  } catch (e) { gErr = e.code === 'auth' ? '' : (e.message || '오류'); gErrCode = e.code || ''; if (gErrCode === 'quota' && !ls.get('quotaShown')) { ls.set('quotaShown', 1); setTimeout(failSheet, 0); } }
   finally {
     gBusy = false; gStat();
     if (listChanged && !$('home').hidden) showHome();
@@ -155,6 +159,35 @@ async function syncAll() {
 window.onMapSaved = () => { if (gConnected()) syncSoon(4000); };
 window.onMapDeleted = id => { const T = tombs(); T[id] = Date.now(); ls.set('tomb', T); if (gConnected()) syncSoon(500); };
 
+/* ---------- 백업 실패 안내 (v3.36) ---------- */
+// 공간 부족: 큰 버튼 [백업 파일로 내보내기] + [드라이브 공간 비우는 법] + 작은 링크 "공간을 비운 뒤 다시 백업하기 >"
+// 그 밖의 실패(네트워크 등): 큰 버튼 [다시 백업하기]
+function failSheet() {
+  document.getElementById('bkFail')?.remove();
+  const quota = gErrCode === 'quota';
+  const d = document.createElement('dialog'); d.id = 'bkFail'; d.className = 'askDlg bkFail';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const why = quota ? '구글 드라이브 공간이 꽉 찼어요' : (gErr || '연결이 끊겼어요').replace(/^구글 오류 /, '구글 응답 ');
+  d.innerHTML = `<h3>백업하지 못했어요</h3><p class="bkWhy">까닭: ${esc(why)}</p>`
+    + `<p class="hint">이 기기의 마인드맵은 그대로 있어요.${gLast ? ' 마지막 백업 ' + hhmm(gLast) : ''}</p>`
+    + (quota
+      ? `<button class="pri bkBig" data-b="file">백업 파일로 내보내기</button><button class="bkSec" data-b="howto">드라이브 공간 비우는 법</button><a href="#" class="bkLink" data-b="retry">공간을 비운 뒤 다시 백업하기 &gt;</a>`
+      : `<button class="pri bkBig" data-b="retry">다시 백업하기</button><button class="bkSec" data-b="file">백업 파일로 내보내기</button>`)
+    + `<button class="bkClose" data-b="close">닫기</button>`;
+  document.body.appendChild(d); d.showModal();
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-b]')?.dataset.b;
+    if (!b) { if (e.target === d) d.close(); return; }
+    e.preventDefault();
+    if (b === 'howto') { d.querySelector('.bkHow') || d.querySelector('.bkSec').insertAdjacentHTML('afterend', '<ol class="bkHow"><li>휴대폰이나 PC에서 구글 드라이브를 열어요.</li><li>저장용량(남은 공간)을 눌러 큰 파일부터 봐요.</li><li>필요 없는 파일을 지우고 휴지통도 비워요.</li><li>여기로 돌아와 아래 링크로 다시 백업해요.</li></ol>'); return; }
+    d.close();
+    if (b === 'file') window.backupAll?.();
+    if (b === 'retry') { ls.set('quotaShown', 0); syncAll(); }
+  });
+  d.addEventListener('close', () => d.remove());
+}
+window.failSheet = failSheet;
+
 /* ---------- 화면 ---------- */
 $('gSync').onclick = () => {
   if (!gConnected()) {
@@ -164,7 +197,7 @@ $('gSync').onclick = () => {
   }
   if (!navigator.onLine) return toast('오프라인입니다. 연결되면 자동으로 동기화합니다');
   if (!haveTok()) { gConnect(false); return; }
-  if (gErr) { askDlg({title: '동기화 실패', msg: gErr + '\n\n다시 시도합니다.'}); syncAll(); return; }
+  if (gErr) { failSheet(); return; }
   askDlg({title: '구글 동기화', msg: `마지막 동기화 ${gLast ? hhmm(gLast) : '-'}`, buttons: [{label: '닫기'}, {label: '연결 끊기', value: 'off', kind: 'danger'}, {label: '지금 동기화', value: 'sync', kind: 'pri'}]}).then(c => {
     if (c === 'off') { gDisconnect(); toast('구글 연결을 끊었습니다 (이 기기의 마인드맵은 그대로)'); } else if (c === 'sync') syncAll();
   });

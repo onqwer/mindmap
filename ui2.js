@@ -128,7 +128,7 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
 /* ---------- 8. v3.22 주제 맥락 메뉴 (M-40): 마우스 오른쪽 클릭 · 손가락 길게 누르기 ---------- */
 {
   const cm = mkFly('ctxMenu');
-  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbSend', '다른 지도로…', ''], ['nbNlink', '노드 링크…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
+  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결하기 · 다른 주제와 관계선', ''], ['nbSend', '다른 지도로…', ''], ['nbNlink', '노드 링크…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
   const open = (id, x, y) => {
     if (!cur?.nodes[id] || mode !== 'edit' || presenting) return;
     if (sel !== id) select(id);
