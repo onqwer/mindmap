@@ -31,6 +31,7 @@ const DV = [
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
+  ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -53,6 +54,7 @@ const OPTS = [
   ['stg', '지도 바탕 색', [['auto', '지도 따라'], ['white', '흰색'], ['warm', '종이색'], ['cool', '차가운 회색']], 'auto'],
   ['hbg', '홈 화면 바탕', [['auto', '시안 따라'], ['white', '흰색'], ['grad', '그러데이션']], 'auto'],
   ['bd', '대화창 뒤 배경', [['normal', '보통'], ['blur', '흐리게'], ['clear', '투명하게']], 'normal'],
+  ['ttl', '홈 제목 크기', [['normal', '보통'], ['small', '작게'], ['large', '크게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -70,11 +72,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -125,7 +127,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -414,6 +416,17 @@ body.dv-cream #home{background:#fbf8ef}
 .dvpv-cream{background:#fbf8ef!important}.dvpv-cream i{background:#fff!important;border:1px solid #ece4cf}.dvpv-cream i.d{background:#2f3e6b!important}
 body.do-bd-blur dialog::backdrop{background:#0003!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 body.do-bd-clear dialog::backdrop{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.dv-ink{--blue:#5ec8e0;--blue-soft:#1f2b30;--line:#3a3d42;--line2:#303338}
+body.dv-ink #home{background:#121315!important}
+body.dv-ink #home :is(.hbar button:not(.pri),.gchip){background:#1e2023;border-color:#3a3d42}
+body.dv-ink #mapList .cprev{background:#1e2023;box-shadow:0 0 0 1px #3a3d42}
+body.dv-ink :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(30,32,35,.95)!important}
+body.dv-ink dialog{background:#1a1c1f!important}
+body.dv-ink #bkNudge{background:#1e2023;box-shadow:0 0 0 1px #3a3d42}
+body.dv-ink :is(button.pri,.pri){color:#121315}
+.dvpv-ink{background:#121315!important}.dvpv-ink i{background:#1e2023!important;border:1px solid #3a3d42}.dvpv-ink i.d{background:#5ec8e0!important}
+body.do-ttl-small #home h1{font-size:24px!important}
+body.do-ttl-large #home h1{font-size:46px!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
