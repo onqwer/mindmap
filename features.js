@@ -355,5 +355,48 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
     h.insertBefore(b, h.querySelector('#lyX')); lab();
   });
 
+  /* ---------- A8: 주제의 ＋를 끌어 원하는 곳에 하위 주제 놓기 (자유 배치면 그 자리, 자동 정렬이면 가지 끝) ---------- */
+  const st5 = document.createElement('style'); st5.id = 'ftStyle5';
+  st5.textContent = `#ftDragAdd{position:fixed;inset:0;pointer-events:none;z-index:60}
+#ftDragAdd line{stroke:var(--blue,#0071e3);stroke-width:2.5;stroke-dasharray:6 5}
+#ftDragAdd circle{fill:var(--blue,#0071e3);opacity:.9}
+#ftDragAdd text{font:600 12px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}`;
+  document.head.append(st5);
+  let dA = null;
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest?.('#qadd [data-q]');
+    if (!b || typeof cur === 'undefined' || !cur || !sel || !cur.nodes[sel]) return;
+    dA = {id: sel, q: b.dataset.q, x0: e.clientX, y0: e.clientY, on: false, pid: e.pointerId};
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!dA || e.pointerId !== dA.pid) return;
+    if (!dA.on && Math.hypot(e.clientX - dA.x0, e.clientY - dA.y0) < 14) return;
+    if (!dA.on) {
+      dA.on = true;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.id = 'ftDragAdd';
+      g.innerHTML = '<line/><circle r="11"/><text></text>'; document.body.append(g); dA.g = g;
+    }
+    const [l, c, t] = dA.g.children;
+    l.setAttribute('x1', dA.x0); l.setAttribute('y1', dA.y0); l.setAttribute('x2', e.clientX); l.setAttribute('y2', e.clientY);
+    c.setAttribute('cx', e.clientX); c.setAttribute('cy', e.clientY);
+    t.setAttribute('x', e.clientX + 16); t.setAttribute('y', e.clientY - 12);
+    t.textContent = cur.auto ? '놓으면 하위 주제 (자동 정렬)' : '여기에 하위 주제';
+  }, true);
+  const endDA = e => {
+    if (!dA || e.pointerId !== dA.pid) return;
+    const d = dA; dA = null; d.g?.remove();
+    if (!d.on || e.type === 'pointercancel' || !cur || !cur.nodes[d.id]) return;
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener('click', eat, {capture: true, once: true}); setTimeout(() => document.removeEventListener('click', eat, true), 400);
+    const [wx, wy] = toWorld(e.clientX, e.clientY), p = cur.nodes[d.id];
+    finishEdit(true); mark(); if (p.f) p.f = false;
+    const nid = addNode(d.id, nextOrder(d.id), d.id === cur.root ? (wx < p.x ? -1 : 1) : undefined);
+    if (!cur.auto) { const n = cur.nodes[nid]; n.x = Math.round(wx); n.y = Math.round(wy); position(); drawLinks(); }
+    save(); startEdit(nid, true);
+    if (cur.auto) toast('자동 정렬 중이라 가지 끝에 붙였어요. 자유 배치에서는 놓은 자리에 둡니다');
+  };
+  document.addEventListener('pointerup', endDA, true);
+  document.addEventListener('pointercancel', endDA, true);
+
   purge();
 })();
