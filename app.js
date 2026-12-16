@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.42.0';
+const APP_VERSION = '3.42.1';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -235,7 +235,7 @@ function openMap(m) {
   for (const el of els.values()) el.remove(); els.clear(); sz.clear();
   for (const el of ielS.values()) el.remove(); ielS.clear();
   render(); updateUndo();
-  if (m.view) { view = {...m.view}; applyView(); } else fit();
+  if (m.view) { view = {...m.view}; applyView(); if (!rootOnScreen()) fit(); } else fit(); // 다른 크기 화면에서 저장한 보기라 중심 주제가 화면 밖이면 전체 맞춤
   if (pendingEdit && m.nodes[pendingEdit]) { sel = pendingEdit; render(); startEdit(pendingEdit, false); }
   pendingEdit = null;
 }
@@ -729,6 +729,13 @@ function bounds() {
   return isFinite(x0) ? {x0, y0, x1, y1} : null;
 }
 const TOP = 112; // 위쪽 도구 막대에 가리는 높이
+// 중심 주제가 지금 화면 안에 보이는지 (좁은 화면에서 넓은 화면의 보기를 그대로 쓰면 밖으로 나감)
+function rootOnScreen() {
+  const n = cur?.nodes[cur.root]; if (!n) return true;
+  const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return true;
+  const sx = n.x * view.k + view.x, sy = n.y * view.k + view.y;
+  return sx > 20 && sx < r.width - 20 && sy > 20 && sy < r.height - 20;
+}
 function fit() {
   const r = stage.getBoundingClientRect(), b = bounds();
   const L = 70, W = r.width - L, H = r.height - TOP; // 왼쪽 도구 막대 폭 제외
