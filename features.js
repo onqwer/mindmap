@@ -375,10 +375,14 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
       busy = false;
       const els = KEEP.map($).filter(Boolean);
       for (const el of els) if (el.dataset.dodge) { el.style.removeProperty('left'); el.style.removeProperty('top'); delete el.dataset.dodge; }
-      if (!vis(rail) || ED.hidden) return;
-      const r = rail.getBoundingClientRect(), ed = ED.getBoundingClientRect();
+      if (ED.hidden) return;
+      const ed = ED.getBoundingClientRect();
+      // v3.38.1 펜 막대가 떠 있으면 확대·배치 막대는 그 아래로
+      const pd = $('penDock');
+      if (vis(pd)) { const p = pd.getBoundingClientRect(); for (const el of els) { if (el === pd || !vis(el) || el.matches('.umoved,.moved,.x')) continue; if (hit(el.getBoundingClientRect(), p)) { el.style.setProperty('top', (p.bottom - ed.top + 8) + 'px', 'important'); el.dataset.dodge = 1; } } }
+      const r = vis(rail) ? rail.getBoundingClientRect() : {left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0};
       const vert = r.height > r.width;
-      for (const el of els) {
+      for (const el of vis(rail) ? els : []) {
         if (!vis(el) || el.matches('.umoved,.moved,.x')) continue;
         const e = el.getBoundingClientRect();
         if (!hit(e, r)) continue;
