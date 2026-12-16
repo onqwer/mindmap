@@ -819,13 +819,23 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
 /* ===== v3.25 A14: 주제를 지우면 아래 띠에 [되돌리기] (6초) ===== */
 {
   let t = 0;
-  const show = (name, n) => {
+  const band = html => {
     $('delHint')?.remove(); clearTimeout(t);
     const b = document.createElement('div'); b.id = 'delHint'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span>'${esc(name)}'${n > 1 ? ` 가지(주제 ${n}개)` : ''}를 지웠어요</span><button data-dh="u">되돌리기</button><button data-dh="x" aria-label="닫기">✕</button>`;
+    b.innerHTML = `<span>${html}</span><button data-dh="u">되돌리기</button><button data-dh="x" aria-label="닫기">✕</button>`;
     b.addEventListener('click', e => { const k = e.target.closest('[data-dh]')?.dataset.dh; if (!k) return; if (k === 'u') { undo(); render(); save(); toast('되돌렸어요'); } b.remove(); });
     for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation());
     $('editor').appendChild(b); t = setTimeout(() => b.remove(), 6000);
+  };
+  const show = (name, n) => band(`'${esc(name)}'${n > 1 ? ` 가지(주제 ${n}개)` : ''}를 지웠어요`);
+  window.undoBand = band;
+  // A19: 끌어서 다른 주제 위에 놓아 부모를 바꾸면 같은 띠로 알리고 [되돌리기]
+  const nm = id => (cur.nodes[id]?.t || '').split('\n')[0] || '빈 주제';
+  const _drop = dropNode;
+  dropNode = function (g) {
+    const n = cur?.nodes[g?.nid], p0 = n?.p;
+    _drop.apply(this, arguments);
+    if (n && g.target && cur.nodes[g.nid] && p0 !== g.target) band(`'${esc(nm(g.nid))}' 주제를 '${esc(nm(g.target))}' 아래로 옮겼어요`);
   };
   const watch = () => {
     if (!cur || !sel || !cur.nodes[sel] || sel === cur.root) return;
