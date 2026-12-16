@@ -573,3 +573,29 @@ if (typeof fit === 'function') {
   $('mapList').addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; e.stopImmediatePropagation(); pick(b.dataset.fold); }, true);
   const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); await paint(); return r; };
 }
+
+/* ===== v3.25 M15: 개요 패널 키보드 — ↑↓ 옮기기, ← 접기/부모, → 펼치기/첫 자식 ===== */
+{
+  const body = $('lyBody');
+  if (body) {
+    body.tabIndex = 0; body.setAttribute('aria-label', '개요 목록 (↑↓ 옮기기 · ← 접기 · → 펼치기)');
+    body.addEventListener('click', () => body.focus({preventScroll: true}));
+    const kidsOf = id => (index().get(id) || []);
+    window.addEventListener('keydown', e => {
+      if (document.activeElement !== body || !cur || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const rows = [...body.querySelectorAll('[data-go]')].map(r => r.dataset.go); if (!rows.length) return;
+      const i = rows.indexOf(sel);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const j = i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); goToElem(rows[j]); }
+      else {
+        const n = cur.nodes[sel]; if (!n) { if (i < 0) goToElem(rows[0]); return; }
+        const kids = kidsOf(n.id);
+        if (e.key === 'ArrowLeft') { if (kids.length && !n.f) toggleFold(n.id); else if (n.p && cur.nodes[n.p]) goToElem(n.p); }
+        else if (e.key === 'ArrowRight') { if (kids.length && n.f) toggleFold(n.id); else if (kids.length) { const nx = rows[i + 1]; goToElem(cur.nodes[nx]?.p === n.id ? nx : kids[0].id); } }
+        else if (e.key === 'Enter') { setLayers(false); select(n.id); }
+      }
+      setTimeout(() => { renderLayers(); body.querySelector('.lyr.on')?.scrollIntoView?.({block: 'nearest'}); body.focus({preventScroll: true}); }, 0);
+    }, true);
+  }
+}
