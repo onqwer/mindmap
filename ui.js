@@ -150,9 +150,14 @@ function inspTopicHTML() {
     + (isRoot ? '<p class="insphint rhead"><b>중심 주제</b> · 색·모양을 바꿔도 가지 색은 그대로예요.</p>' : '')
     + (txt ? '<div class="rgrp"><h5>글꼴</h5>'
       + `<div class="rrow"><select data-sel="font" class="wide" title="글꼴 (지도 전체)">${FONTS.map(([k, name]) => `<option value="${k}"${fk === k ? ' selected' : ''}>${name}</option>`).join('')}</select></div>`
-      + '<div class="rrow">' + optList('fs', fsOpts, fsVals, '글자 크기', (l, k) => k === 'auto' && effOne ? `자동 (${effOne})` : l).replace('<select', '<select class="num"')
-        + '<button data-fstep="1" class="rb" title="글자 크게">가<sup>▲</sup></button><button data-fstep="-1" class="rb" title="글자 작게">가<sup>▼</sup></button>'
-        + optList('fw', WEIGHTS, fwVals, '글자 굵기') + '</div></div>' : '')
+      + (() => { // v3.25 M16: 글자 크기는 작게·보통·크게 3단계, 숫자는 [더 보기] 안에
+        const st = same([...N.map(x => fszOf(x)), ...IT.map(i => fszOf(i))]);
+        return `<div class="rrow fs3" role="group" aria-label="글자 크기">${[['s', '작게'], ['m', '보통'], ['l', '크게']].map(([k, l]) => `<button data-fsz="${k}" class="${st === k ? 'on' : ''}" aria-pressed="${st === k}">${l}</button>`).join('')}</div>`
+          + `<details class="fsMore"${st === 'x' || fsMoreOpen ? ' open' : ''}><summary>더 보기 · 숫자로</summary><div class="rrow">`
+          + optList('fs', fsOpts, fsVals, '글자 크기', (l, k) => k === 'auto' && effOne ? `자동 (${effOne})` : l).replace('<select', '<select class="num"')
+          + '<button data-fstep="1" class="rb" title="글자 크게">가<sup>▲</sup></button><button data-fstep="-1" class="rb" title="글자 작게">가<sup>▼</sup></button></div></details>';
+      })()
+        + '<div class="rrow">' + optList('fw', WEIGHTS, fwVals, '글자 굵기') + '</div></div>' : '')
     + '<div class="rgrp"><h5>색</h5><div class="rrow">'
       + cBtn('c', '가지 색', N.length) + cBtn('fc', '채우기 색', N.length || IF.length) + cBtn('bc', '테두리 색', N.length || IB.length) + '</div>'
       + (inspPop && ((inspPop === 'c' && N.length) || (inspPop === 'fc' && (N.length || IF.length)) || (inspPop === 'bc' && (N.length || IB.length))) ? palette(inspPop) : '') + '</div>'
@@ -162,6 +167,23 @@ function inspTopicHTML() {
     + (multi || !n ? '' : '<button class="all" data-all="1">이 크기·굵기·모양·선을 모든 주제에 적용</button>')
     + (anySet ? `<button class="all ghost" data-reset="1">${multi ? '고른 것을' : '이 주제를'} 기본으로 되돌리기</button>` : '')
     ;
+}
+// v3.25 M16: 글자 3단계. 단계 기본 크기(중심 22·첫 가지 17·그 아래 15·넷째부터 14, 요소는 종류 기본)의 0.85배·1배·1.25배
+let fsMoreOpen = false;
+function fszBase(x) {
+  if (cur.nodes[x.id] === x) { let d = 0, p = x.p; while (p && cur.nodes[p] && d < 4) { d++; p = cur.nodes[p].p; } return x.p ? [22, 17, 15, 14, 14][d] : 22; }
+  return x.k === 'sticky' ? 18 : x.k === 'text' ? 20 : 16;
+}
+function fszOf(x) {
+  const isN = cur.nodes[x.id] === x;
+  if (!x.fs) return isN && cur.st?.fs && cur.st.fs !== 'auto' ? 'x' : 'm';
+  const b = fszBase(x); return x.fs === Math.round(b * 0.85) ? 's' : x.fs === Math.round(b * 1.25) ? 'l' : x.fs === b ? 'm' : 'x';
+}
+function applyFsz(k) {
+  const N = inspTargets().map(id => cur.nodes[id]).filter(Boolean), I = inspItems().filter(it => TEXT_K.includes(it.k)); if (!N.length && !I.length) return;
+  mark();
+  for (const x of [...N, ...I]) { if (k === 'm') delete x.fs; else x.fs = Math.round(fszBase(x) * (k === 's' ? 0.85 : 1.25)); }
+  render(); save(); inspRender();
 }
 // 보드 요소에 같은 서식 적용 (주제와 함께 쓸 수 있는 것만)
 function applyItemsFmt(I, d) {
@@ -201,6 +223,7 @@ function applyFmt(d) {
   }
   render(); save(); inspRender();
 }
+insp.addEventListener('toggle', e => { if (e.target.classList?.contains('fsMore')) fsMoreOpen = e.target.open; }, true);
 let inspRaf = 0;
 function inspRender() {
   if (!cur || insp.hidden) return;
@@ -222,6 +245,7 @@ insp.addEventListener('click', e => {
   if (b.dataset.deffont) { ls.set('defFont', b.dataset.deffont); toast(`새 지도 기본 글꼴: ${fontOf({font: b.dataset.deffont})[1]}`); inspRender(); return; }
   if (b.dataset.ly) { setLayout(b.dataset.ly); inspRender(); return; }
   if (b.dataset.pop) { inspPop = inspPop === b.dataset.pop ? null : b.dataset.pop; inspRender(); return; } // 색 목록 열고 닫기
+  if (b.dataset.fsz) { applyFsz(b.dataset.fsz); return; }
   const d = {...b.dataset};
   if (['c', 'fc', 'bc'].some(k => d[k] !== undefined)) inspPop = null; // 색을 고르면 목록 닫음
   applyFmt(d);
