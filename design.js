@@ -39,6 +39,7 @@ const DV = [
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
+  ['olive', '올리브 밤 시안', '짙은 올리브 어두운 메뉴 · 연둣빛 강조 (지도 색은 지도 테마 그대로)'],
   ['aurora', '오로라 밤 시안', '짙은 남청 어두운 메뉴 · 민트빛 강조 (지도 색은 지도 테마 그대로)'],
   ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 테마 그대로)'],
   ['neon', '네온 밤 시안', '아주 어두운 남보라 메뉴 · 분홍 네온 강조 · 은은한 빛 (지도 색은 지도 테마 그대로)'],
@@ -77,6 +78,7 @@ const OPTS = [
   ['cgp', '썸네일 사이 간격', [['normal', '보통'], ['tight', '좁게'], ['wide', '넓게']], 'normal'],
   ['fch', '폴더 단추 모양', [['pill', '알약'], ['square', '네모']], 'pill'],
   ['cnw', '썸네일 이름 굵기', [['bold', '굵게'], ['normal', '보통']], 'bold'],
+  ['htw', '홈 제목 굵기', [['bold', '굵게'], ['light', '가늘게']], 'bold'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -94,11 +96,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember', 'aurora', 'neon']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember', 'aurora', 'neon', 'olive']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink' || k === 'ember' || k === 'aurora' || k === 'neon') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink' || k === 'ember' || k === 'aurora' || k === 'neon' || k === 'olive') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -149,7 +151,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -531,7 +533,17 @@ body.dv-ice #stage{background-color:#f7fafc!important;background-image:radial-gr
 body.dv-ice :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #d6e3ea!important;box-shadow:0 2px 10px #3b6e8f17!important}
 body.dv-ice #home{background:#eef4f7}
 .dvpv-ice{background:#eef4f7!important}.dvpv-ice i{background:#fff!important;border:1px solid #d6e3ea}.dvpv-ice i.d{background:#3b6e8f!important}
-body.do-cnw-normal .cinfo b{font-weight:500!important}`;
+body.do-cnw-normal .cinfo b{font-weight:400!important}
+body.dv-olive{--blue:#c5d36a;--blue-soft:#2a2e18;--line:#363a26;--line2:#2e3220}
+body.dv-olive #home{background:#12140c!important}
+body.dv-olive #home :is(.hbar button:not(.pri),.gchip){background:#1d2014;border-color:#363a26}
+body.dv-olive #mapList .cprev{background:#1d2014;box-shadow:0 0 0 1px #363a26}
+body.dv-olive :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(29,32,20,.95)!important}
+body.dv-olive dialog{background:#181b10!important}
+body.dv-olive #bkNudge{background:#1d2014;box-shadow:0 0 0 1px #363a26}
+body.dv-olive :is(button.pri,.pri){color:#12140c}
+.dvpv-olive{background:#12140c!important}.dvpv-olive i{background:#1d2014!important;border:1px solid #363a26}.dvpv-olive i.d{background:#c5d36a!important}
+body.do-htw-light #home h1{font-weight:300!important}`;
 document.head.appendChild(st);
 applyDV(); applyOpt();
 }
