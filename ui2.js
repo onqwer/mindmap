@@ -523,3 +523,53 @@ if (typeof fit === 'function') {
   const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); apply(); return r; };
   apply();
 }
+
+/* ===== v3.25 M12: 폴더 2단계 — 지도에 '상위' 또는 '상위/하위' 폴더, 목록 위 칩으로 거르기 ===== */
+{
+  let curFold = ls.get('homeFold') || '';
+  const tools = $('homeTools');
+  const bar = document.createElement('div'); bar.className = 'foldBar'; tools.prepend(bar);
+  const clean = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean).slice(0, 2).join('/');
+  const inFold = (f, c) => !c || f === c || f.startsWith(c + '/');
+  async function paint() {
+    const list = $('mapList'); if (list.querySelector('.trashHead')) { bar.innerHTML = ''; return; }
+    const maps = (await dbAll()).filter(m => !m.trash), byId = new Map(maps.map(m => [m.id, m]));
+    const all = [...new Set(maps.map(m => clean(m.folder)).filter(Boolean))];
+    const tops = [...new Set(all.map(f => f.split('/')[0]))].sort();
+    if (curFold && !all.some(f => inFold(f, curFold))) curFold = '';
+    const top = curFold.split('/')[0], subs = top ? [...new Set(all.filter(f => f.startsWith(top + '/')).map(f => f.split('/')[1]))].sort() : [];
+    const chip = (f, l) => `<button data-fold-go="${esc(f)}" class="${f === curFold ? 'on' : ''}">${esc(l)}</button>`;
+    bar.innerHTML = !tops.length ? '' : !top ? chip('', '전체') + tops.map(t => chip(t, t)).join('')
+      : `<button data-fold-go="" class="back">‹ 전체</button>${chip(top, top)}${subs.length ? '<span class="fsep">›</span>' + subs.map(s => chip(top + '/' + s, s)).join('') : ''}`;
+    for (const c of list.querySelectorAll('.card[data-id]')) {
+      const m = byId.get(c.dataset.id); if (!m) continue; const f = clean(m.folder);
+      c.hidden = !inFold(f, curFold);
+      if (!c.querySelector('.cfold')) c.querySelector('.cdel')?.insertAdjacentHTML('beforebegin', `<button class="cfold" data-fold="${m.id}" title="폴더 고르기">${f ? esc(f.replace('/', ' › ')) : '폴더'}</button>`);
+    }
+  }
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-fold-go]'); if (!b) return; curFold = b.dataset.foldGo; ls.set('homeFold', curFold); paint(); });
+  async function pick(id) {
+    const m = await dbGet(id); if (!m) return;
+    const all = [...new Set((await dbAll()).filter(x => !x.trash).map(x => clean(x.folder)).filter(Boolean))].sort();
+    const now = clean(m.folder);
+    const d = document.createElement('dialog'); d.className = 'foldDlg';
+    d.innerHTML = `<h3>'${esc(titleOf(m))}' 폴더</h3>
+      <div class="fl"><label><input type="radio" name="fd" value=""${now ? '' : ' checked'}> 폴더 없음</label>${all.map(f => `<label><input type="radio" name="fd" value="${esc(f)}"${f === now ? ' checked' : ''}> ${esc(f.replace('/', ' › '))}</label>`).join('')}</div>
+      <label class="fnew">새 폴더 <input type="text" placeholder="예: 업무 또는 업무/회의 (2단계까지)" autocomplete="off"></label>
+      <div class="dlgBtns"><button data-x="0">취소</button><button data-x="1" class="pri">옮기기</button></div>`;
+    document.body.appendChild(d); d.showModal();
+    const inp = d.querySelector('.fnew input');
+    inp.addEventListener('input', () => { if (inp.value.trim()) d.querySelectorAll('input[name="fd"]').forEach(r => r.checked = false); });
+    d.addEventListener('click', async e => {
+      const x = e.target.closest('[data-x]')?.dataset.x; if (x == null) return;
+      if (x === '1') {
+        if ((inp.value.match(/\//g) || []).length > 1) { toast('폴더는 2단계까지만 만들 수 있어요'); return; }
+        const v = inp.value.trim() ? clean(inp.value) : (d.querySelector('input[name="fd"]:checked')?.value ?? now);
+        if (v !== now) { if (v) m.folder = v; else delete m.folder; m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); toast(v ? `'${v.replace('/', ' › ')}' 폴더로 옮겼어요` : '폴더에서 뺐어요'); }
+      }
+      d.close(); d.remove(); showHome();
+    });
+  }
+  $('mapList').addEventListener('click', e => { const b = e.target.closest('[data-fold]'); if (!b) return; e.stopImmediatePropagation(); pick(b.dataset.fold); }, true);
+  const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); await paint(); return r; };
+}
