@@ -1094,6 +1094,15 @@ body:has(#penDock:not([hidden]):not(.moved)) #toast{top:calc(env(safe-area-inset
 .gic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .mtPick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .pv-std{background:#F4F5F8}.pv-std i{border-radius:50%;background:#D5D7DF}.pv-std i:first-child{background:#E6E5FA;box-shadow:inset 0 0 0 1.5px var(--a)}
+
+/* ===== v3.25 디자인 시안 반영 · 묶음1: 보조 글자색·대비 (시안 보조 글자색 #5A5A64, 글자 대비 4.5 이상) =====
+   흰 바탕 대비: #5A5A64 = 6.9 · 이전 #9a9da3 = 2.7, #8e8e93 = 3.3, #6d6d72 = 5.0 → 보조 글자는 모두 --mut 하나로 */
+:root{--mut:#5A5A64}
+body.ui-dark #editor:not(.th-dark) :is(.node,.notepin,.stk){--mut:#5A5A64}
+::placeholder{color:var(--mut);opacity:1}
+.tx.ph:empty::before,.editing .tx:empty::before{color:var(--mut)}
+:is(#expDlg label,#diagDlg .dmsg,.inspbody h4,.inspbody .rgrp h5,#editor #dateFly small,#mapList .cinfo small,#mapList .empty,#ctxMenu .ui2list button small,dialog .hint,#zoomFly .ui2list small,.menu small){color:var(--mut)}
+body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(--mut)}
 </style>
 </head>
 <body>
