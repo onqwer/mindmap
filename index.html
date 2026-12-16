@@ -1307,6 +1307,11 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
   #layers .lyGrab{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:64px;height:22px;border:0;background:none;padding:0;min-height:0}
   #layers .lyGrab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:#c7c7cc}
 }
+/* ===== v3.25 묶음29: 지운 뒤 되돌리기 띠 (A14) ===== */
+#delHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:40;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:6px 6px 6px 14px;border-radius:999px;background:#2b2f36ee;color:#fff;font-size:14px;box-shadow:0 4px 14px #0003}
+#delHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#delHint button{flex:none;border:0;border-radius:999px;min-height:32px;padding:0 12px;background:none;color:#fff}
+#delHint [data-dh="u"]{background:#fff;color:#1d1d1f;font-weight:600}
 </style>
 </head>
 <body>

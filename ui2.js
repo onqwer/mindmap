@@ -815,3 +815,24 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     new MutationObserver(() => { if (ly.hidden) set(false); }).observe(ly, {attributes: true, attributeFilter: ['hidden']});
   }
 }
+
+/* ===== v3.25 A14: 주제를 지우면 아래 띠에 [되돌리기] (6초) ===== */
+{
+  let t = 0;
+  const show = (name, n) => {
+    $('delHint')?.remove(); clearTimeout(t);
+    const b = document.createElement('div'); b.id = 'delHint'; b.setAttribute('role', 'status');
+    b.innerHTML = `<span>'${esc(name)}'${n > 1 ? ` 가지(주제 ${n}개)` : ''}를 지웠어요</span><button data-dh="u">되돌리기</button><button data-dh="x" aria-label="닫기">✕</button>`;
+    b.addEventListener('click', e => { const k = e.target.closest('[data-dh]')?.dataset.dh; if (!k) return; if (k === 'u') { undo(); render(); save(); toast('되돌렸어요'); } b.remove(); });
+    for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation());
+    $('editor').appendChild(b); t = setTimeout(() => b.remove(), 6000);
+  };
+  const watch = () => {
+    if (!cur || !sel || !cur.nodes[sel] || sel === cur.root) return;
+    const id = sel, name = (cur.nodes[id].t || '').split('\n')[0] || '빈 주제', n = subtree(id).length, before = Object.keys(cur.nodes).length;
+    setTimeout(() => { if (cur && !cur.nodes[id] && Object.keys(cur.nodes).length < before) show(name, n); }, 0);
+  };
+  document.addEventListener('click', e => { if (e.target.closest('#nbDel,[data-cm="nbDel"]')) watch(); }, true);
+  document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !editing && !e.target.closest?.('input,textarea,[contenteditable]')) watch(); }, true);
+  window.addEventListener('hashchange', () => $('delHint')?.remove());
+}
