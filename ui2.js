@@ -836,3 +836,24 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !editing && !e.target.closest?.('input,textarea,[contenteditable]')) watch(); }, true);
   window.addEventListener('hashchange', () => $('delHint')?.remove());
 }
+
+/* ===== v3.25 A22: 지금 쓰는 도구를 위 가운데 작은 칩으로 (펜·형광펜·지우개 / 글 쓰는 중) ===== */
+{
+  const chip = document.createElement('div'); chip.id = 'toolChip'; chip.hidden = true; chip.setAttribute('role', 'status');
+  $('editor').appendChild(chip);
+  for (const ev of ['pointerdown', 'mousedown']) chip.addEventListener(ev, e => e.stopPropagation());
+  chip.addEventListener('click', e => { if (!e.target.closest('[data-tc]')) return; if (mode === 'ink') setMode('edit'); else finishEdit(true); upd(); });
+  function upd() {
+    if (!cur || $('editor').hidden || presenting) { chip.hidden = true; return; }
+    let txt = '';
+    if (mode === 'ink') txt = pen.t === 'er' ? '지우개' : pen.t === 'hl' ? '형광펜' : '펜으로 쓰는 중';
+    else if (editing && cur.nodes[editing]) txt = '글 쓰는 중';
+    chip.hidden = !txt; if (!txt) return;
+    chip.innerHTML = `<i class="dot${mode === 'ink' && pen.t !== 'er' ? '' : ' plain'}" style="${mode === 'ink' && pen.t !== 'er' ? `background:${esc(pen.c || '#1d1d1f')}` : ''}"></i><span>${txt}</span><button data-tc="1">${mode === 'ink' ? '끝내기' : '쓰기 끝'}</button>`;
+  }
+  const _sm = setMode; setMode = function () { const r = _sm.apply(this, arguments); upd(); return r; };
+  const _se = startEdit; startEdit = function () { const r = _se.apply(this, arguments); upd(); return r; };
+  const _fe = finishEdit; finishEdit = function () { const r = _fe.apply(this, arguments); upd(); return r; };
+  const _rb = renderPenBars; renderPenBars = function () { const r = _rb.apply(this, arguments); upd(); return r; };
+  window.addEventListener('hashchange', () => setTimeout(upd, 0));
+}

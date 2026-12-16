@@ -1312,6 +1312,14 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 #delHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #delHint button{flex:none;border:0;border-radius:999px;min-height:32px;padding:0 12px;background:none;color:#fff}
 #delHint [data-dh="u"]{background:#fff;color:#1d1d1f;font-weight:600}
+/* ===== v3.25 묶음30: 지금 도구 칩 (A22) ===== */
+#toolChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:13;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:999px;background:#fffffff2;border:1px solid var(--line2,#e5e5ea);box-shadow:0 2px 10px #0002;font-size:13px;color:var(--ink)}
+#toolChip .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#toolChip .dot.plain{background:none;border:1.5px solid var(--mut)}
+#toolChip button{border:0;border-radius:999px;min-height:30px;padding:0 12px;background:var(--blue,#0a84ff);color:#fff;font-weight:600}
+#editor:has(#toolChip:not([hidden])) #focusBand{top:calc(env(safe-area-inset-top) + 108px)}
+.present #toolChip{display:none!important}
+.ui-dark #toolChip{background:#23262df2;color:#e9ebef;border-color:#3a3e47}
 </style>
 </head>
 <body>
