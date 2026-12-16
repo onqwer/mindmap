@@ -17,6 +17,8 @@ const DV = [
   ['mono', '흑백 시안', '회색 바탕 · 검은 강조 · 색 없는 막대'],
   ['sky', '하늘 시안', '맑은 하늘색 바탕 · 파랑 강조 · 흰 막대'],
   ['rose', '장미 시안', '연분홍 바탕 · 장밋빛 강조 · 흰 막대'],
+  ['lav', '라벤더 시안', '연보라 바탕 · 보라 강조 · 흰 막대'],
+  ['lemon', '레몬 시안', '연노랑 바탕 · 겨자색 강조 · 흰 막대'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -28,6 +30,7 @@ const OPTS = [
   ['font', '메뉴 글꼴', [['sys', '기본'], ['round', '둥글게'], ['serif', '명조']], 'sys'],
   ['motion', '움직임', [['on', '보통'], ['off', '줄이기']], 'on'],
   ['shadow', '그림자', [['normal', '보통'], ['none', '없음'], ['deep', '진하게']], 'normal'],
+  ['label', '도구 이름', [['show', '보이기'], ['hide', '숨기기']], 'show'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -98,7 +101,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -261,11 +264,22 @@ body.dv-rose{--bg:#fbeef1;--blue:#c2456b;--blue-soft:#f8dfe6}
 body.dv-rose #stage{background-color:#fdf3f5!important;background-image:radial-gradient(circle,#efcdd6 1.1px,transparent 1.3px)!important}
 body.dv-rose :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #f1d3dc!important;box-shadow:0 2px 8px #c2456b1f!important}
 body.dv-rose #home{background:#fbeef1}
+body.dv-lav{--bg:#f2effa;--blue:#6a4fc9;--blue-soft:#e7e1f8}
+body.dv-lav #stage{background-color:#f6f4fc!important;background-image:radial-gradient(circle,#d8d0f0 1.1px,transparent 1.3px)!important}
+body.dv-lav :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #ddd5f3!important;box-shadow:0 2px 8px #6a4fc91f!important}
+body.dv-lav #home{background:#f2effa}
+body.dv-lemon{--bg:#fbf8e6;--blue:#9a7400;--blue-soft:#f6eec4}
+body.dv-lemon #stage{background-color:#fdfbee!important;background-image:radial-gradient(circle,#eadfa8 1.1px,transparent 1.3px)!important}
+body.dv-lemon :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #eee3b3!important;box-shadow:0 2px 8px #9a74001f!important}
+body.dv-lemon #home{background:#fbf8e6}
+body.do-label-hide #rail button{font-size:0!important;gap:0!important;min-height:42px!important;justify-content:center}
 /* 그림자 */
 body.do-shadow-none :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog){box-shadow:none!important}
 body.do-shadow-deep :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){box-shadow:0 6px 22px #0000003a,0 1px 3px #00000026!important}
 .dvpv-sky{background:#e8f2fb!important}.dvpv-sky i{background:#fff!important;border:1px solid #cfe0f3}.dvpv-sky i.d{background:#1f6fd1!important}
 .dvpv-rose{background:#fbeef1!important}.dvpv-rose i{background:#fff!important;border:1px solid #f1d3dc}.dvpv-rose i.d{background:#c2456b!important}
+.dvpv-lav{background:#f2effa!important}.dvpv-lav i{background:#fff!important;border:1px solid #ddd5f3}.dvpv-lav i.d{background:#6a4fc9!important}
+.dvpv-lemon{background:#fbf8e6!important}.dvpv-lemon i{background:#fff!important;border:1px solid #eee3b3}.dvpv-lemon i.d{background:#9a7400!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
