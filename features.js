@@ -355,5 +355,50 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
     h.insertBefore(b, h.querySelector('#lyX')); lab();
   });
 
+
+  /* v3.34.2 세로 도구 모음과 왼쪽 막대(확대·자동 정렬/시간 배치·펜) 겹침 피하기
+     모든 디자인 버전·가로·세로: 막대가 도구 모음과 겹치면 도구 모음 옆(세로)이나 아래(가로)로 비켜 둠.
+     사용자가 직접 옮긴 막대(.umoved·.moved·.x)는 건드리지 않음. */
+  {
+    const rail = $('rail'), ED = $('editor');
+    const KEEP = ['zoomBar', 'brPill', 'penDock'];
+    const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const vis = el => el && !el.hidden && el.offsetParent !== null && el.getClientRects().length;
+    let busy = false;
+    const fix = () => {
+      busy = false;
+      const els = KEEP.map($).filter(Boolean);
+      for (const el of els) if (el.dataset.dodge) { el.style.removeProperty('left'); el.style.removeProperty('top'); delete el.dataset.dodge; }
+      if (!vis(rail) || ED.hidden) return;
+      const r = rail.getBoundingClientRect(), ed = ED.getBoundingClientRect();
+      const vert = r.height > r.width;
+      for (const el of els) {
+        if (!vis(el) || el.matches('.umoved,.moved,.x')) continue;
+        const e = el.getBoundingClientRect();
+        if (!hit(e, r)) continue;
+        if (vert) {
+          const x = r.right - ed.left + 8;
+          if (r.left - ed.left > ed.width / 2) el.style.setProperty('left', Math.max(8, r.left - ed.left - e.width - 8) + 'px', 'important');
+          else el.style.setProperty('left', x + 'px', 'important');
+        } else el.style.setProperty('top', (r.bottom - ed.top + 8) + 'px', 'important');
+        el.dataset.dodge = 1;
+      }
+      // 비켜 둔 막대끼리 다시 겹치면 아래로 차례로 내림
+      const moved = els.filter(el => el.dataset.dodge && vis(el)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      for (let i = 1; i < moved.length; i++) {
+        const a = moved[i - 1].getBoundingClientRect(), b = moved[i].getBoundingClientRect();
+        if (hit(a, b)) moved[i].style.setProperty('top', (a.bottom - ed.top + 8) + 'px', 'important');
+      }
+    };
+    const later = () => { if (!busy) { busy = true; requestAnimationFrame(() => requestAnimationFrame(fix)); } };
+    const mo = new MutationObserver(later);
+    if (rail) mo.observe(rail, {attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: true});
+    mo.observe(document.body, {attributes: true, attributeFilter: ['class']});
+    for (const id of KEEP) { const el = $(id); if (el) mo.observe(el, {attributes: true, attributeFilter: ['class', 'hidden']}); }
+    if (ED) mo.observe(ED, {attributes: true, attributeFilter: ['hidden']});
+    addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('hashchange', later);
+    later(); setTimeout(later, 600);
+  }
+
   purge();
 })();
