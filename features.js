@@ -284,14 +284,20 @@ body.dv-dark #expLoss{color:#ffb366}`;
     const on = ed && !ed.hidden && typeof cur !== 'undefined' && cur;
     const ink = on && ed.classList.contains('inkmode');
     const typing = on && !ink && document.querySelector('#nodes .node.editing');
-    const k = ink ? 'ink' : typing ? 'type' : '';
+    const seg = ink && typeof fingerSegHTML === 'function' && phoneUI() ? fingerSegHTML(true) : '';
+    const k = (ink ? 'ink' : typing ? 'type' : '') + (seg ? ':' + fingerMode() : '');
     if (k === toolKey) return; toolKey = k;
     tool.hidden = !k; if (!k) return;
+    tool.classList.toggle('fm', !!seg);
+    if (seg) { tool.innerHTML = seg; return; } // v3.38 휴대폰: 안내 알약이 "손가락으로 [쓰기 | 이동]" 바꾸기 단추
+    if (!tool.querySelector('button:not(.fmB)')) tool.innerHTML = '<i></i><span></span><button type="button"></button>';
     tool.querySelector('span').textContent = ink ? '펜으로 쓰는 중' : '주제 글 쓰는 중';
     tool.querySelector('button').textContent = ink ? '선택으로' : '다 썼어요';
   }
   tool.addEventListener('pointerdown', e => e.preventDefault());
-  tool.querySelector('button').addEventListener('click', () => {
+  window.toolUIRefresh = () => { toolKey = '#'; toolUI(); };
+  tool.addEventListener('click', e => {
+    if (!e.target.closest('button') || e.target.closest('[data-fm]')) return;
     if (toolKey === 'ink') { if (typeof setMode === 'function') setMode('edit'); }
     else if (typeof finishEdit === 'function') finishEdit();
     toolUI();

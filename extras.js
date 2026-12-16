@@ -979,7 +979,7 @@ COMMANDS.push(['펜슬로 바로 쓰기 켜기/끄기', '', '애플펜슬 필기
    이 기기에서 애플펜슬을 쓴 적이 있으면 손바닥이 그려지지 않게 손가락 필기는 하지 않는다. */
 const fingerDraws = () => mode === 'ink' && fingerMode() === 'write';
 document.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'pen' && !ls.get('penSeen')) { ls.set('penSeen', 1); localStorage.removeItem('mm:fingerMode'); renderPenBars(); penDockUI(); toast('펜슬이 닿아서 손가락은 이동으로 바꿨어요'); }
+  if (e.pointerType === 'pen' && !ls.get('penSeen')) { ls.set('penSeen', 1); localStorage.removeItem('mm:fingerMode'); renderPenBars(); penDockUI(); window.toolUIRefresh?.(); toast('펜슬이 닿아서 손가락은 이동으로 바꿨어요'); }
   if (e.pointerType !== 'touch' || !cur || presenting || $('editor').hidden || !e.target.closest('#stage')) return;
   // 손가락으로 그리던 중 두 번째 손가락 → 그리던 획을 버리고 확대·이동으로
   if (gest?.finger) {
@@ -1001,7 +1001,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-fm]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
-  ls.set('fingerMode', b.dataset.fm); renderPenBars(); penDockUI();
+  ls.set('fingerMode', b.dataset.fm); renderPenBars(); penDockUI(); window.toolUIRefresh?.();
   toast(b.dataset.fm === 'write' ? '손가락 하나로 써요 · 두 손가락은 이동' : '손가락은 화면 이동 · 쓰기는 펜슬로');
 }, true);
 
