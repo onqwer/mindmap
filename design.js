@@ -27,6 +27,7 @@ const DV = [
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['slate', '슬레이트 시안', '차분한 청회색 바탕 · 짙은 청회색 강조 · 흰 막대'],
   ['sage', '세이지 시안', '차분한 회녹색 바탕 · 짙은 세이지 강조 · 흰 막대'],
+  ['matcha', '말차 시안', '연한 말차색 바탕 · 짙은 연두 강조 · 흰 막대'],
   ['sunset', '노을 시안', '노을빛 그러데이션 바탕 · 진한 주홍 강조 · 흰 막대'],
   ['amber', '호박 시안', '따뜻한 호박빛 바탕 · 진한 황갈색 강조 · 흰 막대'],
   ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
@@ -65,6 +66,7 @@ const OPTS = [
   ['hbt', '홈 위 단추 모양', [['auto', '시안 따라'], ['pill', '알약'], ['text', '글자만']], 'auto'],
   ['nbt', '새 마인드맵 단추', [['fill', '채움'], ['outline', '테두리만']], 'fill'],
   ['gch', '구글 동기화 표시', [['show', '보이기'], ['hide', '숨기기']], 'show'],
+  ['bkn', '백업 알림 띠', [['normal', '보통'], ['compact', '작게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -137,7 +139,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -473,6 +475,13 @@ body.dv-denim :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){backgro
 body.dv-denim #home{background:#eef1f7}
 .dvpv-denim{background:#eef1f7!important}.dvpv-denim i{background:#fff!important;border:1px solid #d9e0ee}.dvpv-denim i.d{background:#2b4c8c!important}
 body.do-gch-hide #home .gchip{display:none!important}
+body.dv-matcha{--bg:#f1f4e6;--blue:#5d7f1e;--blue-soft:#e2ebc9}
+body.dv-matcha #stage{background-color:#f8faf1!important;background-image:radial-gradient(circle,#d6dfbb 1.1px,transparent 1.3px)!important}
+body.dv-matcha :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #dfe7c8!important;box-shadow:0 2px 10px #5d7f1e17!important}
+body.dv-matcha #home{background:#f1f4e6}
+.dvpv-matcha{background:#f1f4e6!important}.dvpv-matcha i{background:#fff!important;border:1px solid #dfe7c8}.dvpv-matcha i.d{background:#5d7f1e!important}
+body.do-bkn-compact #bkNudge{padding-top:3px!important;padding-bottom:3px!important;font-size:12px!important;min-height:0!important}
+body.do-bkn-compact #bkNudge button{min-height:26px!important;padding-top:2px!important;padding-bottom:2px!important;font-size:12px!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
