@@ -31,6 +31,7 @@ const DV = [
   ['sunset', '노을 시안', '노을빛 그러데이션 바탕 · 진한 주홍 강조 · 흰 막대'],
   ['terra', '테라코타 시안', '흙빛 살구 바탕 · 짙은 테라코타 강조 · 흰 막대'],
   ['amber', '호박 시안', '따뜻한 호박빛 바탕 · 진한 황갈색 강조 · 흰 막대'],
+  ['stone', '돌 시안', '따뜻한 돌빛 회색 바탕 · 짙은 돌색 강조 · 흰 막대'],
   ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
   ['denim', '데님 시안', '빛바랜 청색 바탕 · 짙은 데님 강조 · 흰 막대'],
   ['cream', '크림 시안', '부드러운 아이보리 바탕 · 짙은 남색 강조 · 흰 막대'],
@@ -71,6 +72,7 @@ const OPTS = [
   ['bkn', '백업 알림 띠', [['normal', '보통'], ['compact', '작게']], 'normal'],
   ['cim', '썸네일 아래 날짜·주제 수', [['show', '보이기'], ['hide', '숨기기']], 'show'],
   ['cbd', '썸네일 테두리', [['none', '없음'], ['line', '선']], 'none'],
+  ['cgp', '썸네일 사이 간격', [['normal', '보통'], ['tight', '좁게'], ['wide', '넓게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -143,7 +145,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -502,6 +504,13 @@ body.dv-aurora #bkNudge{background:#1a2226;box-shadow:0 0 0 1px #2f3b40}
 body.dv-aurora :is(button.pri,.pri){color:#0f1518}
 .dvpv-aurora{background:#0f1518!important}.dvpv-aurora i{background:#1a2226!important;border:1px solid #2f3b40}.dvpv-aurora i.d{background:#4fe0b0!important}
 body.do-cbd-line #mapList .cprev{box-shadow:0 0 0 1.5px var(--line,#d0d0d8)!important}
+body.dv-stone{--bg:#f0eeeb;--blue:#57534e;--blue-soft:#e4e1dc}
+body.dv-stone #stage{background-color:#f8f7f5!important;background-image:radial-gradient(circle,#dad6d0 1.1px,transparent 1.3px)!important}
+body.dv-stone :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #e2ded8!important;box-shadow:0 2px 10px #57534e17!important}
+body.dv-stone #home{background:#f0eeeb}
+.dvpv-stone{background:#f0eeeb!important}.dvpv-stone i{background:#fff!important;border:1px solid #e2ded8}.dvpv-stone i.d{background:#57534e!important}
+body.do-cgp-tight #mapList{gap:8px!important}
+body.do-cgp-wide #mapList{gap:40px 32px!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
