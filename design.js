@@ -85,9 +85,10 @@ st.textContent = `
 .dvpv{position:relative;display:block;width:100%;height:64px;border-radius:10px;background:#F3F2F7;overflow:hidden;margin-bottom:4px}
 .dvpv i{position:absolute;display:block;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .dvpv .a{left:6px;top:6px;width:34%;height:9px}.dvpv .b{right:6px;top:6px;width:22%;height:9px}
-.dvpv .c{left:6px;top:20px;width:12px;bottom:6px}.dvpv .d{left:42%;top:30px;width:22%;height:10px;background:#5A55D6}
+.dvpv .c{left:32%;right:32%;top:6px;width:auto;height:9px}.dvpv .d{left:42%;top:30px;width:22%;height:10px;background:#5A55D6}
 .dvpv-phone .c{left:22%;right:22%;top:auto;bottom:5px;width:auto;height:11px}
 .dvpv-tablet .c{left:28%;right:28%;top:5px;width:auto;height:10px}.dvpv-tablet .a,.dvpv-tablet .b{top:5px;width:20%}
+.dvpv-pc .c{left:6px;right:auto;top:20px;width:12px;height:auto;bottom:6px}
 .dvpv-pc .a,.dvpv-pc .b,.dvpv-pc .c{border-radius:3px;box-shadow:0 0 0 1px #d9d8e2}
 .dvpv-dark{background:#121216}.dvpv-dark i{background:#24242C;box-shadow:none}.dvpv-dark .d{background:#8E8AF0}
 .dvpv-cvd .a{background:#E69F00}.dvpv-cvd .b{background:#0072B2}.dvpv-cvd .c{background:#009E73}.dvpv-cvd .d{background:#D55E00}
@@ -105,7 +106,6 @@ body.dv-phone #rail:not(.moved)>button:not(.grip){width:56px;min-height:50px;fon
 body.dv-phone #rail:not(.moved)>button:not(.grip) svg{width:22px;height:22px}
 body.dv-phone #rail:not(.moved) hr{border-top:0;border-left:1px solid var(--line2);margin:8px 3px;align-self:stretch}
 body.dv-phone #rail:not(.moved)>:is(.orient,.rszb,[data-xtool="cust"],[data-xtool="fold"]){display:none}
-body.dv-phone:not(.present) :is(#zoomBar,#brPill){bottom:calc(env(safe-area-inset-bottom) + 80px)}
 body.dv-phone .tbar .island{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);border-radius:22px}
 body.dv-phone #nodeBar{bottom:calc(env(safe-area-inset-bottom) + 80px)}
 
@@ -118,12 +118,10 @@ body.dv-tablet #rail:not(.moved)>:is(.orient,.rszb,[data-xtool="cust"],[data-xto
 body.dv-tablet .tbar .island{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);border-radius:24px}
 body.dv-tablet .tbar .island .ico{min-width:46px;min-height:46px}
 @media (orientation:landscape){
-  body.dv-tablet #rail:not(.moved){top:calc(env(safe-area-inset-top) + 72px);bottom:auto}
-  body.dv-tablet:not(.present) :is(#zoomBar,#brPill){right:auto;left:16px}
+  body.dv-tablet #rail:not(.moved){top:calc(env(safe-area-inset-top) + 8px);bottom:auto}
 }
 @media (orientation:portrait){
   body.dv-tablet #rail:not(.moved){top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}
-  body.dv-tablet:not(.present) :is(#zoomBar,#brPill){bottom:auto;top:calc(env(safe-area-inset-top) + 72px);right:auto;left:16px}
   body.dv-tablet #nodeBar{bottom:calc(env(safe-area-inset-bottom) + 90px)}
 }
 
