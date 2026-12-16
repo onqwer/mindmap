@@ -336,5 +336,24 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
     mmApply();
   });
 
+  /* ---------- A10: 휴대폰에서 개요는 아래 시트(반/전체), 지도와 함께 보기 ---------- */
+  const st4 = document.createElement('style'); st4.id = 'ftStyle4';
+  st4.textContent = `@media (max-width:700px){
+#layers:not(.umoved){left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;height:46vh;border-radius:18px 18px 0 0!important;padding-bottom:env(safe-area-inset-bottom);transition:height .2s}
+#layers.ftFull:not(.umoved){height:calc(100vh - env(safe-area-inset-top) - 64px)}
+#layers .lyh{position:relative;padding-top:14px!important;cursor:pointer}
+#layers .lyh::before{content:'';position:absolute;left:50%;top:5px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.45)}
+#layers .ftSheet{min-height:28px;padding:0 10px;border-radius:14px;border:0;background:rgba(127,127,135,.16);color:inherit;font:inherit;font-size:12px;cursor:pointer;margin-right:6px}
+}
+@media (min-width:701px){#layers .ftSheet{display:none}}`;
+  document.head.append(st4);
+  document.addEventListener('DOMContentLoaded', () => {
+    const ly = document.getElementById('layers'), h = ly?.querySelector('.lyh'); if (!h) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ftSheet';
+    const lab = () => { b.textContent = ly.classList.contains('ftFull') ? '반만 보기' : '크게 보기'; };
+    b.onclick = e => { e.stopPropagation(); ly.classList.toggle('ftFull'); lab(); };
+    h.insertBefore(b, h.querySelector('#lyX')); lab();
+  });
+
   purge();
 })();
