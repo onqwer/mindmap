@@ -27,6 +27,7 @@ const DV = [
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['slate', '슬레이트 시안', '차분한 청회색 바탕 · 짙은 청회색 강조 · 흰 막대'],
   ['sage', '세이지 시안', '차분한 회녹색 바탕 · 짙은 세이지 강조 · 흰 막대'],
+  ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
   ['cream', '크림 시안', '부드러운 아이보리 바탕 · 짙은 남색 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
@@ -55,6 +56,7 @@ const OPTS = [
   ['hbg', '홈 화면 바탕', [['auto', '시안 따라'], ['white', '흰색'], ['grad', '그러데이션']], 'auto'],
   ['bd', '대화창 뒤 배경', [['normal', '보통'], ['blur', '흐리게'], ['clear', '투명하게']], 'normal'],
   ['ttl', '홈 제목 크기', [['normal', '보통'], ['small', '작게'], ['large', '크게']], 'normal'],
+  ['thr', '썸네일 모서리', [['normal', '보통'], ['square', '각지게'], ['round', '더 둥글게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -127,7 +129,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -427,6 +429,13 @@ body.dv-ink :is(button.pri,.pri){color:#121315}
 .dvpv-ink{background:#121315!important}.dvpv-ink i{background:#1e2023!important;border:1px solid #3a3d42}.dvpv-ink i.d{background:#5ec8e0!important}
 body.do-ttl-small #home h1{font-size:24px!important}
 body.do-ttl-large #home h1{font-size:46px!important}
+body.dv-berry{--bg:#f6eef4;--blue:#9b2d6e;--blue-soft:#f0dbe8}
+body.dv-berry #stage{background-color:#fbf6f9!important;background-image:radial-gradient(circle,#e3cbda 1.1px,transparent 1.3px)!important}
+body.dv-berry :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #ecd6e3!important;box-shadow:0 2px 8px #9b2d6e14!important}
+body.dv-berry #home{background:#f6eef4}
+.dvpv-berry{background:#f6eef4!important}.dvpv-berry i{background:#fff!important;border:1px solid #ecd6e3}.dvpv-berry i.d{background:#9b2d6e!important}
+body.do-thr-square #mapList .cprev{border-radius:3px!important}
+body.do-thr-round #mapList .cprev{border-radius:26px!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
