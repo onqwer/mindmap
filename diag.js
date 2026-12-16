@@ -121,7 +121,9 @@ if (on) {
 /* ---------- v3.42 화면 점검용 (주소에 ?uitest=quota|fail|paste|drag 일 때만, 데이터는 바꾸지 않음) ---------- */
 {
   const t = new URLSearchParams(location.search).get('uitest');
-  if (t) setTimeout(() => {
+  let tries = 0;
+  const run = () => { try {
+    if ((t === 'paste' || t === 'drag') && !(cur && !$('editor').hidden)) { if (++tries < 40) setTimeout(run, 250); return; }
     if (t === 'quota' || t === 'fail') { gErrCode = t === 'quota' ? 'quota' : 'net'; gErr = t === 'quota' ? '구글 드라이브 공간이 꽉 찼어요' : '연결이 끊겼어요'; window.failSheet?.(); }
     if (t === 'paste' && cur) pastePreview(parseOutline('- 여행 준비\n  - 항공권\n  - 숙소\n  - 환전\n- 할 일\n  - 짐 싸기\n- 예산'), null);
     if (t === 'drag' && cur) {
@@ -129,5 +131,6 @@ if (on) {
       const a = ids[0], b = Object.keys(cur.nodes).find(id => cur.nodes[id].p === cur.root && id !== cur.nodes[a].p);
       if (a && b) { els.get(b)?.classList.add('drop'); window.rpLine?.(a, b, new Set([a])); }
     }
-  }, 1800);
+  } catch (e) { toast('점검 화면 오류: ' + e.message); } };
+  if (t) setTimeout(run, 1200);
 }
