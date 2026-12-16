@@ -437,6 +437,7 @@ if (typeof fit === 'function') {
   };
 }
 
+const blobText = b => b.text ? b.text() : new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsText(b); });
 /* ===== v3.25 M20: 인쇄 — 기본 한 장에 맞추기, 글자가 10pt 밑이면 경고 + [여러 장으로] ===== */
 {
   const PG = {land: [1047, 718], port: [718, 1047]}; // A4, 여백 10mm, 96dpi 기준 px
@@ -455,8 +456,8 @@ if (typeof fit === 'function') {
     return {o, tiles, pt: mf * s * 0.75, W, H};
   }
   async function doPrint(multi) {
-    const p = plan(multi), blob = exportSvg({bg: '#ffffff'}); if (!p || !blob) return toast('인쇄할 내용이 없어요');
-    const svg = await blob.text(), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+    const p = plan(multi), blob = window.exportSvg({bg: '#ffffff'}); if (!p || !blob) return toast('인쇄할 내용이 없어요');
+    const svg = await blobText(blob), vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
     const pages = p.tiles.map(([x, y, w, h]) => `<div class="pg">${svg.replace(/viewBox="[^"]+" width="[^"]+" height="[^"]+"/, `viewBox="${vb[0] + x} ${vb[1] + y} ${w} ${h}" preserveAspectRatio="xMidYMid meet"`)}</div>`).join('');
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr);
     const d = fr.contentDocument;
@@ -597,5 +598,49 @@ if (typeof fit === 'function') {
       }
       setTimeout(() => { renderLayers(); body.querySelector('.lyr.on')?.scrollIntoView?.({block: 'nearest'}); body.focus({preventScroll: true}); }, 0);
     }, true);
+  }
+}
+
+/* ===== v3.25 M5·M6: 보기 전용 HTML 내보내기 (공유 링크 없음, 그림과 개요만 담은 파일 하나) ===== */
+{
+  const fmtSeg = document.querySelector('#expDlg [data-o="fmt"]');
+  if (fmtSeg) {
+    fmtSeg.insertAdjacentHTML('beforeend', '<button data-v="html">보기 전용 HTML</button>');
+    const EXP = window._EXP;
+    window.expUIHook = () => {
+      if (EXP.fmt !== 'html') return;
+      document.querySelectorAll('#expDlg .epng,#expDlg [data-o="sc"],#expDlg [data-o="bg"]').forEach(e => e.hidden = true);
+      document.querySelectorAll('#expDlg [data-o="range"]').forEach(e => e.hidden = false);
+      const lb = [...document.querySelectorAll('#expDlg label.eimg')]; lb.forEach((e, i) => e.hidden = i !== 0); // 범위 이름표만
+      document.querySelector('#expDlg [data-x="copy"]').hidden = true;
+      $('expHint').textContent = '받는 사람이 브라우저로 열어 보기만 하는 파일이에요. 지도 그림(사진 포함)과 개요가 들어가고, 고칠 수는 없어요.';
+    };
+    const build = async () => {
+      const box = EXP.range === 'sel' ? window.selExportBox() : null;
+      const blob = window.exportSvg({box}); if (!blob) return null;
+      const svg = await blobText(blob), title = titleOf(cur);
+      const rows = window.outlineRows().map(r => `<li style="margin-left:${r.d * 18}px">${esc(r.t)}${r.note ? `<div class="nt">${esc(r.note)}</div>` : ''}</li>`).join('');
+      return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d1d1f;background:#f4f3f8}
+header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fffffff0;border-bottom:1px solid #e5e5ea;z-index:2}
+header h1{font-size:17px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header small{color:#5a5a64}
+header button{min-width:44px;min-height:36px;border:1px solid #d1d1d6;background:#fff;border-radius:8px;font-size:16px}
+#map{overflow:auto;height:calc(100vh - 57px);touch-action:pan-x pan-y pinch-zoom}#map>div{transform-origin:0 0;width:max-content}
+#map svg{display:block;max-width:none}details{background:#fff;margin:0;padding:12px 16px;border-top:1px solid #e5e5ea}
+summary{font-weight:600;cursor:pointer}ul{list-style:none;padding:8px 0 0;margin:0}li{padding:3px 0}.nt{color:#5a5a64;font-size:13px;white-space:pre-wrap;margin-left:12px}</style></head>
+<body><header><h1>${esc(title)}</h1><small>보기 전용</small><button id="zo" title="작게">−</button><button id="zf" title="화면에 맞추기">맞춤</button><button id="zi" title="크게">＋</button></header>
+<div id="map"><div id="cv">${svg}</div></div><details><summary>개요</summary><ul>${rows}</ul></details>
+<script>(()=>{const m=document.getElementById('map'),c=document.getElementById('cv'),s=c.querySelector('svg'),W=+s.getAttribute('width'),H=+s.getAttribute('height');let k=1;
+const set=v=>{k=Math.max(.1,Math.min(4,v));s.setAttribute('width',W*k);s.setAttribute('height',H*k);};
+const fit=()=>set(Math.min(m.clientWidth/W,m.clientHeight/H,1));
+document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('zo').onclick=()=>set(k/1.25);document.getElementById('zf').onclick=fit;fit();})();<\/script></body></html>`;
+    };
+    $('expDlg').addEventListener('click', async e => {
+      if (EXP.fmt !== 'html' || e.target.closest('[data-x]')?.dataset.x !== 'save') return;
+      e.stopImmediatePropagation(); $('expDlg').close();
+      try { const h = await build(); if (h) await shareFile(new Blob([h], {type: 'text/html'}), fileBase() + (EXP.range === 'sel' ? '_선택' : '') + '_보기전용.html'); }
+      catch (err) { toast('내보내지 못했어요: ' + (err?.message || err)); }
+    }, true);
+    window._viewHtml = build;
   }
 }

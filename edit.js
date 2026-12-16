@@ -496,6 +496,7 @@ function expUI() {
   expDlg.querySelectorAll('.epng,[data-o="sc"]').forEach(e => e.hidden = EXP.fmt !== 'png');
   expDlg.querySelector('[data-x="copy"]').hidden = EXP.fmt === 'svg' || EXP.fmt === 'opml' || (EXP.fmt === 'png' && !window.ClipboardItem);
   $('expHint').textContent = {png: '사진·문서에 붙이기 좋은 그림 파일', svg: '확대해도 깨지지 않는 그림 (일러스트·피그마 등)', md: '노션·옵시디언 등에 붙이는 글머리표 개요 (주제 나무 + 보드 글)', opml: '다른 마인드맵·아웃라이너 앱으로 옮길 때'}[EXP.fmt];
+  window.expUIHook?.(); // v3.25: 보기 전용 HTML 등 다른 파일에서 덧붙이는 형식
 }
 function openExport(fmt, selOnly) {
   if (!cur) return; $('moreMenu').hidden = true; finishEdit(true);
@@ -503,6 +504,7 @@ function openExport(fmt, selOnly) {
   expUI(); expDlg.showModal();
 }
 window.openExport = openExport;
+Object.assign(window, {exportSvg, outlineRows, selExportBox, _EXP: EXP}); // v3.25 인쇄·보기 전용 HTML에서 씀
 const imgOpt = () => ({box: EXP.range === 'sel' ? selExportBox() : null, bg: EXP.bg === 'theme' ? null : EXP.bg, sc: +EXP.sc});
 expDlg.addEventListener('click', async e => {
   if (e.target === expDlg) { const r = expDlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) expDlg.close(); return; }
