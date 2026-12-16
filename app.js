@@ -85,7 +85,7 @@ let undoS = [], redoS = [];
 let pen = {c: PENC[0], z: 1, t: 'pen', ...(ls.get('pen') || {})};
 let pendingEdit = null;
 
-const titleOf = m => m.named ? m.name : ((m.nodes[m.root]?.t || '').split('\n')[0].trim() || (m.nodes[m.root]?.ink ? '손글씨 마인드맵' : '새 마인드맵'));
+const titleOf = m => m.named ? m.name : ((m.nodes[m.root]?.t || '').split('\n')[0].trim() || (m.nodes[m.root]?.ink ? '손글씨 마인드맵' : '제목 없음')); // v3.25 M8: 이름이 없으면 회색 "제목 없음"
 
 /* ================= 목록 화면 ================= */
 function preview(m) {
@@ -120,7 +120,11 @@ async function showHome() {
   cur = null; $('editor').hidden = true; $('home').hidden = false;
   const maps = (await dbAll()).sort((a, b) => b.updated - a.updated);
   const list = $('mapList');
-  if (!maps.length) { list.innerHTML = '<p class="empty"><b>첫 마인드맵을 만들어 보세요</b><br>오른쪽 위 ＋ 새 마인드맵으로 시작합니다.</p>'; return; }
+  if (!maps.length) { // v3.25 M8: 빈 맵이 크게(강조), 템플릿은 보조. 예시는 자동으로 열지 않음
+    list.innerHTML = '<div class="empty"><b>첫 마인드맵을 만들어 보세요</b><span>가운데 주제부터 바로 쓰면 됩니다.</span><div class="emptyBtns"><button class="pri" data-empty="new">빈 맵 만들기</button><button data-empty="tpl">템플릿으로 시작</button></div></div>';
+    list.querySelector('[data-empty="new"]').onclick = () => $('newMap').click();
+    list.querySelector('[data-empty="tpl"]').onclick = () => $('tplHome').click();
+    return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
     <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
     <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('');
@@ -221,6 +225,16 @@ function render() {
   if (cur.auto) layoutAll();
   position(); drawLinks(); drawInk(); renderBoard(); updateBars();
   $('mapTitle').textContent = titleOf(cur);
+  { const r = cur.nodes[cur.root]; $('mapTitle').classList.toggle('untitled', !cur.named && !(r?.t || '').trim() && !r?.ink); } // v3.25 M8
+  updateFirstHint();
+}
+// v3.25 M8 빈 맵 첫 화면: 주제가 하나뿐일 때만 한 줄 안내 (가지가 생기면 사라짐)
+function updateFirstHint() {
+  let h = $('firstHint');
+  const show = !!cur && Object.keys(cur.nodes).length === 1 && !(cur.ink || []).length && !Object.keys(cur.items || {}).length;
+  if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'firstHint'; h.setAttribute('role', 'status');
+    h.innerHTML = matchMedia('(pointer:coarse)').matches ? '주제를 쓰고 <b>하위 주제</b> 버튼으로 가지를 늘려요' : '<b>Enter</b> 쓰기 끝 · <b>Tab</b> 하위 가지 · <b>Shift+Tab</b> 같은 단계'; $('editor').appendChild(h); }
+  h.hidden = !show;
 }
 function syncEls() {
   const layer = $('nodes'), seen = new Set();

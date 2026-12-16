@@ -1103,6 +1103,18 @@ body.ui-dark #editor:not(.th-dark) :is(.node,.notepin,.stk){--mut:#5A5A64}
 .tx.ph:empty::before,.editing .tx:empty::before{color:var(--mut)}
 :is(#expDlg label,#diagDlg .dmsg,.inspbody h4,.inspbody .rgrp h5,#editor #dateFly small,#mapList .cinfo small,#mapList .empty,#ctxMenu .ui2list button small,dialog .hint,#zoomFly .ui2list small,.menu small){color:var(--mut)}
 body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(--mut)}
+
+/* ===== v3.25 묶음2: 새 맵 첫 화면 (M8 빈 맵 + 보조 버튼) ===== */
+#mapTitle.untitled{color:var(--mut)!important;font-weight:500}
+#mapList .empty b{display:block;font-size:20px;font-weight:600;color:var(--ink);margin-bottom:6px}
+#mapList .empty span{display:block;font-size:15px;color:var(--mut)}
+#mapList .emptyBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:24px}
+#mapList .emptyBtns button{min-width:220px;height:48px;border-radius:999px;font-size:16px;font-weight:500;border:0;background:var(--press,rgba(27,29,36,.08));color:var(--ink);cursor:pointer}
+#mapList .emptyBtns button.pri{height:52px;font-size:17px;font-weight:600;background:var(--blue);color:var(--blue-ink,#fff)}
+#firstHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;padding:10px 18px;border-radius:999px;background:var(--pill,rgba(255,255,255,.9));box-shadow:var(--pillSh);font-size:14px;color:var(--mut);white-space:nowrap;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#firstHint b{color:var(--ink);font-weight:600}
+#firstHint[hidden]{display:none}
+@media (max-width:420px){#firstHint{font-size:13px;padding:9px 14px}}
 </style>
 </head>
 <body>
