@@ -27,6 +27,7 @@ const DV = [
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
+  ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -45,6 +46,7 @@ const OPTS = [
   ['dlg', '대화창 위치', [['center', '가운데'], ['sheet', '아래에서 올라오게']], 'center'],
   ['toast', '알림 위치', [['top', '위'], ['bottom', '아래']], 'top'],
   ['txtw', '메뉴 글자 굵기', [['normal', '보통'], ['bold', '굵게']], 'normal'],
+  ['sb', '스크롤 막대', [['normal', '보통'], ['thin', '얇게'], ['hide', '숨기기']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -62,11 +64,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy', 'forest', 'plum']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy' || k === 'forest' || k === 'plum') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -117,7 +119,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -366,6 +368,21 @@ body.dv-peach :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){backgro
 body.dv-peach #home{background:#fdf0e8}
 .dvpv-peach{background:#fdf0e8!important}.dvpv-peach i{background:#fff!important;border:1px solid #f4d6c4}.dvpv-peach i.d{background:#e0703a!important}
 body.do-txtw-bold :is(.menu,dialog,#home,.island,#rail,.subbar,#toast) :is(button,span,div,label,a,p,li,b,h1,h2,h3,h4){font-weight:650!important}
+/* --- v3.52 모카 밤 시안, 스크롤 막대 --- */
+body.dv-mocha{--blue:#e0a96d;--blue-soft:#3a2c20;--line:#4e3b2c;--line2:#423225}
+body.dv-mocha #home{background:#1b140f!important}
+body.dv-mocha #home :is(.hbar button:not(.pri),.gchip){background:#2a2019;border-color:#4e3b2c}
+body.dv-mocha #mapList .cprev{background:#2a2019;box-shadow:0 0 0 1px #4e3b2c}
+body.dv-mocha :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(42,32,25,.95)!important}
+body.dv-mocha dialog{background:#261d16!important}
+body.dv-mocha #bkNudge{background:#2a2019;box-shadow:0 0 0 1px #4e3b2c}
+body.dv-mocha :is(button.pri,.pri){color:#1b140f}
+.dvpv-mocha{background:#1b140f!important}.dvpv-mocha i{background:#2a2019!important;border:1px solid #4e3b2c}.dvpv-mocha i.d{background:#e0a96d!important}
+body.do-sb-thin *{scrollbar-width:thin}
+body.do-sb-thin ::-webkit-scrollbar{width:6px;height:6px}
+body.do-sb-thin ::-webkit-scrollbar-thumb{background:rgba(120,120,128,.45);border-radius:3px}
+body.do-sb-hide *{scrollbar-width:none}
+body.do-sb-hide ::-webkit-scrollbar{width:0;height:0}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
