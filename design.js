@@ -20,6 +20,8 @@ const DV = [
   ['lav', '라벤더 시안', '연보라 바탕 · 보라 강조 · 흰 막대'],
   ['lemon', '레몬 시안', '연노랑 바탕 · 겨자색 강조 · 흰 막대'],
   ['navy', '남색 밤 시안', '남색 어두운 메뉴 · 밝은 파랑 강조 (지도 색은 지도 테마 그대로)'],
+  ['forest', '숲 밤 시안', '짙은 초록 어두운 메뉴 · 연두 강조 (지도 색은 지도 테마 그대로)'],
+  ['coral', '산호 시안', '연한 산호색 바탕 · 주황빛 강조 · 흰 막대'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -51,11 +53,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -284,6 +286,17 @@ body.dv-navy #home :is(.hbar button:not(.pri),.gchip){background:#18223a;border-
 body.dv-navy #mapList .cprev{background:#18223a;box-shadow:0 0 0 1px #2a3a5e}
 body.dv-navy :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(24,34,58,.95)!important}
 body.dv-navy dialog{background:#18223a!important}
+body.dv-forest{--blue:#8fd46a;--blue-soft:#1f3a2b;--line:#28503b;--line2:#21422f}
+body.dv-forest #home{background:#0f1f17!important}
+body.dv-forest #home :is(.hbar button:not(.pri),.gchip){background:#1a3326;border-color:#28503b}
+body.dv-forest #mapList .cprev{background:#1a3326;box-shadow:0 0 0 1px #28503b}
+body.dv-forest :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(22,44,33,.95)!important}
+body.dv-forest dialog{background:#16291f!important}
+body.dv-forest :is(button.pri,.pri){color:#0f1f17}
+body.dv-coral{--bg:#fdf0ea;--blue:#d9603b;--blue-soft:#fbe0d4}
+body.dv-coral #stage{background-color:#fef5f0!important;background-image:radial-gradient(circle,#f3d3c4 1.1px,transparent 1.3px)!important}
+body.dv-coral :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #f5d3c3!important;box-shadow:0 2px 8px #d9603b1f!important}
+body.dv-coral #home{background:#fdf0ea}
 body.do-card-s #mapList:not(.lv){grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important;gap:10px!important}
 body.do-card-l #mapList:not(.lv){grid-template-columns:repeat(auto-fill,minmax(340px,1fr))!important;gap:22px!important}
 body.do-card-l #mapList.lv .card .cprev{width:96px!important;height:72px!important}
@@ -298,6 +311,8 @@ body.do-shadow-deep :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){b
 .dvpv-lav{background:#f2effa!important}.dvpv-lav i{background:#fff!important;border:1px solid #ddd5f3}.dvpv-lav i.d{background:#6a4fc9!important}
 .dvpv-lemon{background:#fbf8e6!important}.dvpv-lemon i{background:#fff!important;border:1px solid #eee3b3}.dvpv-lemon i.d{background:#9a7400!important}
 .dvpv-navy{background:#0f1729!important}.dvpv-navy i{background:#1d2a48!important;border:1px solid #2a3a5e}.dvpv-navy i.d{background:#7aa7ff!important}
+.dvpv-forest{background:#0f1f17!important}.dvpv-forest i{background:#1a3326!important;border:1px solid #28503b}.dvpv-forest i.d{background:#8fd46a!important}
+.dvpv-coral{background:#fdf0ea!important}.dvpv-coral i{background:#fff!important;border:1px solid #f5d3c3}.dvpv-coral i.d{background:#d9603b!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
