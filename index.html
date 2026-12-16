@@ -1323,6 +1323,13 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 /* ===== v3.25 묶음31: 주제 잠금 (A23) ===== */
 .node.nlocked::after{content:'🔒';position:absolute;right:-9px;top:-11px;font-size:13px;line-height:1;pointer-events:none}
 </style>
+<style>/* v3.25 묶음35 A21 */
+#findCnt .fFold{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:var(--blue-soft,#e7efff);color:var(--blue,#1c5fd4);font-size:11px}
+#findSim{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 122px);z-index:9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:min(94vw,440px);box-sizing:border-box;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:var(--sh2,0 4px 14px #0002);font-size:13px;color:var(--mut)}
+#findSim button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer;min-height:32px}
+body.ui-dark #findSim{background:#23262df2;color:#b9bec8;border-color:#3a3e47}
+body.ui-dark #findSim button{color:#e9ebef;border-color:#3a3e47}
+</style>
 </head>
 <body>
 <section id="home">

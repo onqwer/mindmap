@@ -948,3 +948,29 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     window.applyRail?.();
   }
 }
+
+/* ===== v3.25 A21: 지도 안 찾기 — 접힌 가지 안 결과 표시, 결과 없을 때 비슷한 주제 ===== */
+{
+  const fb = $('findBox');
+  if (fb) {
+    const sim = document.createElement('div'); sim.id = 'findSim'; sim.hidden = true; fb.after(sim);
+    const grams = s => { s = norm(s).replace(/\s/g, ''); const g = new Set(); for (let i = 0; i < s.length; i++) { g.add(s[i]); if (i < s.length - 1) g.add(s.slice(i, i + 2)); } return g; }; // 글자+두 글자 묶음(짧은 한글 오타도 잡힘)
+    const score = (a, b) => { if (!a.size || !b.size) return 0; let c = 0; for (const x of a) if (b.has(x)) c++; return 2 * c / (a.size + b.size); };
+    const inFold = id => { let p = cur?.nodes[id]?.p; while (p && cur.nodes[p]) { if (cur.nodes[p].f) return true; p = cur.nodes[p].p; } return false; };
+    const _sfc = showFindCount;
+    showFindCount = function (q) {
+      _sfc.apply(this, arguments);
+      const c = $('findCnt'); sim.hidden = true; sim.innerHTML = '';
+      if (!q || !cur) return;
+      if (findRes.length && findI >= 0 && inFold(findRes[findI])) c.insertAdjacentHTML('beforeend', '<span class="fFold">접힌 가지 안</span>');
+      if (findRes.length) return;
+      const qv = $('findIn').value.trim(), qg = grams(qv);
+      const best = Object.values(cur.nodes).map(n => [n, score(qg, grams((n.t || '').split('\n')[0]))]).filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]).filter((x, i, a) => a.findIndex(y => (y[0].t || '').split('\n')[0] === (x[0].t || '').split('\n')[0]) === i).slice(0, 3);
+      sim.innerHTML = best.length ? '<span>비슷한 주제</span>' + best.map(([n]) => `<button data-id="${n.id}">${esc((n.t || '').split('\n')[0])}</button>`).join('') : '<span>찾는 글이 주제·메모·표에 없어요</span>';
+      sim.hidden = false;
+    };
+    sim.addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id && cur?.nodes[id]) { sim.hidden = true; goToElem(id); } });
+    for (const ev of ['pointerdown', 'mousedown']) sim.addEventListener(ev, e => e.stopPropagation());
+    new MutationObserver(() => { if (fb.hidden) sim.hidden = true; }).observe(fb, {attributes: true, attributeFilter: ['hidden']});
+  }
+}
