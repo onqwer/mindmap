@@ -286,6 +286,10 @@ body.dv-navy #home :is(.hbar button:not(.pri),.gchip){background:#18223a;border-
 body.dv-navy #mapList .cprev{background:#18223a;box-shadow:0 0 0 1px #2a3a5e}
 body.dv-navy :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(24,34,58,.95)!important}
 body.dv-navy dialog{background:#18223a!important}
+body.dv-dark #bkNudge{background:#24242C;color:#ECECF1;box-shadow:0 0 0 1px #33333C}
+body.dv-dark #bkNudge button:not(.pri){background:transparent;color:#ECECF1}
+body.dv-navy #bkNudge{background:#18223a;box-shadow:0 0 0 1px #2a3a5e}
+body.dv-forest #bkNudge{background:#1a3326;box-shadow:0 0 0 1px #28503b}
 body.dv-forest{--blue:#8fd46a;--blue-soft:#1f3a2b;--line:#28503b;--line2:#21422f}
 body.dv-forest #home{background:#0f1f17!important}
 body.dv-forest #home :is(.hbar button:not(.pri),.gchip){background:#1a3326;border-color:#28503b}
