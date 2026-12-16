@@ -615,11 +615,18 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'k') { e.preventDefault(); e.stopImmediatePropagation(); openPalette(); return; }
   if (mod && k === 'f') { e.preventDefault(); e.stopImmediatePropagation(); openFind(); return; }
   if (editing || e.target.matches?.('input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+  // v3.25 M15: 한 글자 단축키 P 펜 · E 지우개 · V 선택. 선택 중에도 듣고, 글 쓰는 중(위에서 이미 빠짐)에는 꺼짐
+  if (!mod && !e.altKey && !e.shiftKey && !msel.size && (k === 'p' || k === 'e' || k === 'v')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (k === 'v') { setMode('edit'); toast('선택 (V)'); }
+    else { if (k === 'e') pen.t = 'er'; else if (pen.t === 'er') pen.t = 'pen'; ls.set('pen', pen); setMode('ink'); renderPenBars(); toast(k === 'e' ? '지우개 (E)' : '펜 (P)'); }
+    return;
+  }
+  if (mod && e.key === '/') { e.preventDefault(); e.stopImmediatePropagation(); $('mKeys').click(); return; }
   if (e.key === 'F5') { e.preventDefault(); e.stopImmediatePropagation(); startPresent(); return; }
   if (mod && k === 'a') { e.preventDefault(); e.stopImmediatePropagation(); selectAll(); return; }
   if (!mod && !e.altKey && !sel && !msel.size) {
     if (k === 'm') { e.preventDefault(); setMini(!miniOn); return; }
-    if (k === 'p') { e.preventDefault(); clickTool('pen')(); return; }
     if (e.key === '?') { e.preventDefault(); $('mKeys').click(); return; }
   }
   if (msel.size > 1) {
@@ -1375,3 +1382,15 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   window.addEventListener('blur', endWrite); // 앱 전환·화면 잠금으로 펜 뗌 신호가 안 와도 풀림
   document.addEventListener('visibilitychange', () => { if (document.hidden) endWrite(); });
 }
+
+/* v3.25 M15: 처음 키보드를 쓸 때 한 번만 위쪽 안내 띠 (도구 막대 바로 아래, 주제를 가리지 않게) */
+document.addEventListener('keydown', e => {
+  if (!cur || $('editor').hidden || ls.get('keyHint1')) return;
+  if (!(matchMedia('(hover:hover)').matches || e.key === 'Tab' || e.key.startsWith('Arrow'))) return;
+  ls.set('keyHint1', 1);
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform), h = document.createElement('div');
+  h.id = 'keyHint'; h.setAttribute('role', 'status');
+  h.innerHTML = `<span><b>Tab</b> 하위 · <b>Enter</b> 같은 단계 · <b>${mac ? '⌘' : 'Ctrl'}+/</b> 단축키 모두 보기 · 글 쓰는 중이 아니면 <b>P</b> 펜 <b>E</b> 지우개 <b>V</b> 선택</span><button type="button">닫기</button>`;
+  h.querySelector('button').onclick = () => h.remove();
+  $('editor').appendChild(h); setTimeout(() => h.remove(), 12000);
+}, true);

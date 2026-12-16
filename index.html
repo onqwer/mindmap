@@ -1124,6 +1124,11 @@ body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(
 #editor .node .dbadge span.due{color:var(--red,#C23036)!important;font-weight:600}
 #editor .node .dbadge span.today{color:var(--blue-text,#4A48C4)!important;font-weight:600}
 #editor .node .dbadge .ok{color:#1E7B34!important}
+
+/* ===== v3.25 묶음4: 키보드 첫 안내 띠 (M15) ===== */
+#keyHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 18px;border-radius:999px;background:var(--pill,rgba(255,255,255,.92));box-shadow:var(--pillSh);font-size:14px;color:var(--mut);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#keyHint b{color:var(--ink);font-weight:600}
+#keyHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
