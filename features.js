@@ -76,7 +76,7 @@
     if (!el) { el = document.createElement('p'); el.id = 'lastBk'; $('mapList').before(el); }
     const t = ls.get('lastBackup');
     el.innerHTML = `<span></span> <button type="button" id="trashBtn">휴지통</button>`;
-    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : '아직 백업한 적이 없어요';
+    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : (document.getElementById('bkNudge') ? '' : '아직 백업한 적이 없어요');
     el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
     el.querySelector('#trashBtn').onclick = openTrash;
   }
@@ -94,14 +94,63 @@
     const dz = M.querySelector('.mdanger'); dz ? M.insertBefore(s, dz) : M.insertBefore(s, $('mVer') || null);
     const h = old?.querySelector('h5'); if (h && h.textContent === '도움말·진단') h.textContent = '도움말';
     if (old && !old.querySelector('button')) old.remove();
+    const mk = (id, txt, fn, ic) => { const b = document.createElement('button'); b.id = id; b.textContent = txt; b.onclick = () => { M.hidden = true; fn(); }; if (ic) { b.dataset.ic = 'x'; b.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>${ic}</svg>`)}")`); } return b; };
+    const anchor = M.querySelector('#mDesign') || M.querySelector('#mTheme');
+    const bF = mk('mFocus', '집중 보기 (고른 가지만)', () => setFocus(!focusOn), "<circle cx='12' cy='12' r='3'/><path d='M3 8V4h4M21 8V4h-4M3 16v4h4M21 16v4h-4'/>");
+    const bH = mk('mHist', '되돌리기 기록', openHistory, "<path d='M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'/><path d='M12 8v4l3 2'/>");
+    if (anchor) anchor.after(bF, bH);
+    try { if (typeof COMMANDS !== 'undefined') COMMANDS.push(['집중 보기 켜기/끄기', '', 'focus 집중 가지 포커스', () => setFocus(!focusOn)], ['되돌리기 기록', '', 'history undo 실행 취소 기록 단계', openHistory]); } catch (e) {}
     try { if (typeof COMMANDS !== 'undefined') COMMANDS.push(['휴지통 열기', '', 'trash 휴지통 지운 복원 되살리기', () => { location.hash = ''; setTimeout(openTrash, 200); }]); } catch (e) {}
   });
 
+  /* ---------- 집중 보기: 고른 가지만 또렷하게 ---------- */
+  let focusOn = false;
+  function applyFocus() {
+    const layer = $('nodes'); if (!layer || !cur) return;
+    let keep = null;
+    if (focusOn && sel && cur.nodes[sel] && sel !== cur.root) {
+      let top = sel; while (cur.nodes[top]?.p && cur.nodes[top].p !== cur.root) top = cur.nodes[top].p;
+      keep = new Set([cur.root]); const st = [top];
+      while (st.length) { const id = st.pop(); keep.add(id); for (const c of (CH.get(id) || [])) st.push(typeof c === 'string' ? c : c.id); }
+    }
+    for (const el of layer.children) el.classList.toggle('ftDim', !!keep && !keep.has(el.dataset.id));
+    document.body.classList.toggle('ftFocus', focusOn);
+  }
+  function setFocus(on) {
+    focusOn = on; applyFocus();
+    const b = document.getElementById('mFocus'); if (b) b.textContent = on ? '집중 보기 끄기' : '집중 보기 (고른 가지만)';
+    toast(on ? (sel && sel !== cur?.root ? '집중 보기: 고른 가지만 보여요' : '집중 보기: 주제를 고르면 그 가지만 보여요') : '집중 보기를 껐어요');
+  }
+  const _render = render;
+  render = function (...a) { const r = _render.apply(this, a); try { applyFocus(); } catch (e) {} return r; };
+  document.addEventListener('pointerup', () => { if (focusOn) setTimeout(applyFocus, 0); }, true);
+  window.addEventListener('hashchange', () => { if (focusOn) { focusOn = false; document.body.classList.remove('ftFocus'); const b = document.getElementById('mFocus'); if (b) b.textContent = '집중 보기 (고른 가지만)'; } });
+
+  /* ---------- 되돌리기 기록 목록 ---------- */
+  function openHistory() {
+    if (!cur) return;
+    let d = document.getElementById('histDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'histDlg'; document.body.append(d); }
+    const cnt = s => { try { const o = JSON.parse(s); return `주제 ${Object.keys(o.n || {}).length}개 · 요소 ${Object.keys(o.it || {}).length}개 · 필기 ${(o.i || []).length}개`; } catch (e) { return ''; } };
+    const rows = undoS.slice().reverse().slice(0, 50);
+    d.innerHTML = `<h3>되돌리기 기록</h3><p class="tsub">누르면 그 단계로 돌아가요. 다시 실행으로 되돌아올 수 있어요.</p>
+      <div class="tlist"><div class="trow now"><div><b>지금</b><small>${cnt(snap())}</small></div></div>
+      ${rows.length ? rows.map((s, i) => `<div class="trow"><div><b>${i + 1}단계 전</b><small>${cnt(s)}</small></div><button data-k="${i + 1}">여기로</button></div>`).join('') : '<p class="tempty">아직 되돌릴 기록이 없어요.</p>'}</div>
+      <div class="tfoot"><span></span><button data-act="close">닫기</button></div>`;
+    d.onclick = e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target === d) d.close(); return; }
+      if (b.dataset.act === 'close') return d.close();
+      const k = +b.dataset.k; for (let i = 0; i < k; i++) undo(); d.close(); toast(`${k}단계 전으로 돌아갔어요`);
+    };
+    if (!d.open) d.showModal();
+  }
+  window.openHistory = openHistory;
+
   const st = document.createElement('style'); st.id = 'ftStyle';
   st.textContent = `
-#lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto 10px;padding:0 32px;color:var(--mut,#6b6b72);font-size:13px}
+#lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 32px 10px;padding:0 4px;color:var(--mut,#6b6b72);font-size:13px}
 #lastBk span{flex:1}
-#lastBk.old span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff9500;margin-right:8px;vertical-align:1px}
+#lastBk.old span:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff9500;margin-right:8px;vertical-align:1px}
 #lastBk button{min-height:32px;padding:4px 12px;border-radius:999px;font-size:13px}
 #ftUndo{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:99;display:flex;gap:14px;align-items:center;background:rgba(28,28,30,.94);color:#fff;padding:10px 10px 10px 18px;border-radius:14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
 #ftUndo button{background:transparent;color:#8ec5ff;border:0;font-weight:600;font-size:14px;min-height:36px;padding:0 10px}
@@ -117,6 +166,16 @@
 #trashDlg .tfoot span{flex:1}
 #trashDlg .danger{color:#d70015}
 #trashDlg .tempty{color:var(--mut,#6b6b72);text-align:center;padding:18px 0}
+body.dv-dark #lastBk button{background:#24242C;color:#ECECF1;border-color:#3a3a44}
+#nodes .node.ftDim{opacity:.18;transition:opacity .2s}
+body.ftFocus #items .item{opacity:.35}
+#histDlg{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#histDlg h3{margin:0 0 4px}#histDlg .tsub{margin:0 0 12px;color:var(--mut,#6b6b72);font-size:13px}
+#histDlg .tlist{max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#histDlg .trow{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid rgba(0,0,0,.08);border-radius:10px}
+#histDlg .trow.now{background:rgba(0,113,227,.08)}#histDlg .trow>div{flex:1}#histDlg .trow b{display:block}#histDlg .trow small{color:var(--mut,#6b6b72)}
+#histDlg .tfoot{display:flex;margin-top:14px}#histDlg .tfoot span{flex:1}#histDlg .tempty{color:var(--mut,#6b6b72);text-align:center;padding:12px 0}
+body.dv-dark #histDlg{background:#24242C;color:#ECECF1}
 body.dv-dark #trashDlg{background:#24242C;color:#ECECF1}
 body.dv-dark #trashDlg .trow{border-color:#3a3a44}`;
   document.head.append(st);
