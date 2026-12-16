@@ -974,3 +974,19 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     new MutationObserver(() => { if (fb.hidden) sim.hidden = true; }).observe(fb, {attributes: true, attributeFilter: ['hidden']});
   }
 }
+
+/* ===== v3.25 A4: 입력 진단은 메뉴 맨 아래 [고급] 안으로 (메뉴 묶음은 DOMContentLoaded에 만들어지므로 그 뒤에) ===== */
+{
+  const run = () => {
+    const mm = $('moreMenu'), a = $('mDiag'), b = $('mDiagLog');
+    if (!mm || !a || !b || mm.querySelector('.mAdv')) return;
+    const from = a.closest('.msec');
+    const d = document.createElement('details'); d.className = 'msec mAdv';
+    d.innerHTML = '<summary>고급</summary>'; d.append(a, b);
+    const ver = $('mVer'); ver && ver.parentNode === mm ? mm.insertBefore(d, ver) : mm.appendChild(d);
+    const h = from?.querySelector('h5'); if (h && h.textContent === '도움말·진단') h.textContent = '도움말';
+    if (from && !from.querySelector('button')) from.remove();
+    new MutationObserver(() => { if (mm.hidden) d.open = false; }).observe(mm, {attributes: true, attributeFilter: ['hidden']});
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : setTimeout(run, 0);
+}

@@ -1330,6 +1330,14 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 body.ui-dark #findSim{background:#23262df2;color:#b9bec8;border-color:#3a3e47}
 body.ui-dark #findSim button{color:#e9ebef;border-color:#3a3e47}
 </style>
+<style>/* v3.25 묶음36 A4 */
+#moreMenu .mAdv{display:block}#moreMenu .mAdv[open]>button{display:flex;width:100%}
+#moreMenu .mAdv>summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#moreMenu .mAdv>summary::-webkit-details-marker{display:none}
+#moreMenu .mAdv>summary::after{content:'›';margin-left:auto;transition:transform .15s}
+#moreMenu .mAdv[open]>summary::after{transform:rotate(90deg)}
+body.ui-dark #moreMenu .mAdv{border-color:#3a3e47}
+</style>
 </head>
 <body>
 <section id="home">
