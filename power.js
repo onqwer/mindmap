@@ -338,6 +338,8 @@ ee.addEventListener('pointerup', eeEnd); ee.addEventListener('pointercancel', ee
 
 /* ---------- 6. 주제 아이콘 · 태그 · 진행률 ---------- */
 const NICONS = [...'⭐❗❓✅❌💡🔥🎯📌📅⏰💰👤👥🚀⚠🛑🟢🟡🔴➡🔁📝💬'];
+const NICON_GROUPS = [['중요도', '⭐❗❓🔥🎯'], ['상태', '✅❌⚠🛑🟢🟡🔴'], ['표시', '💡📌📝💬➡🔁🚀'], ['일정·사람', '📅⏰💰👤👥']];
+window.NICON_GROUPS = NICON_GROUPS;
 function decorate(el, n) {
   const key = JSON.stringify([n.ic || '', n.tg || [], n.pg ?? null, n.pg != null ? INF.get(n.id)?.col : 0]);
   if (el._deco === key) return; el._deco = key;
@@ -368,7 +370,8 @@ function drawDeco(ctx, n, el) {
 }
 const PGS = [['', '없음'], [0, '0%'], [25, '25%'], [50, '50%'], [75, '75%'], [100, '완료 ✓']];
 function decoHTML(n) {
-  return '<h4>아이콘</h4><div class="nicons">' + NICONS.map(e => `<button data-nic="${e}" class="${n.ic === e ? 'on' : ''}">${e}</button>`).join('') + `<button data-nic="" class="nnone${n.ic ? '' : ' on'}">없음</button></div>`
+  // v3.25 M10: 기호를 4묶음으로 나눠 보여줌
+  return '<h4>아이콘</h4>' + NICON_GROUPS.map(([g, list]) => `<div class="nicg"><small>${g}</small><div class="nicons">` + [...list].map(e => `<button data-nic="${e}" class="${n.ic === e ? 'on' : ''}" title="${g}">${e}</button>`).join('') + '</div></div>').join('') + `<div class="nicons"><button data-nic="" class="nnone${n.ic ? '' : ' on'}">없음</button></div>`
     + '<h4>진행률</h4><div class="pgopts">' + PGS.map(([v, l]) => `<button data-npg="${v}" class="${(n.pg ?? '') === v ? 'on' : ''}">${l}</button>`).join('') + '</div>'
     + '<h4>태그</h4><div class="ntags">' + (n.tg || []).map((t, i) => `<button data-ntg="${i}" title="태그 지우기">${esc(t)} ✕</button>`).join('')
     + '<input id="ntgIn" type="text" placeholder="태그 입력 후 Enter" maxlength="20" autocomplete="off"></div>'
@@ -578,7 +581,9 @@ const keyOf = el => el.dataset.tool ? 't:' + el.dataset.tool : el.dataset.xtool 
 const items = () => [...rail.children].filter(el => !FIXED(el) && keyOf(el));
 const DEFAULT = items().map(keyOf);
 const labelOf = el => el.tagName === 'HR' ? '── 구분선 ──' : el.textContent.trim() || el.title;
-const iconOf = el => el.querySelector('svg')?.outerHTML || '';
+const DEF_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/></svg>'; // v3.25: 아이콘이 없는 도구도 빈칸 대신 기본 아이콘
+const iconOf = el => el.querySelector('svg')?.outerHTML || DEF_ICON;
+window.railDefIcon = DEF_ICON;
 const cfg = () => ({order: DEFAULT, hidden: [], ...(ls.get('railCfg') || {})});
 // 편집 단추 (도구 모음 끝)
 const cb = document.createElement('button'); cb.dataset.xtool = 'cust'; cb.title = '도구 모음 편집 (순서·숨기기)';
@@ -612,6 +617,7 @@ function renderEd() {
   }).join('');
 }
 function openRailEd() { if (!cur) return; finishEdit(true); renderEd(); dlg.showModal(); }
+window.applyRail = applyRail; // v3.25: 나중에 붙는 도구도 저장된 순서·숨김을 따르게
 window.openRailEd = openRailEd;
 const curOrder = () => items().map(keyOf);
 dlg.addEventListener('click', e => {

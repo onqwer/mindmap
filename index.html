@@ -1094,6 +1094,234 @@ body:has(#penDock:not([hidden]):not(.moved)) #toast{top:calc(env(safe-area-inset
 .gic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .mtPick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .pv-std{background:#F4F5F8}.pv-std i{border-radius:50%;background:#D5D7DF}.pv-std i:first-child{background:#E6E5FA;box-shadow:inset 0 0 0 1.5px var(--a)}
+
+/* ===== v3.25 디자인 시안 반영 · 묶음1: 보조 글자색·대비 (시안 보조 글자색 #5A5A64, 글자 대비 4.5 이상) =====
+   흰 바탕 대비: #5A5A64 = 6.9 · 이전 #9a9da3 = 2.7, #8e8e93 = 3.3, #6d6d72 = 5.0 → 보조 글자는 모두 --mut 하나로 */
+:root{--mut:#5A5A64}
+body.ui-dark #editor:not(.th-dark) :is(.node,.notepin,.stk){--mut:#5A5A64}
+::placeholder{color:var(--mut);opacity:1}
+.tx.ph:empty::before,.editing .tx:empty::before{color:var(--mut)}
+:is(#expDlg label,#diagDlg .dmsg,.inspbody h4,.inspbody .rgrp h5,#editor #dateFly small,#mapList .cinfo small,#mapList .empty,#ctxMenu .ui2list button small,dialog .hint,#zoomFly .ui2list small,.menu small){color:var(--mut)}
+body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(--mut)}
+
+/* ===== v3.25 묶음2: 새 맵 첫 화면 (M8 빈 맵 + 보조 버튼) ===== */
+#mapTitle.untitled{color:var(--mut)!important;font-weight:500}
+#mapList .empty b{display:block;font-size:20px;font-weight:600;color:var(--ink);margin-bottom:6px}
+#mapList .empty span{display:block;font-size:15px;color:var(--mut)}
+#mapList .emptyBtns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:24px}
+#mapList .emptyBtns button{min-width:220px;height:48px;border-radius:999px;font-size:16px;font-weight:500;border:0;background:var(--press,rgba(27,29,36,.08));color:var(--ink);cursor:pointer}
+#mapList .emptyBtns button.pri{height:52px;font-size:17px;font-weight:600;background:var(--blue);color:var(--blue-ink,#fff)}
+#firstHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;padding:10px 18px;border-radius:999px;background:var(--pill,rgba(255,255,255,.9));box-shadow:var(--pillSh);font-size:14px;color:var(--mut);white-space:nowrap;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#firstHint b{color:var(--ink);font-weight:600}
+#firstHint[hidden]{display:none}
+@media (max-width:420px){#firstHint{font-size:13px;padding:9px 14px}}
+
+/* ===== v3.25 묶음3: 노드 최대 폭 (M16) · 마감 날짜 색 (M9) ===== */
+/* M16: 주제 최대 폭 200pt, 휴대폰처럼 화면 60%가 더 좁으면 그쪽 (사용자가 폭을 직접 정한 주제는 그대로) */
+.node:not(.d0){max-width:min(200px,60vw)}
+/* M9: 날짜 캡션은 보조 글자색, 지난 마감만 빨강(대비 4.5 이상), 오늘 마감은 강조색. 앞 규칙이 #editor 회색에 가려 빨강이 안 보이던 문제도 고침 */
+#editor .node .dbadge span{color:var(--mut)!important}
+#editor .node .dbadge span.due{color:var(--red,#C23036)!important;font-weight:600}
+#editor .node .dbadge span.today{color:var(--blue-text,#4A48C4)!important;font-weight:600}
+#editor .node .dbadge .ok{color:#1E7B34!important}
+
+/* ===== v3.25 묶음4: 키보드 첫 안내 띠 (M15) ===== */
+#keyHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 18px;border-radius:999px;background:var(--pill,rgba(255,255,255,.92));box-shadow:var(--pillSh);font-size:14px;color:var(--mut);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#keyHint b{color:var(--ink);font-weight:600}
+#keyHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
+
+/* ===== v3.25 묶음5: 테마 시스템·라이트·다크 (M17) ===== */
+/* 다크에서도 사진 노드는 원본 색 그대로 두고 얇은 테두리만 (어두운 바탕과 경계가 보이게) */
+body.ui-dark .item.k-image img{filter:none!important;opacity:1!important}
+body.ui-dark .item.k-image{box-shadow:0 0 0 1px rgba(255,255,255,.22);border-radius:4px}
+
+/* ===== v3.25 묶음6: 휴지통 30일 (M12) ===== */
+#mapList .trashOpen{grid-column:1/-1;justify-self:center;margin:16px 0 8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--mut);font-size:14px;cursor:pointer}
+#mapList .trashHead{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:4px 0 8px}
+#mapList .trashHead button{height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:15px;cursor:pointer}
+#mapList .trashHead b{font-size:20px;font-weight:600;color:var(--ink)}
+#mapList .trashHead small{flex-basis:100%;font-size:13px;color:var(--mut)}
+#mapList .card.trashed{cursor:default}
+#mapList .card.trashed .cprev{opacity:.6}
+#mapList .tbtns{display:flex;gap:8px;padding:0 12px 12px}
+#mapList .tbtns button{flex:1;height:40px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
+#mapList .tbtns button.danger{color:var(--red)}
+#mapList .cinfo small.soon{color:#A24A00!important;font-weight:600} /* 7일 이하 남으면 주황 (A12) */
+
+/* ===== v3.25 묶음7: 큰 지도 안내 (M4) — 2단계 경고 띠(주황) ===== */
+#bigHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:#FFF4E5;border:1px solid #F5C27A;color:#6B3D00;font-size:14px;line-height:20px}
+#bigHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:rgba(107,61,0,.1);color:#6B3D00;font-size:14px;cursor:pointer}
+body.ui-dark #bigHint{background:#3A2A12;border-color:#7A5420;color:#FFD9A0}
+body.ui-dark #bigHint button{background:rgba(255,217,160,.14);color:#FFD9A0}
+
+/* ===== v3.25 묶음8: 다른 지도로 보내기 (M14) ===== */
+dialog.sendDlg{width:min(92vw,400px)}
+dialog.sendDlg p{margin:0 0 14px;color:var(--mut)!important;font-size:14px}
+.sendSeg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--press,rgba(27,29,36,.08));margin-bottom:12px}
+.sendSeg button{flex:1;height:36px;border:0;border-radius:999px;background:none;color:var(--ink);font-size:15px;cursor:pointer}
+.sendSeg button.on{background:var(--panel,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.sendList{max-height:min(46vh,320px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.sendList label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:10px;font-size:15px;cursor:pointer}
+.sendList label:has(input:checked){background:var(--blue-soft)}
+.sendList input{accent-color:var(--blue)}
+#sendHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:40;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:6px 6px 6px 16px;border-radius:999px;background:#2A2C33;color:#F2F3F5;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#sendHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sendHint button{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#F2F3F5;font-size:14px;cursor:pointer}
+#sendHint button[data-s="x"]{background:none;color:#C4C7CE}
+
+/* ===== v3.25 묶음9: 바뀐 기록 패널 (M13) — 가로: 오른쪽 패널, 좁은 화면: 아래 시트 ===== */
+#histPanel{position:absolute;z-index:45;top:calc(env(safe-area-inset-top) + 76px);right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:22px;background:var(--panel,#fff);box-shadow:0 8px 32px rgba(17,20,28,.16);overflow:auto;color:var(--ink)}
+#histPanel[hidden]{display:none}
+@media (max-width:640px),(orientation:portrait) and (max-width:900px){#histPanel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62vh;border-radius:22px 22px 0 0;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}}
+#histPanel .hpHead{display:flex;align-items:center;justify-content:space-between}
+#histPanel .hpHead b{font-size:20px;font-weight:600}
+#histPanel .hpHead button{height:36px;padding:0 12px;border:0;background:none;color:var(--blue-text,var(--blue));font-size:15px;font-weight:600;cursor:pointer}
+#histPanel .hpSub{margin:0 0 8px;font-size:13px;color:var(--mut)}
+#histPanel .hpRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+#histPanel .hpRow small{font-weight:400;font-size:13px;color:var(--mut)}
+#histPanel .hpItem{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;border-radius:14px;background:var(--press,rgba(27,29,36,.06));color:var(--ink);text-align:left;cursor:pointer}
+#histPanel .hpItem span{display:flex;flex-direction:column;gap:2px}
+#histPanel .hpItem b{font-size:15px;font-weight:600}
+#histPanel .hpItem small{font-size:13px;color:var(--mut)}
+#histPanel .hpEmpty{margin:12px 0;font-size:14px;line-height:21px;color:var(--mut)}
+#histPanel .hpFoot{margin-top:auto;padding-top:12px;font-size:13px;color:var(--mut)}
+
+/* ===== v3.25 묶음11: 노드 링크 (M18) — 칩 파랑(관계선 보라와 구분) ===== */
+#editor .node .nlink{display:inline-flex;align-items:center;gap:4px;align-self:center;max-width:100%;margin-top:4px;padding:2px 8px;border:0;border-radius:999px;background:#E8F1FF;color:#1A5FD0;font-size:12px;font-weight:600;line-height:18px;cursor:pointer;pointer-events:auto}
+#editor .node .nlink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#editor .node .nlink svg{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#editor .node .nlin{display:block;margin-top:2px;font-size:11px;color:var(--mut);text-align:center;pointer-events:none}
+#editor.th-dark .node .nlink,body.ui-dark #editor.th-dark .node .nlink{background:#1E3A66;color:#BFD7FF}
+dialog.nlDlg{width:min(92vw,420px)}
+dialog.nlDlg p{margin:0 0 12px;color:var(--mut)!important;font-size:14px}
+dialog.nlDlg select,dialog.nlDlg input[type=search]{width:100%;height:44px;margin-bottom:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff);color:var(--ink);font-size:15px;box-sizing:border-box}
+
+/* ===== v3.25 묶음12: 오류 안내 1단계 정보 띠 (M15) — 회색, 위 막대 바로 아래 ===== */
+#offHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:16px;background:#ECEDF1;color:#2E3038;font-size:14px;line-height:20px}
+#offHint button{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(27,29,36,.08);color:#2E3038;font-size:14px;cursor:pointer}
+body.ui-dark #offHint{background:#2E3038;color:#ECEDF1}
+body.ui-dark #offHint button{background:rgba(236,237,240,.12);color:#ECEDF1}
+
+/* ===== v3.25 묶음13: 백업 불러오기 겹침 고르기 (A17) ===== */
+dialog.impDlg{width:min(94vw,460px)}
+dialog.impDlg>p{margin:0 0 12px;font-size:14px;color:var(--mut)!important}
+.impList{max-height:min(56vh,420px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.impRow{padding:12px;border:1px solid var(--line);border-radius:14px}
+.impRow b{display:block;font-size:15px}
+.impRow small{display:block;margin:2px 0 8px;font-size:13px;color:var(--mut)}
+.impSeg{display:flex;gap:6px}
+.impSeg label{flex:1;position:relative}
+.impSeg input{position:absolute;opacity:0}
+.impSeg span{display:flex;align-items:center;justify-content:center;height:40px;border-radius:999px;background:var(--press,rgba(27,29,36,.08));font-size:14px;cursor:pointer}
+.impSeg input:checked+span{background:var(--blue);color:var(--blue-ink,#fff);font-weight:600}
+.impSeg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.impWarn{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#FFF4E5;color:#6B3D00;font-size:13px;line-height:19px}
+body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
+
+/* ===== v3.25 A24 색약 배려 테마: 모던(th-mind) 모양 그대로 ===== */
+.th-cvd #stage{background-color:#f4f3f8;background-image:none}
+.th-cvd .node{color:var(--ink)}
+.th-cvd .node.d0{font-size:22px;font-weight:700;border-radius:12px}
+.th-cvd .node.d0:not(.sh-underline){border-color:var(--rc,transparent)!important;box-shadow:0 1px 2px rgba(17,20,28,.05),0 4px 14px rgba(17,20,28,.07)}
+.th-cvd .node.d1{font-size:17px;font-weight:600}
+.th-cvd .node.d2,.th-cvd .node.d3,.th-cvd .node.d4,.th-cvd .node.d5{font-size:15px;font-weight:400;color:#3a3a3c}
+.th-cvd .node.sh-underline{border-bottom-width:2.5px;padding-left:6px;padding-right:6px}
+.th-cvd .node.d1.sh-underline{border-bottom-width:3px}
+/* ===== v3.25 묶음15: 메모도 바꾸기 · 인쇄 ===== */
+#findCnt .fMemo{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:#ebfbee;color:#2b8a3e;font-size:11px}
+#replMemoL{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mut);white-space:nowrap}
+#printDlg{max-width:380px;border:0;border-radius:14px;padding:18px 20px}
+#printDlg h3{margin:0 0 8px}
+#printDlg p{margin:0 0 10px;font-size:14px;line-height:1.5}
+#printDlg .prWarn{background:#fff4e6;color:#a34700;border-radius:8px;padding:8px 10px}
+.ui-dark #printDlg .prWarn{background:#3a2a17;color:#ffb366}
+/* ===== v3.25 묶음16: 발표 메모 보기 ===== */
+#presentBar #pMemo{font-size:13px;min-width:auto;padding:0 10px}
+#presentBar #pMemo.on{background:#ffffff26}
+.node .pmemo{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:max-content;max-width:220px;padding:4px 8px;border-radius:8px;background:#fff8dc;color:#5a4a00;font-size:12px;font-weight:400;line-height:1.4;white-space:pre-wrap;box-shadow:0 1px 4px #0002;pointer-events:none;text-align:left}
+.ui-dark .node .pmemo{background:#3b3420;color:#f1e3a6}
+/* ===== v3.25 묶음17: 지도 목록 보기 (목록·썸네일) ===== */
+#homeTools{display:flex;align-items:center;gap:8px;padding:0 32px 6px}
+#homeTools .sp{flex:1}
+.hvSeg{display:inline-flex;background:#ececf0;border-radius:10px;padding:2px}
+.hvSeg button{border:0;background:none;border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mut);min-height:32px}
+.hvSeg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002;font-weight:600}
+#mapList.lv{grid-template-columns:1fr;gap:0;padding:4px 16px 48px}
+#mapList.lv .card{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line2,#e5e5ea);border-radius:0}
+#mapList.lv .card .cprev{flex:none;width:64px;height:48px;border-radius:10px}
+#mapList.lv .cinfo{flex:1;min-width:0;padding:0}
+#mapList.lv .cinfo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapList.lv .cdel{position:static;flex:none;opacity:1}
+#mapList.lv .trashOpen,#mapList.lv .trashHead{margin-top:12px}
+@media (max-width:640px){#homeTools{padding:0 16px 6px}}
+.ui-dark .hvSeg{background:#2c2c30}.ui-dark .hvSeg button.on{background:#48484e;color:#fff}
+/* ===== v3.25 묶음18: 폴더 2단계 ===== */
+.foldBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.foldBar button{border:1px solid var(--line2,#e5e5ea);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;min-height:32px;color:var(--ink)}
+.foldBar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.foldBar button.back{border:0;background:none;color:var(--mut)}
+.foldBar .fsep{color:var(--mut)}
+#mapList .card .cfold{position:absolute;top:8px;left:8px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.12);font-size:12px;min-height:28px;padding:0 10px;color:var(--mut)}
+#mapList.lv .card .cfold{position:static;flex:none;max-width:30%}
+.foldDlg{border:0;border-radius:14px;padding:18px 20px;min-width:300px;max-width:400px}
+.foldDlg h3{margin:0 0 10px}
+.foldDlg .fl{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto;margin-bottom:10px}
+.foldDlg .fl label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.foldDlg .fnew{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.foldDlg .fnew input{font-size:15px;padding:8px 10px;border:1px solid var(--line2,#d1d1d6);border-radius:8px}
+.ui-dark .foldBar button{background:#2c2c30;color:#eee;border-color:#3a3a40}.ui-dark .foldBar button.on{background:#eee;color:#111}
+/* ===== v3.25 묶음20: 글자 크기 3단계 + 더 보기 ===== */
+.inspbody .fs3{display:flex;gap:0;background:#ececf0;border-radius:10px;padding:2px}
+.inspbody .fs3 button{flex:1;border:0;background:none;border-radius:8px;min-height:34px;font-size:13px;color:var(--mut)}
+.inspbody .fs3 button[data-fsz="s"]{font-size:12px}.inspbody .fs3 button[data-fsz="l"]{font-size:15px}
+.inspbody .fs3 button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}
+.inspbody .fsMore{margin:4px 0 2px}
+.inspbody .fsMore summary{cursor:pointer;font-size:12px;color:var(--mut);padding:4px 2px;min-height:28px;list-style-position:inside}
+.ui-dark .inspbody .fs3{background:#2c2c30}.ui-dark .inspbody .fs3 button.on{background:#48484e;color:#fff}
+/* ===== v3.25 묶음22: 기호 4묶음 ===== */
+.nicg{margin:2px 0 6px}
+.nicg small{display:block;font-size:11px;color:var(--mut);margin:0 0 3px 2px}
+/* ===== v3.25 묶음23: 주제 ⋯ 메뉴 복사·복제 묶음 ===== */
+#nbMoreFly .nbSep{height:1px;background:var(--line2,#e5e5ea);margin:4px 6px}
+/* ===== v3.25 묶음24: 집중 보기 (A6) ===== */
+.node.fhide{visibility:hidden!important;pointer-events:none!important}
+#editor.focusing .item,#editor.focusing #inkLayer,#editor.focusing #ainkLayer,#editor.focusing #edges{opacity:.08;pointer-events:none}
+#focusBand{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:13;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:#2b2f36ee;color:#fff;font-size:14px;box-shadow:0 4px 14px #0003;max-width:calc(100% - 24px)}
+#focusBand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#focusBand button{flex:none;border:0;border-radius:999px;background:#fff;color:#1d1d1f;min-height:32px;padding:0 14px;font-weight:600}
+/* ===== v3.25 묶음25: 마지막 백업 시각 (A16) ===== */
+#lastBk{border:0;background:none;font-size:13px;color:var(--mut);min-height:32px;padding:0 8px;border-radius:8px;white-space:nowrap}
+#lastBk.old{color:#c25400;background:#fff4e6}
+.ui-dark #lastBk.old{color:#ffb366;background:#3a2a17}
+/* ===== v3.25 묶음27: 내보내기 미리 보기·빠지는 것 (A15) ===== */
+#expDlg .expPrev{max-height:150px;overflow:auto;margin:6px 0;padding:8px 10px;border-radius:8px;background:#f4f3f8;font-size:12px;line-height:1.45;white-space:pre-wrap;color:var(--ink)}
+#expDlg .expLose{margin:4px 0 8px;font-size:12px;color:var(--mut)}
+#expDlg .expLose:empty{display:none}
+.ui-dark #expDlg .expPrev{background:#2c2c30}
+/* ===== v3.25 묶음28: 휴대폰 개요 아래 시트 (A10) ===== */
+#layers .lyGrab{display:none}
+@media (max-width:640px){
+  #layers,#editor:has(#penDock:not([hidden]):not(.moved)) #layers{left:0;right:0;top:auto;bottom:0;width:auto;height:50vh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom);transition:height .2s;box-shadow:0 -6px 24px #0002}
+  #layers.full{height:calc(100% - env(safe-area-inset-top) - 56px)}
+  #layers .lyh{position:relative;padding-top:14px}
+  #layers .lyGrab{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:64px;height:22px;border:0;background:none;padding:0;min-height:0}
+  #layers .lyGrab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:#c7c7cc}
+}
+/* ===== v3.25 묶음29: 지운 뒤 되돌리기 띠 (A14) ===== */
+#delHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:40;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:6px 6px 6px 14px;border-radius:999px;background:#2b2f36ee;color:#fff;font-size:14px;box-shadow:0 4px 14px #0003}
+#delHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#delHint button{flex:none;border:0;border-radius:999px;min-height:32px;padding:0 12px;background:none;color:#fff}
+#delHint [data-dh="u"]{background:#fff;color:#1d1d1f;font-weight:600}
+/* ===== v3.25 묶음30: 지금 도구 칩 (A22) ===== */
+#toolChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:13;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:999px;background:#fffffff2;border:1px solid var(--line2,#e5e5ea);box-shadow:0 2px 10px #0002;font-size:13px;color:var(--ink)}
+#toolChip .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#toolChip .dot.plain{background:none;border:1.5px solid var(--mut)}
+#toolChip button{border:0;border-radius:999px;min-height:30px;padding:0 12px;background:var(--blue,#0a84ff);color:#fff;font-weight:600}
+#editor:has(#toolChip:not([hidden])) #focusBand{top:calc(env(safe-area-inset-top) + 108px)}
+.present #toolChip{display:none!important}
+.ui-dark #toolChip{background:#23262df2;color:#e9ebef;border-color:#3a3e47}
+/* ===== v3.25 묶음31: 주제 잠금 (A23) ===== */
+.node.nlocked::after{content:'🔒';position:absolute;right:-9px;top:-11px;font-size:13px;line-height:1;pointer-events:none}
 </style>
 </head>
 <body>

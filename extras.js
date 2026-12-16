@@ -55,7 +55,7 @@ function flyTo(target, ms = 380) {
 let extraRaf = 0;
 function extrasSoon() {
   if (extraRaf) return;
-  extraRaf = requestAnimationFrame(() => { extraRaf = 0; if (!cur || $('editor').hidden) return; cullAndLod(); drawMini(); });
+  extraRaf = requestAnimationFrame(() => { extraRaf = 0; if (!cur || $('editor').hidden) return; cullAndLod(); autoMini(); drawMini(); bigMapHint(); });
 }
 {
   const _render = render, _applyView = applyView, _select = select;
@@ -97,9 +97,27 @@ mini.id = 'minimap';
 mini.innerHTML = '<canvas></canvas><button class="mmx" title="미니맵 닫기">✕</button>';
 $('editor').appendChild(mini);
 const miniCv = mini.querySelector('canvas');
-let miniOn = ls.get('mini') ?? innerWidth > 700, miniMap = null;
-function setMini(on) { miniOn = on; ls.set('mini', on); mini.hidden = !on; if (on) drawMini(); }
-setMini(miniOn);
+// v3.25 M4: 사용자가 직접 켜거나 끄기 전에는 자동 — 지도가 한 화면을 넘으면 미니맵이 나타남
+let miniAuto = ls.get('mini') == null, miniOn = miniAuto ? false : ls.get('mini'), miniMap = null;
+function setMini(on) { miniOn = on; miniAuto = false; ls.set('mini', on); mini.hidden = !on; if (on) drawMini(); }
+mini.hidden = !miniOn;
+function autoMini() {
+  if (!miniAuto || !cur) return;
+  const c = bounds(), v = viewportWorld();
+  const over = !!c && (c.x0 < v.x0 || c.x1 > v.x1 || c.y0 < v.y0 + TOP / view.k || c.y1 > v.y1);
+  if (over !== miniOn) { miniOn = over; mini.hidden = !over; }
+}
+// v3.25 M4: 가지(주제)가 150개를 넘으면 지도마다 한 번 새 지도로 나누기를 권함
+function bigMapHint() {
+  if (!cur || Object.keys(cur.nodes).length <= 150) return;
+  const seen = ls.get('bigHint') || []; if (seen.includes(cur.id) || $('bigHint')) return;
+  ls.set('bigHint', [...seen, cur.id].slice(-200));
+  const h = document.createElement('div'); h.id = 'bigHint'; h.setAttribute('role', 'status');
+  h.innerHTML = '<span>주제가 150개를 넘었어요. 큰 가지를 새 지도로 나누면 더 가볍게 볼 수 있어요.</span><button type="button">닫기</button>';
+  h.querySelector('button').onclick = () => h.remove();
+  $('editor').appendChild(h);
+}
+window.addEventListener('hashchange', () => $('bigHint')?.remove());
 mini.querySelector('.mmx').onclick = () => setMini(false);
 function drawMini() {
   if (!miniOn || !cur) return;
@@ -615,11 +633,18 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'k') { e.preventDefault(); e.stopImmediatePropagation(); openPalette(); return; }
   if (mod && k === 'f') { e.preventDefault(); e.stopImmediatePropagation(); openFind(); return; }
   if (editing || e.target.matches?.('input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+  // v3.25 M15: 한 글자 단축키 P 펜 · E 지우개 · V 선택. 선택 중에도 듣고, 글 쓰는 중(위에서 이미 빠짐)에는 꺼짐
+  if (!mod && !e.altKey && !e.shiftKey && !msel.size && (k === 'p' || k === 'e' || k === 'v')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (k === 'v') { setMode('edit'); toast('선택 (V)'); }
+    else { if (k === 'e') pen.t = 'er'; else if (pen.t === 'er') pen.t = 'pen'; ls.set('pen', pen); setMode('ink'); renderPenBars(); toast(k === 'e' ? '지우개 (E)' : '펜 (P)'); }
+    return;
+  }
+  if (mod && e.key === '/') { e.preventDefault(); e.stopImmediatePropagation(); $('mKeys').click(); return; }
   if (e.key === 'F5') { e.preventDefault(); e.stopImmediatePropagation(); startPresent(); return; }
   if (mod && k === 'a') { e.preventDefault(); e.stopImmediatePropagation(); selectAll(); return; }
   if (!mod && !e.altKey && !sel && !msel.size) {
     if (k === 'm') { e.preventDefault(); setMini(!miniOn); return; }
-    if (k === 'p') { e.preventDefault(); clickTool('pen')(); return; }
     if (e.key === '?') { e.preventDefault(); $('mKeys').click(); return; }
   }
   if (msel.size > 1) {
@@ -895,7 +920,7 @@ function penAnchor(target) {
   if (it && isBack(it)) return null;
   return id;
 }
-const PEN_SKIP = '.rsz,.fold,.notepin,#band';
+const PEN_SKIP = '.rsz,.fold,.notepin,#band,.nlink'; // v3.25 노드 링크 칩은 펜으로 눌러도 열림
 document.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'pen' || !penWrites || !cur || presenting || mode !== 'edit' || $('editor').hidden) return;
   if (!e.target.closest('#stage') || e.target.closest(PEN_SKIP)) return;
@@ -1374,4 +1399,40 @@ makeMovable($('styleFly'), 'pos:styleFly', 'p', {auto: true});
   window.addEventListener('hashchange', endWrite);
   window.addEventListener('blur', endWrite); // 앱 전환·화면 잠금으로 펜 뗌 신호가 안 와도 풀림
   document.addEventListener('visibilitychange', () => { if (document.hidden) endWrite(); });
+}
+
+/* v3.25 M15: 처음 키보드를 쓸 때 한 번만 위쪽 안내 띠 (도구 막대 바로 아래, 주제를 가리지 않게) */
+document.addEventListener('keydown', e => {
+  if (!cur || $('editor').hidden || ls.get('keyHint1')) return;
+  if (!(matchMedia('(hover:hover)').matches || e.key === 'Tab' || e.key.startsWith('Arrow'))) return;
+  ls.set('keyHint1', 1);
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform), h = document.createElement('div');
+  h.id = 'keyHint'; h.setAttribute('role', 'status');
+  h.innerHTML = `<span><b>Tab</b> 하위 · <b>Enter</b> 같은 단계 · <b>${mac ? '⌘' : 'Ctrl'}+/</b> 단축키 모두 보기 · 글 쓰는 중이 아니면 <b>P</b> 펜 <b>E</b> 지우개 <b>V</b> 선택</span><button type="button">닫기</button>`;
+  h.querySelector('button').onclick = () => h.remove();
+  $('editor').appendChild(h); setTimeout(() => h.remove(), 12000);
+}, true);
+
+/* v3.25 M11: 주제 밖에서 쓴 필기라도 주제 테두리에서 40pt(화면 기준) 안이면 그 주제에 붙어 함께 움직임.
+   여러 주제를 감싸는 큰 획·형광펜은 붙이지 않음 */
+{
+  const _cd = commitDraw;
+  commitDraw = function (g) {
+    try {
+      if (g && !g.anchor && g.s && !g.s.h && g.s.p?.length >= 3 && cur) {
+        const P = g.s.p; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); }
+        const lim = 40 / (view.k || 1); let best = null, bd = Infinity, covers = 0;
+        for (const [id, el] of els) {
+          if (el.hidden) continue; const n = cur.nodes[id], s = sz.get(id); if (!n || !s) continue;
+          const nx0 = n.x - s.w / 2, nx1 = n.x + s.w / 2, ny0 = n.y - s.h / 2, ny1 = n.y + s.h / 2;
+          if (x0 <= nx0 && x1 >= nx1 && y0 <= ny0 && y1 >= ny1) covers++;
+          const d = Math.hypot(Math.max(0, nx0 - x1, x0 - nx1), Math.max(0, ny0 - y1, y0 - ny1));
+          if (d < bd) { bd = d; best = id; }
+        }
+        if (best && bd <= lim && covers < 2) g.anchor = best;
+      }
+    } catch {}
+    return _cd.apply(this, arguments);
+  };
 }

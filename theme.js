@@ -9,6 +9,10 @@ const THEMES = {
     pal: ['#ff9856', '#4fb3f0', '#4fb8bb', '#f25f6d', '#f2b92c', '#aa48c3', '#45c25c', '#7b7be0'],   // MindNode 계열 8색 (밝은 바탕에서 선이 보이게 조금 진하게)
     root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f3f8', taper: true, taperK: 1, shape: d => d >= 1 ? 'underline' : null,
     tw: d => d <= 1 ? [6, 3] : d === 2 ? [3, 2.5] : [2.5, 2]},   // [시작 굵기, 끝 굵기] — 끝 굵기 = 밑줄 굵기라 이음매가 매끈
+  cvd: {name: '색약 배려', desc: '색을 잘 구별하기 어려워도 가지가 갈리는 8색 (Okabe-Ito) · 모던 모양',   // v3.25 A24
+    pal: ['#E69F00', '#0072B2', '#009E73', '#D55E00', '#56B4E9', '#CC79A7', '#9E8A00', '#4D4D4D'],
+    root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f3f8', taper: true, taperK: 1, shape: d => d >= 1 ? 'underline' : null,
+    tw: d => d <= 1 ? [6, 3] : d === 2 ? [3, 2.5] : [2.5, 2]},
   fresh: {name: '산뜻한 가지', desc: '흰 중심 카드 · 밑줄 글자 · 굵고 밝은 가지 (예전 기본)',
     pal: ['#f0883e', '#3b8fe5', '#9b6bdf', '#2faf9b', '#e5636b', '#d9a51f', '#4fa9d9', '#5db36a'],   // 밝기·채도를 맞춘 8색 (시스템 색 계열)
     root: '#23262d', rootTx: '#ffffff', base: '#ffffff', bg: '#f4f4f2', taper: true, taperK: 1.45, shape: d => d >= 1 ? 'underline' : null},

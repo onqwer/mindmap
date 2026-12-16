@@ -65,7 +65,7 @@ function badgeHTML(n) {
   const today = ymdL(new Date());
   let h = '';
   if (n.ds) h += `<span>▷ ${mdL(n.ds)}${n.dt ? ' ' + n.dt : ''}</span>`;
-  if (n.de) h += `<span class="${!n.dd && n.de <= today ? 'due' : ''}">⚑ ${mdL(n.de)}</span>`;
+  if (n.de) h += `<span class="${n.dd ? '' : n.de < today ? 'due' : n.de === today ? 'today' : ''}">⚑ ${mdL(n.de)}</span>`; // v3.25 M9: 지난 마감만 빨강, 오늘은 강조색
   if (n.dd) h += '<span class="ok">✓ 완료</span>';
   return h;
 }
@@ -192,6 +192,7 @@ window.addEventListener('hashchange', closeDate);
 async function linkItemsAll() {
   const maps = await dbAll(), out = [];
   for (let m of maps) {
+    if (m.trash) continue; // v3.25 휴지통의 지도는 연결 파일에서 뺌
     if (cur && cur.id === m.id) m = cur;
     for (const n of Object.values(m.nodes || {})) {
       if (!hasDate(n)) continue;

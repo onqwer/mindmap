@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.34.2';
+const APP_VERSION = '3.35.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -85,7 +85,7 @@ let undoS = [], redoS = [];
 let pen = {c: PENC[0], z: 1, t: 'pen', ...(ls.get('pen') || {})};
 let pendingEdit = null;
 
-const titleOf = m => m.named ? m.name : ((m.nodes[m.root]?.t || '').split('\n')[0].trim() || (m.nodes[m.root]?.ink ? '손글씨 마인드맵' : '새 마인드맵'));
+const titleOf = m => m.named ? m.name : ((m.nodes[m.root]?.t || '').split('\n')[0].trim() || (m.nodes[m.root]?.ink ? '손글씨 마인드맵' : '제목 없음')); // v3.25 M8: 이름이 없으면 회색 "제목 없음"
 
 /* ================= 목록 화면 ================= */
 function preview(m) {
@@ -118,21 +118,52 @@ const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.get
 async function showHome() {
   finishEdit(true); flush();
   cur = null; $('editor').hidden = true; $('home').hidden = false;
-  const maps = (await dbAll()).sort((a, b) => b.updated - a.updated);
+  const all = (await dbAll()).sort((a, b) => b.updated - a.updated);
+  // v3.25 M12 휴지통: 지운 지도는 30일 동안 보관했다가 완전히 지움
+  for (const m of all) if (m.trash && Date.now() - m.trash > TRASH_DAYS * 864e5) { await dbDel(m.id); window.onMapDeleted?.(m.id); }
+  const trashed = all.filter(m => m.trash && Date.now() - m.trash <= TRASH_DAYS * 864e5), maps = all.filter(m => !m.trash);
   const list = $('mapList');
-  if (!maps.length) { list.innerHTML = '<p class="empty"><b>첫 마인드맵을 만들어 보세요</b><br>오른쪽 위 ＋ 새 마인드맵으로 시작합니다.</p>'; return; }
+  if (homeTrash && !trashed.length) homeTrash = false; // 마지막 것을 되살리면 목록으로
+  if (homeTrash) { renderTrash(list, trashed); return; }
+  const trashBtn = trashed.length ? `<button class="trashOpen" data-trash-open="1">휴지통 ${trashed.length}개 · 30일 뒤 지워져요</button>` : '';
+  if (!maps.length) { // v3.25 M8: 빈 맵이 크게(강조), 템플릿은 보조. 예시는 자동으로 열지 않음
+    list.innerHTML = '<div class="empty"><b>첫 마인드맵을 만들어 보세요</b><span>가운데 주제부터 바로 쓰면 됩니다.</span><div class="emptyBtns"><button class="pri" data-empty="new">빈 맵 만들기</button><button data-empty="tpl">템플릿으로 시작</button></div></div>';
+    list.querySelector('[data-empty="new"]').onclick = () => $('newMap').click();
+    list.querySelector('[data-empty="tpl"]').onclick = () => $('tplHome').click();
+    if (trashBtn) list.insertAdjacentHTML('beforeend', trashBtn);
+    return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
     <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
-    <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('');
+    <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('') + trashBtn;
+}
+const TRASH_DAYS = 30;
+let homeTrash = false;
+function renderTrash(list, trashed) {
+  const left = m => Math.max(1, Math.ceil((m.trash + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+  list.innerHTML = `<div class="trashHead"><button data-trash-close="1">‹ 목록</button><b>휴지통</b><small>지운 지도는 30일 동안 여기 있다가 완전히 지워져요</small></div>`
+    + (trashed.length ? trashed.map(m => `<div class="card trashed" data-tid="${m.id}"><div class="cprev">${preview(m)}</div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small class="${left(m) <= 7 ? 'soon' : ''}">${left(m)}일 뒤 완전히 지워짐</small></div>
+    <div class="tbtns"><button data-restore="${m.id}">되살리기</button><button class="danger" data-purge="${m.id}">영구 삭제</button></div></div>`).join('')
+      : '<p class="empty"><b>휴지통이 비었어요</b></p>');
 }
 $('mapList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]');
-  if (del) {
+  if (del) { // v3.25 M12: 바로 지우지 않고 휴지통으로 (30일 보관)
     const m = await dbGet(del.dataset.del); if (!m) return;
-    if (!(await askDlg({title: '마인드맵 삭제', msg: `'${titleOf(m)}'을(를) 삭제할까요? 되돌릴 수 없습니다.`, buttons: [{label: '취소'}, {label: '삭제', value: true, kind: 'danger'}]}))) return;
+    m.trash = m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); // updated를 올려야 다른 기기에도 동기화됨
+    toast(`'${titleOf(m)}'을(를) 휴지통으로 옮겼어요 · 30일 뒤 지워져요`); showHome(); return;
+  }
+  if (e.target.closest('[data-trash-open]')) { homeTrash = true; showHome(); return; }
+  if (e.target.closest('[data-trash-close]')) { homeTrash = false; showHome(); return; }
+  const rs = e.target.closest('[data-restore]');
+  if (rs) { const m = await dbGet(rs.dataset.restore); if (!m) return; delete m.trash; m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); toast('목록으로 되살렸어요'); showHome(); return; }
+  const pg = e.target.closest('[data-purge]');
+  if (pg) {
+    const m = await dbGet(pg.dataset.purge); if (!m) return;
+    if (!(await askDlg({title: '영구 삭제', msg: `'${titleOf(m)}'을(를) 완전히 지울까요? 되돌릴 수 없습니다.`, buttons: [{label: '취소'}, {label: '영구 삭제', value: true, kind: 'danger'}]}))) return;
     await dbDel(m.id); window.onMapDeleted?.(m.id); showHome(); return;
   }
-  const c = e.target.closest('.card'); if (c) location.hash = 'm-' + c.dataset.id;
+  const c = e.target.closest('.card'); if (c && !c.classList.contains('trashed')) location.hash = 'm-' + c.dataset.id;
 });
 function newMapObj() {
   const id = uid(), rid = uid();
@@ -150,15 +181,43 @@ $('importFile').onchange = async e => {
     const j = JSON.parse(await f.text());
     const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
     if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
-    for (const m of list) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
-    toast(`${list.length}개를 가져왔습니다`); window.onMapSaved?.(); showHome();
+    // v3.25 A17: 이미 있는 지도와 겹치면 항목마다 [둘 다 유지]·[바꾸기]·[건너뛰기]. 기본 선택 없음, 안 고르면 건너뜀
+    const olds = new Map(); for (const m of list) { const o = m.id && await dbGet(m.id); if (o && !o.trash) olds.set(m, o); }
+    const pick = olds.size ? await importConflicts(olds) : new Map();
+    if (!pick) return;
+    let n = 0, skip = 0;
+    for (const m of list) {
+      const how = olds.has(m) ? pick.get(m) : 'keep';
+      if (!how || how === 'skip') { skip++; continue; }
+      if (how === 'keep') m.id = uid();
+      m.updated = how === 'replace' ? Date.now() : (m.updated || Date.now()); m.ink ||= []; m.view = null; delete m.trash;
+      await dbPut(m); n++;
+    }
+    toast(`${n}개를 가져왔습니다` + (skip ? ` · ${skip}개 건너뜀` : '')); window.onMapSaved?.(); showHome();
   } catch (err) { askDlg({title: '가져오기 실패', msg: err.message}); }
 };
+
+function importConflicts(olds) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'askDlg impDlg';
+    const rows = [...olds].map(([m, o], i) => `<div class="impRow"><b>${esc(titleOf(m))}</b><small>백업 ${fmtDate(m.updated || 0)} · 이 기기 ${fmtDate(o.updated || 0)}</small>
+      <div class="impSeg" role="radiogroup">${[['keep', '둘 다 유지'], ['replace', '바꾸기'], ['skip', '건너뛰기']].map(([k, l]) => `<label><input type="radio" name="imp${i}" value="${k}"><span>${l}</span></label>`).join('')}</div>
+      ${(m.updated || 0) < (o.updated || 0) ? '<p class="impWarn">백업이 이 기기 것보다 오래됐어요. [바꾸기]를 고르면 더 최근 내용이 사라져요.</p>' : ''}</div>`).join('');
+    d.innerHTML = `<h3>이미 있는 지도 ${olds.size}개</h3><p>지도마다 어떻게 할지 골라 주세요. 고르지 않은 지도는 건너뜁니다.</p><div class="impList">${rows}</div>
+      <div class="askBtns"><button data-x="0">취소</button><button data-x="1" class="pri">가져오기</button></div>`;
+    document.body.appendChild(d); d.showModal(); d.addEventListener('keydown', e => e.stopPropagation());
+    const done = v => { d.close(); d.remove(); res(v); };
+    d.addEventListener('cancel', () => done(null));
+    d.querySelector('.askBtns').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x !== '1') return done(null);
+      const out = new Map(); [...olds.keys()].forEach((m, i) => out.set(m, d.querySelector(`input[name="imp${i}"]:checked`)?.value || 'skip')); done(out); };
+  });
+}
 
 /* ================= 라우팅 ================= */
 async function route() {
   const h = location.hash.slice(1);
-  if (h.startsWith('m-')) { const m = await dbGet(h.slice(2)); if (m) return openMap(m); }
+  if (h.startsWith('m-')) { const m = await dbGet(h.slice(2)); if (m && !m.trash) return openMap(m); }
   showHome();
 }
 window.addEventListener('hashchange', route);
@@ -221,6 +280,16 @@ function render() {
   if (cur.auto) layoutAll();
   position(); drawLinks(); drawInk(); renderBoard(); updateBars();
   $('mapTitle').textContent = titleOf(cur);
+  { const r = cur.nodes[cur.root]; $('mapTitle').classList.toggle('untitled', !cur.named && !(r?.t || '').trim() && !r?.ink); } // v3.25 M8
+  updateFirstHint();
+}
+// v3.25 M8 빈 맵 첫 화면: 주제가 하나뿐일 때만 한 줄 안내 (가지가 생기면 사라짐)
+function updateFirstHint() {
+  let h = $('firstHint');
+  const show = !!cur && Object.keys(cur.nodes).length === 1 && !(cur.ink || []).length && !Object.keys(cur.items || {}).length;
+  if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'firstHint'; h.setAttribute('role', 'status');
+    h.innerHTML = matchMedia('(pointer:coarse)').matches ? '주제를 쓰고 <b>하위 주제</b> 버튼으로 가지를 늘려요' : '<b>Enter</b> 쓰기 끝 · <b>Tab</b> 하위 가지 · <b>Shift+Tab</b> 같은 단계'; $('editor').appendChild(h); }
+  h.hidden = !show;
 }
 function syncEls() {
   const layer = $('nodes'), seen = new Set();
@@ -963,6 +1032,7 @@ $('mKeys').onclick = () => {
     '빈 곳 더블클릭: 새 주제 · 주제 클릭 두 번: 글자 고치기',
     '', '[키보드]',
     'Tab: 하위 주제 · Enter: 같은 단계 주제 · Space/F2: 글자 고치기',
+    'P: 펜 · E: 지우개 · V: 선택 (글 쓰는 중에는 꺼짐) · Ctrl+/: 이 안내',
     'Delete: 지우기 · 방향키: 주제 이동 · Esc: 선택 해제',
     'Ctrl+Z / Ctrl+Y: 되돌리기 / 다시',
     'Ctrl + / Ctrl - : 확대/축소 · Ctrl+0: 전체 맞춤',

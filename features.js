@@ -145,7 +145,7 @@
     };
     if (!d.open) d.showModal();
   }
-  window.openHistory = openHistory;
+  window.openUndoHist = openHistory; window.focusBranch = () => setFocus(true); window.endFocus = () => setFocus(false);
 
   /* ---------- 방사형 배치: 중심에서 사방으로 ---------- */
   try {
