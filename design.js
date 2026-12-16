@@ -13,6 +13,8 @@ const DV = [
   ['cvd', '색약 친화 시안', '구별 쉬운 가지 색 · 굵은 선택 표시'],
   ['paper', '종이 시안', '따뜻한 종이색 바탕 · 갈색 강조 · 흐림 없는 막대'],
   ['hc', '고대비 시안', '검은 테두리 · 진한 글자 · 굵은 선택 표시'],
+  ['mint', '민트 시안', '연한 초록 바탕 · 초록 강조 · 부드러운 그림자'],
+  ['mono', '흑백 시안', '회색 바탕 · 검은 강조 · 색 없는 막대'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -21,6 +23,8 @@ const OPTS = [
   ['bar', '막대 모양', [['blur', '흐림'], ['solid', '불투명'], ['line', '테두리']], 'blur'],
   ['corner', '모서리', [['round', '둥글게'], ['soft', '덜 둥글게'], ['square', '각지게']], 'round'],
   ['dens', '간격', [['normal', '보통'], ['tight', '촘촘하게']], 'normal'],
+  ['font', '메뉴 글꼴', [['sys', '기본'], ['round', '둥글게'], ['serif', '명조']], 'sys'],
+  ['motion', '움직임', [['on', '보통'], ['off', '줄이기']], 'on'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -91,7 +95,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -228,6 +232,23 @@ body.dv-hc #home small{color:#222!important}
 /* 미리보기 그림 */
 .dvpv-paper{background:#f4eee2!important}.dvpv-paper i{background:#fffaf0!important;border:1px solid #e3d7c2}.dvpv-paper i.d{background:#8a5a2b!important}
 .dvpv-hc{background:#fff!important}.dvpv-hc i{background:#fff!important;border:2px solid #000}.dvpv-hc i.d{background:#0040dd!important;border-color:#0040dd}
+/* --- v3.41 민트 시안 --- */
+body.dv-mint{--bg:#eaf5f0;--blue:#1f8a64;--blue-soft:#d7efe4}
+body.dv-mint #stage{background-color:#eef7f3!important;background-image:radial-gradient(circle,#c6e2d6 1.1px,transparent 1.3px)!important}
+body.dv-mint :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fbfffd!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #cfe6db!important;box-shadow:0 2px 8px #1f8a6422!important}
+body.dv-mint #home{background:#eaf5f0}
+/* --- v3.41 흑백 시안 --- */
+body.dv-mono{--bg:#efefef;--blue:#111;--blue-soft:#e2e2e2}
+body.dv-mono #stage{background-color:#f3f3f3!important;background-image:radial-gradient(circle,#d0d0d0 1.1px,transparent 1.3px)!important}
+body.dv-mono :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fafafa!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #d6d6d6!important;box-shadow:none!important}
+body.dv-mono #home{background:#efefef}
+/* 메뉴 글꼴 (지도 글자는 지도 서식 그대로) */
+body.do-font-round :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog,#home,.toast){font-family:"Jua","Nanum Square Round","NanumSquareRound","Apple SD Gothic Neo",system-ui,sans-serif!important}
+body.do-font-serif :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog,#home,.toast){font-family:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif!important}
+/* 움직임 줄이기 */
+body.do-motion-off *,body.do-motion-off *::before,body.do-motion-off *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+.dvpv-mint{background:#eaf5f0!important}.dvpv-mint i{background:#fbfffd!important;border:1px solid #cfe6db}.dvpv-mint i.d{background:#1f8a64!important}
+.dvpv-mono{background:#efefef!important}.dvpv-mono i{background:#fafafa!important;border:1px solid #d6d6d6}.dvpv-mono i.d{background:#111!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
