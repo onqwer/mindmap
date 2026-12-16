@@ -540,13 +540,44 @@ const blobText = b => b.text ? b.text() : new Promise((ok, no) => { const f = ne
     const chip = (f, l) => `<button data-fold-go="${esc(f)}" class="${f === curFold ? 'on' : ''}">${esc(l)}</button>`;
     bar.innerHTML = !tops.length ? '' : !top ? chip('', '전체') + tops.map(t => chip(t, t)).join('')
       : `<button data-fold-go="" class="back">‹ 전체</button>${chip(top, top)}${subs.length ? '<span class="fsep">›</span>' + subs.map(s => chip(top + '/' + s, s)).join('') : ''}`;
+    list.querySelectorAll('.foldSec,.foldDrop').forEach(x => x.remove());
+    const direct = [], deeper = [];
     for (const c of list.querySelectorAll('.card[data-id]')) {
       const m = byId.get(c.dataset.id); if (!m) continue; const f = clean(m.folder);
       c.hidden = !inFold(f, curFold);
-      if (!c.querySelector('.cfold')) c.querySelector('.cdel')?.insertAdjacentHTML('beforebegin', `<button class="cfold" data-fold="${m.id}" title="폴더 고르기">${f ? esc(f.replace('/', ' › ')) : '폴더'}</button>`);
+      if (!c.querySelector('.cfold')) c.querySelector('.cdel')?.insertAdjacentHTML('beforebegin', `<button class="cfold" data-fold="${m.id}" title="폴더 고르기"></button>`);
+      // v3.39 폴더 안에서는 줄에 폴더 이름을 다시 쓰지 않음 (날짜 · 주제 수만)
+      const fb = c.querySelector('.cfold'); if (fb) fb.textContent = curFold || !f ? '폴더' : f.replace('/', ' › ');
+      if (!c.hidden && curFold) (f === curFold ? direct : deeper).push([c, f]);
     }
+    if (curFold && deeper.length) { // 이 폴더의 지도 다음에 '하위 폴더 안 지도' 줄
+      deeper.sort((a, b) => a[1].localeCompare(b[1]));
+      let last = null;
+      for (const [c, f] of deeper) {
+        if (f !== last) { last = f; const h = document.createElement('div'); h.className = 'foldSec'; h.textContent = `하위 폴더 안 지도 · ${f.split('/')[1] || f}`; list.append(h); }
+        list.append(c);
+      }
+    }
+    if (curFold && innerHeight > innerWidth) { // 세로: 다른 지도를 이 폴더로 끌어 오는 점선 칸
+      const z = document.createElement('button'); z.type = 'button'; z.className = 'foldDrop';
+      z.textContent = `＋ 다른 지도를 '${curFold.replace('/', ' › ')}'로 끌어 오기`;
+      z.onclick = () => bringIn(maps.filter(m => clean(m.folder) !== curFold));
+      z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+      z.addEventListener('dragleave', () => z.classList.remove('over'));
+      z.addEventListener('drop', async e => { e.preventDefault(); z.classList.remove('over'); const id = e.dataTransfer.getData('text/mapid'); const m = byId.get(id); if (m) await moveTo(m, curFold); });
+      list.append(z);
+    }
+    for (const c of list.querySelectorAll('.card[data-id]')) if (!c.draggable) { c.draggable = true; c.addEventListener('dragstart', e => e.dataTransfer.setData('text/mapid', c.dataset.id)); }
   }
-  bar.addEventListener('click', e => { const b = e.target.closest('[data-fold-go]'); if (!b) return; curFold = b.dataset.foldGo; ls.set('homeFold', curFold); paint(); });
+  async function moveTo(m, f) { m.folder = f; m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); toast(`'${titleOf(m)}'을(를) '${f.replace('/', ' › ')}'로 옮겼어요`); await showHome(); }
+  function bringIn(cands) {
+    if (!cands.length) return toast('옮겨 올 다른 지도가 없어요');
+    const d = document.createElement('dialog'); d.className = 'askDlg';
+    d.innerHTML = `<h3>'${esc(curFold.replace('/', ' › '))}'로 옮길 지도</h3><div class="bringList">${cands.map(m => `<button data-bi="${esc(m.id)}"><b>${esc(titleOf(m))}</b><small>${fmtDay(m.updated)} · 주제 ${Math.max(0, Object.keys(m.nodes || {}).length - 1)}개</small></button>`).join('')}</div><div class="askBtns"><button data-bi="">닫기</button></div>`;
+    document.body.append(d); d.showModal();
+    d.addEventListener('click', async e => { const b = e.target.closest('[data-bi]'); if (!b && e.target !== d) return; d.close(); d.remove(); const m = b && cands.find(x => x.id === b.dataset.bi); if (m) await moveTo(m, curFold); });
+  }
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-fold-go]'); if (!b) return; curFold = b.dataset.foldGo; ls.set('homeFold', curFold); showHome(); });
   async function pick(id) {
     const m = await dbGet(id); if (!m) return;
     const all = [...new Set((await dbAll()).filter(x => !x.trash).map(x => clean(x.folder)).filter(Boolean))].sort();

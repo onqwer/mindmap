@@ -43,12 +43,11 @@
   }, true);
 
   async function openTrash() {
-    await purge();
-    const list = (await trashAll() || []).sort((a, b) => b.trashedAt - a.trashedAt);
+    const list = (await trashLive()).sort((a, b) => b.trashedAt - a.trashedAt);
     let d = document.getElementById('trashDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'trashDlg'; document.body.append(d); }
     const left = t => Math.max(0, Math.ceil((t.trashedAt + KEEP - Date.now()) / DAY));
-    d.innerHTML = `<h3>휴지통</h3><p class="tsub">지운 마인드맵은 30일 동안 여기 있다가 저절로 사라져요.</p>
+    d.innerHTML = `<h3>휴지통${list.length ? ' ' + list.length + '개' : ''}</h3><p class="tsub">지운 마인드맵은 30일 동안 여기 있다가 저절로 사라져요.</p>
       <div class="tlist">${list.length ? list.map(t => `<div class="trow" data-id="${esc(t.id)}"><div><b>${esc(titleOf(t))}</b><small>${fmtDate(t.trashedAt)}에 지움 · ${left(t)}일 남음</small></div>
       <button data-act="rs">되살리기</button><button data-act="rm" class="danger">영구 삭제</button></div>`).join('') : '<p class="tempty">휴지통이 비어 있어요.</p>'}</div>
       <div class="tfoot">${list.length ? '<button data-act="empty" class="danger">모두 비우기</button>' : ''}<span></span><button data-act="close">닫기</button></div>`;
@@ -79,9 +78,15 @@
     el.firstChild.textContent = t ? `마지막 백업: ${fmtDate(t)}` : '';
     el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
     el.querySelector('#trashBtn').onclick = openTrash;
+    trashLive().then(l => { const b = el.querySelector('#trashBtn'); if (b) b.textContent = l.length ? `휴지통 ${l.length}개` : '휴지통'; }).catch(() => {});
   }
+  // v3.39 휴지통 숫자는 한 곳(따로 둔 휴지통)에서만 읽음: 예전 방식(지도에 trash 표시)으로 남은 지도는 이쪽으로 옮김
+  async function migrateOldTrash() {
+    try { for (const m of await dbAll()) if (m.trash) { const {trash, ...rest} = m; await trashPut({...rest, trashedAt: trash}); await dbDel(m.id); window.onMapDeleted?.(m.id); } } catch (e) {}
+  }
+  const trashLive = async () => { await purge(); return (await trashAll() || []).filter(t => Date.now() - t.trashedAt <= KEEP); };
   const _sh = showHome;
-  showHome = async function (...a) { const r = await _sh.apply(this, a); try { backupLine(); } catch (e) {} return r; };
+  showHome = async function (...a) { await migrateOldTrash(); const r = await _sh.apply(this, a); try { backupLine(); } catch (e) {} return r; };
   new MutationObserver(() => backupLine()).observe($('mapList'), {childList: true});
 
   /* ---------- 진단은 메뉴 맨 아래 '고급'으로 ---------- */
@@ -133,10 +138,27 @@
     let d = document.getElementById('histDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'histDlg'; document.body.append(d); }
     const cnt = s => { try { const o = JSON.parse(s); return `주제 ${Math.max(0, Object.keys(o.n || {}).length - 1)}개 · 요소 ${Object.keys(o.it || {}).length}개 · 필기 ${(o.i || []).length}개`; } catch (e) { return ''; } };
+    // v3.39 미리보기: 그 단계의 실제 가지 수·하위 주제 수만큼 그림
+    const thumb = str => { try {
+      const o = JSON.parse(str), N = o.n || {}, root = o.r && N[o.r] ? o.r : Object.keys(N).find(k => !N[k].p); if (!root) return '';
+      const kids = {}; for (const n of Object.values(N)) if (n.p && N[n.p]) (kids[n.p] ||= []).push(n);
+      for (const k in kids) kids[k].sort((a, b) => (a.o || 0) - (b.o || 0));
+      const top = kids[root] || [], W = 96, H = 60, cx = W / 2, cy = H / 2, PAL = ['#5856d6', '#2b8a3e', '#e8590c', '#1c7ed6', '#d6336c', '#0c8599'];
+      let out = '';
+      top.forEach((t, i) => {
+        const a = (i / Math.max(1, top.length)) * Math.PI * 2 - Math.PI / 2, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 17, c = PAL[i % PAL.length];
+        out += `<path d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="${c}" stroke-width="1.6"/>`;
+        const sub = kids[t.id] || [];
+        sub.forEach((u, j) => { const b = a + (j - (sub.length - 1) / 2) * .38, x2 = x + Math.cos(b) * 13, y2 = y + Math.sin(b) * 10;
+          out += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="1"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="1.6" fill="${c}"/>`; });
+        out += `<rect x="${(x - 5).toFixed(1)}" y="${(y - 2.5).toFixed(1)}" width="10" height="5" rx="2" fill="#fff" stroke="${c}"/>`;
+      });
+      return `<svg class="hthumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" aria-hidden="true">${out}<rect x="${cx - 8}" y="${cy - 3.5}" width="16" height="7" rx="3" fill="#fff" stroke="#1d1d1f" stroke-width="1.4"/></svg>`;
+    } catch (e) { return ''; } };
     const rows = undoS.slice().reverse().slice(0, 50);
     d.innerHTML = `<h3>되돌리기 기록</h3><p class="tsub">누르면 그 단계로 돌아가요. 다시 실행으로 되돌아올 수 있어요.</p>
-      <div class="tlist"><div class="trow now"><div><b>지금</b><small>${cnt(snap())}</small></div></div>
-      ${rows.length ? rows.map((s, i) => `<div class="trow"><div><b>${i + 1}단계 전</b><small>${cnt(s)}</small></div><button data-k="${i + 1}">여기로</button></div>`).join('') : '<p class="tempty">아직 되돌릴 기록이 없어요.</p>'}</div>
+      <div class="tlist"><div class="trow now">${thumb(snap())}<div><b>지금</b><small>${cnt(snap())}</small></div></div>
+      ${rows.length ? rows.map((s, i) => `<div class="trow">${thumb(s)}<div><b>${i + 1}단계 전</b><small>${cnt(s)}</small></div><button data-k="${i + 1}">여기로</button></div>`).join('') : '<p class="tempty">아직 되돌릴 기록이 없어요.</p>'}</div>
       <div class="tfoot"><span></span><button data-act="close">닫기</button></div>`;
     d.onclick = e => {
       const b = e.target.closest('button'); if (!b) { if (e.target === d) d.close(); return; }
