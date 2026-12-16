@@ -506,3 +506,20 @@ if (typeof fit === 'function') {
   const _ep = endPresent; endPresent = function () { memoOn = false; clear(); return _ep.apply(this, arguments); };
   $('pExit').onclick = () => endPresent();
 }
+
+/* ===== v3.25 M12: 지도 목록 보기 — 휴대폰은 목록, 태블릿·PC는 썸네일 (기기마다 기억) ===== */
+{
+  const KEY = 'homeView';
+  const defView = () => matchMedia('(max-width: 640px)').matches ? 'list' : 'grid';
+  const view = () => { const v = ls.get(KEY); return v === 'list' || v === 'grid' ? v : defView(); };
+  const tools = document.createElement('div'); tools.id = 'homeTools';
+  tools.innerHTML = '<span class="sp"></span><div class="hvSeg" role="group" aria-label="목록 보기"><button data-hv="list" title="목록으로 보기">목록</button><button data-hv="grid" title="썸네일로 보기">썸네일</button></div>';
+  $('mapList').before(tools);
+  const apply = () => {
+    const v = view(); $('mapList').classList.toggle('lv', v === 'list');
+    tools.querySelectorAll('[data-hv]').forEach(b => { b.classList.toggle('on', b.dataset.hv === v); b.setAttribute('aria-pressed', b.dataset.hv === v); });
+  };
+  tools.addEventListener('click', e => { const b = e.target.closest('[data-hv]'); if (!b) return; ls.set(KEY, b.dataset.hv); apply(); });
+  const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); apply(); return r; };
+  apply();
+}

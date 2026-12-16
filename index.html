@@ -1240,6 +1240,21 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 #presentBar #pMemo.on{background:#ffffff26}
 .node .pmemo{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:max-content;max-width:220px;padding:4px 8px;border-radius:8px;background:#fff8dc;color:#5a4a00;font-size:12px;font-weight:400;line-height:1.4;white-space:pre-wrap;box-shadow:0 1px 4px #0002;pointer-events:none;text-align:left}
 .ui-dark .node .pmemo{background:#3b3420;color:#f1e3a6}
+/* ===== v3.25 묶음17: 지도 목록 보기 (목록·썸네일) ===== */
+#homeTools{display:flex;align-items:center;gap:8px;padding:0 32px 6px}
+#homeTools .sp{flex:1}
+.hvSeg{display:inline-flex;background:#ececf0;border-radius:10px;padding:2px}
+.hvSeg button{border:0;background:none;border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mut);min-height:32px}
+.hvSeg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002;font-weight:600}
+#mapList.lv{grid-template-columns:1fr;gap:0;padding:4px 16px 48px}
+#mapList.lv .card{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line2,#e5e5ea);border-radius:0}
+#mapList.lv .card .cprev{flex:none;width:64px;height:48px;border-radius:10px}
+#mapList.lv .cinfo{flex:1;min-width:0;padding:0}
+#mapList.lv .cinfo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapList.lv .cdel{position:static;flex:none;opacity:1}
+#mapList.lv .trashOpen,#mapList.lv .trashHead{margin-top:12px}
+@media (max-width:640px){#homeTools{padding:0 16px 6px}}
+.ui-dark .hvSeg{background:#2c2c30}.ui-dark .hvSeg button.on{background:#48484e;color:#fff}
 </style>
 </head>
 <body>
