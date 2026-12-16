@@ -190,6 +190,40 @@
   };
   document.addEventListener('DOMContentLoaded', () => { try { COMMANDS.push(['지도 배치: 방사형', '', '레이아웃 자동 정렬 방사 원형 radial', () => setLayout('radial')]); } catch (e) {} });
 
+  /* ---------- 주제 삭제 뒤 되돌리기 알림 ---------- */
+  const _delNode = delNode;
+  delNode = function (id) {
+    const n = cur?.nodes[id], before = undoS.length, name = n ? (n.t || '(이름 없는 주제)').slice(0, 20) : '';
+    const sub = n ? subtree(id).length - 1 : 0;
+    const r = _delNode.apply(this, arguments);
+    if (n && !cur.nodes[id] && undoS.length > before) {
+      const top = undoS[undoS.length - 1], mapId = cur.id;
+      undoBar(`'${name}' 주제를 지웠어요${sub ? ` (하위 ${sub}개 포함)` : ''}`, () => {
+        if (cur?.id === mapId && undoS[undoS.length - 1] === top) undo(); else toast('그 뒤에 바뀐 것이 있어 실행 취소(Ctrl+Z)로 되돌려 주세요');
+      });
+    }
+    return r;
+  };
+  window.addEventListener('hashchange', () => document.getElementById('ftUndo')?.remove());
+
+  /* ---------- 백업 불러오기: 같은 내용은 건너뛰고, 나머지는 새 지도로 ---------- */
+  const sig = m => { try { return JSON.stringify([m.root, m.nodes, m.items || {}, m.ink || [], m.edges || {}, m.aink || []]); } catch (e) { return Math.random() + ''; } };
+  $('importFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
+      if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
+      const have = new Set((await dbAll()).map(sig)), add = [], same = [];
+      for (const m of list) (have.has(sig(m)) ? same : add).push(m);
+      const names = add.slice(0, 5).map(m => '· ' + titleOf(m)).join('\n') + (add.length > 5 ? `\n· 그 밖에 ${add.length - 5}개` : '');
+      if (!add.length) { askDlg({title: '가져올 것이 없어요', msg: `파일의 마인드맵 ${list.length}개가 모두 이미 있어요.`}); return; }
+      if (!(await askDlg({title: '백업 불러오기', msg: `새 지도 ${add.length}개를 추가해요${same.length ? `, 이미 같은 내용인 ${same.length}개는 건너뛰어요` : ''}. 지금 있는 지도는 바꾸지 않아요.\n${names}`, buttons: [{label: '취소'}, {label: `${add.length}개 추가`, value: true, kind: 'pri'}]}))) return;
+      for (const m of add) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
+      toast(`${add.length}개를 가져왔어요` + (same.length ? ` · ${same.length}개는 이미 있어 건너뜀` : '')); window.onMapSaved?.(); showHome();
+    } catch (err) { askDlg({title: '가져오기 실패', msg: err.message}); }
+  };
+
   const st = document.createElement('style'); st.id = 'ftStyle';
   st.textContent = `
 #lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 32px 10px;padding:0 4px;color:var(--mut,#6b6b72);font-size:13px}
