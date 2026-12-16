@@ -34,6 +34,7 @@ const DV = [
   ['lagoon', '라군 시안', '맑은 물빛 그러데이션 바탕 · 진한 청록 강조 · 흰 막대'],
   ['mist', '안개 시안', '은은한 회보랏빛 그러데이션 바탕 · 짙은 남보라 강조 · 흰 막대'],
   ['barley', '보리 시안', '잘 익은 보리빛 바탕 · 짙은 황토 강조 · 흰 막대'],
+  ['pine', '솔잎 시안', '맑은 솔잎빛 바탕 · 짙은 솔잎 강조 · 흰 막대'],
   ['ice', '얼음 시안', '아주 연한 물빛 바탕 · 짙은 강철색 강조 · 흰 막대'],
   ['stone', '돌 시안', '따뜻한 돌빛 회색 바탕 · 짙은 돌색 강조 · 흰 막대'],
   ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
@@ -87,6 +88,7 @@ const OPTS = [
   ['hbsh', '홈 위 단추 그림자', [['soft', '보통'], ['none', '없음']], 'soft'],
   ['htop', '홈 맨 위 여백', [['normal', '보통'], ['tight', '좁게']], 'normal'],
   ['fcw', '폴더 단추 글자', [['bold', '굵게'], ['normal', '보통']], 'bold'],
+  ['lbks', '휴지통·마지막 백업 줄 글자', [['normal', '보통'], ['small', '작게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -159,7 +161,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목 라군 휴지통 백업 줄 안개 그림자 라일락 여백 보리 폴더글자', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목 라군 휴지통 백업 줄 안개 그림자 라일락 여백 보리 폴더글자 솔잎 백업글자', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -580,7 +582,14 @@ body.dv-barley #stage{background-color:#fbf8ef!important;background-image:radial
 body.dv-barley :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #e6dcc0!important;box-shadow:0 2px 10px #8c6d1f14!important}
 body.dv-barley #home{background:#f5f0e1}
 .dvpv-barley{background:#f5f0e1!important}.dvpv-barley i{background:#fff!important;border:1px solid #e6dcc0}.dvpv-barley i.d{background:#8c6d1f!important}
-body.do-fcw-normal #home .gchip{font-weight:400!important}`;
+body.do-fcw-normal #home .gchip{font-weight:400!important}
+body.dv-pine{--bg:#edf2ee;--blue:#2f5d46;--blue-soft:#dbe8df}
+body.dv-pine #stage{background-color:#f6f9f6!important;background-image:radial-gradient(circle,#cfdcd3 1.1px,transparent 1.3px)!important}
+body.dv-pine :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #d6e2da!important;box-shadow:0 2px 10px #2f5d4614!important}
+body.dv-pine #home{background:#edf2ee}
+.dvpv-pine{background:#edf2ee!important}.dvpv-pine i{background:#fff!important;border:1px solid #d6e2da}.dvpv-pine i.d{background:#2f5d46!important}
+body.do-lbks-small #home #lastBk,body.do-lbks-small #home #lastBk :is(span,button){font-size:11.5px!important}
+`;
 document.head.appendChild(st);
 applyDV(); applyOpt();
 }
