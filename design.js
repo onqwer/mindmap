@@ -93,6 +93,7 @@ const OPTS = [
   ['lbks', '휴지통·마지막 백업 줄 글자', [['normal', '보통'], ['small', '작게']], 'normal'],
   ['nmw', '새 마인드맵 단추 글자', [['bold', '굵게'], ['normal', '보통']], 'bold'],
   ['hbw', '홈 위 단추 글자', [['bold', '굵게'], ['normal', '보통']], 'bold'],
+  ['hmb', '홈 화면 추가 안내·저장 공간', [['off', '숨기기'], ['on', '보이기']], 'off'],   // v3.76 시안 C6
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -609,4 +610,55 @@ body.dv-walnut #home{background:#f2ece6}
 body.do-hbw-normal #home .hbar button:not(.pri){font-weight:400!important}`;
 document.head.appendChild(st);
 applyDV(); applyOpt();
+}
+
+/* ================= v3.76 시안 C6: Safari 탭으로 열었을 때만 '홈 화면에 추가' 안내 띠 + 홈에 저장 공간 줄 =================
+   디자인 옵션 '홈 화면 추가 안내·저장 공간'을 '보이기'로 골랐을 때만 (기본 숨기기 = 지금 앱 그대로).
+   띠는 닫으면 30일 뒤 한 번 더, 두 번째로 닫으면 끝(저장 공간 줄의 [안내 다시 보기]로만 다시). 저장 보호 요청은 edit.js가 이미 함. */
+{
+const on = () => document.body.classList.contains('do-hmb-on');
+const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const st = document.createElement('style');
+st.textContent = `#hmBand,#hmStore{display:none}
+body.do-hmb-on #hmBand:not([hidden]){display:flex}body.do-hmb-on #hmStore{display:flex}
+#hmBand{align-items:center;gap:10px;margin:4px 32px 10px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e2e2e6);box-shadow:0 4px 14px rgba(0,0,0,.08);font-size:14px}
+#hmBand span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}#hmBand small{color:#5A5A64;font-size:12.5px}
+#hmBand button{min-height:40px;border-radius:999px;padding:0 14px;font-weight:600;white-space:nowrap}
+#hmBand #hmClose{min-width:40px;padding:0;font-size:18px;font-weight:400;background:none;border:0}
+#hmStore{align-items:center;gap:8px;flex-wrap:wrap;margin:0 32px 10px;padding:0 4px;font-size:13px;color:#5A5A64}
+#hmStore b.no{color:#9A4A00}#hmStore button{border:0;background:none;color:inherit;text-decoration:underline;font-size:13px;min-height:32px;padding:0 6px}
+@media (max-width:600px){#hmBand,#hmStore{margin-left:14px;margin-right:14px}}`;
+document.head.appendChild(st);
+function place() {
+  const list = $('mapList'); if (!list) return;
+  let band = $('hmBand'), store = $('hmStore');
+  if (!band) {
+    band = document.createElement('div'); band.id = 'hmBand'; band.setAttribute('role', 'region'); band.setAttribute('aria-label', '홈 화면 추가 안내');
+    band.innerHTML = '<span><b>홈 화면에 추가하면 더 안전해요</b><small>공유 › 홈 화면에 추가 · 홈 화면 앱은 저장이 따로라서 먼저 백업 파일로 내보내 두세요</small></span><button id="hmExp" class="pri">내보내기</button><button id="hmClose" aria-label="안내 닫기">×</button>';
+    store = document.createElement('p'); store.id = 'hmStore'; store.setAttribute('role', 'status');
+    store.innerHTML = '<span>저장 공간 <b id="hmProt">확인 중…</b> · <span id="hmUse"></span></span><button id="hmAgain">안내 다시 보기</button>';
+    band.querySelector('#hmExp').onclick = () => window.backupAll?.();
+    band.querySelector('#hmClose').onclick = () => { const s = ls.get('hmBand') || {n: 0, t: 0}; ls.set('hmBand', {n: s.n + 1, t: Date.now()}); update(); toast(s.n ? '이 안내는 이제 띄우지 않아요' : '30일 뒤에 한 번 더 알려 드릴게요'); };
+    store.querySelector('#hmAgain').onclick = () => { ls.set('hmBand', {n: 0, t: 0}); update(); toast(standalone() ? '홈 화면 앱으로 열려 있어 띠는 뜨지 않아요' : '홈 화면 안내를 다시 띄웠어요'); };
+  }
+  if (!band.isConnected) { list.before(band); list.before(store); }
+}
+function update() {
+  place(); const band = $('hmBand'); if (!band) return;
+  const s = ls.get('hmBand') || {n: 0, t: 0};
+  band.hidden = !(on() && !standalone() && (s.n === 0 || (s.n === 1 && Date.now() - s.t >= 30 * 864e5)));
+  if (on()) info();
+}
+async function info() {
+  const pe = $('hmProt'), ue = $('hmUse'); if (!pe || !ue) return;
+  try {
+    const prot = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+    pe.textContent = prot ? '보호됨' : '보호 안 됨'; pe.className = prot ? '' : 'no';
+    const est = navigator.storage?.estimate ? await navigator.storage.estimate() : null;
+    const mb = est && est.usage != null ? est.usage / 1048576 : null;
+    ue.textContent = mb == null ? '쓴 양을 알 수 없어요' : `약 ${mb < 1 ? mb.toFixed(1) : Math.round(mb)}MB 사용` + (prot ? '' : ' · 홈 화면에 추가하면 보호돼요');
+  } catch { pe.textContent = '확인 못 함'; ue.textContent = '이 브라우저는 저장 공간 정보를 알려 주지 않아요'; }
+}
+new MutationObserver(() => { if (on() !== update.was) { update.was = on(); update(); } }).observe(document.body, {attributes: true, attributeFilter: ['class']});
+update.was = on(); setTimeout(update, 500);
 }
