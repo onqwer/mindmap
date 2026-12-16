@@ -142,7 +142,7 @@ function renderTrash(list, trashed) {
   const left = m => Math.max(1, Math.ceil((m.trash + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
   list.innerHTML = `<div class="trashHead"><button data-trash-close="1">‹ 목록</button><b>휴지통</b><small>지운 지도는 30일 동안 여기 있다가 완전히 지워져요</small></div>`
     + (trashed.length ? trashed.map(m => `<div class="card trashed" data-tid="${m.id}"><div class="cprev">${preview(m)}</div>
-    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${left(m)}일 뒤 완전히 지워짐</small></div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small class="${left(m) <= 7 ? 'soon' : ''}">${left(m)}일 뒤 완전히 지워짐</small></div>
     <div class="tbtns"><button data-restore="${m.id}">되살리기</button><button class="danger" data-purge="${m.id}">영구 삭제</button></div></div>`).join('')
       : '<p class="empty"><b>휴지통이 비었어요</b></p>');
 }
@@ -181,10 +181,38 @@ $('importFile').onchange = async e => {
     const j = JSON.parse(await f.text());
     const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
     if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
-    for (const m of list) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
-    toast(`${list.length}개를 가져왔습니다`); window.onMapSaved?.(); showHome();
+    // v3.25 A17: 이미 있는 지도와 겹치면 항목마다 [둘 다 유지]·[바꾸기]·[건너뛰기]. 기본 선택 없음, 안 고르면 건너뜀
+    const olds = new Map(); for (const m of list) { const o = m.id && await dbGet(m.id); if (o && !o.trash) olds.set(m, o); }
+    const pick = olds.size ? await importConflicts(olds) : new Map();
+    if (!pick) return;
+    let n = 0, skip = 0;
+    for (const m of list) {
+      const how = olds.has(m) ? pick.get(m) : 'keep';
+      if (!how || how === 'skip') { skip++; continue; }
+      if (how === 'keep') m.id = uid();
+      m.updated = how === 'replace' ? Date.now() : (m.updated || Date.now()); m.ink ||= []; m.view = null; delete m.trash;
+      await dbPut(m); n++;
+    }
+    toast(`${n}개를 가져왔습니다` + (skip ? ` · ${skip}개 건너뜀` : '')); window.onMapSaved?.(); showHome();
   } catch (err) { askDlg({title: '가져오기 실패', msg: err.message}); }
 };
+
+function importConflicts(olds) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'askDlg impDlg';
+    const rows = [...olds].map(([m, o], i) => `<div class="impRow"><b>${esc(titleOf(m))}</b><small>백업 ${fmtDate(m.updated || 0)} · 이 기기 ${fmtDate(o.updated || 0)}</small>
+      <div class="impSeg" role="radiogroup">${[['keep', '둘 다 유지'], ['replace', '바꾸기'], ['skip', '건너뛰기']].map(([k, l]) => `<label><input type="radio" name="imp${i}" value="${k}"><span>${l}</span></label>`).join('')}</div>
+      ${(m.updated || 0) < (o.updated || 0) ? '<p class="impWarn">백업이 이 기기 것보다 오래됐어요. [바꾸기]를 고르면 더 최근 내용이 사라져요.</p>' : ''}</div>`).join('');
+    d.innerHTML = `<h3>이미 있는 지도 ${olds.size}개</h3><p>지도마다 어떻게 할지 골라 주세요. 고르지 않은 지도는 건너뜁니다.</p><div class="impList">${rows}</div>
+      <div class="askBtns"><button data-x="0">취소</button><button data-x="1" class="pri">가져오기</button></div>`;
+    document.body.appendChild(d); d.showModal(); d.addEventListener('keydown', e => e.stopPropagation());
+    const done = v => { d.close(); d.remove(); res(v); };
+    d.addEventListener('cancel', () => done(null));
+    d.querySelector('.askBtns').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x !== '1') return done(null);
+      const out = new Map(); [...olds.keys()].forEach((m, i) => out.set(m, d.querySelector(`input[name="imp${i}"]:checked`)?.value || 'skip')); done(out); };
+  });
+}
 
 /* ================= 라우팅 ================= */
 async function route() {
