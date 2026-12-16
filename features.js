@@ -147,6 +147,49 @@
   }
   window.openHistory = openHistory;
 
+  /* ---------- 방사형 배치: 중심에서 사방으로 ---------- */
+  try {
+    LAYS.push(['radial', '방사형']);
+    LY_ICON.radial = '<circle cx="21" cy="12" r="3.5"/><path d="M21 8.5V3M21 15.5V21M17.5 12H9M24.5 12H33M18.5 9.5 13 4.5M23.5 9.5 29 4.5M18.5 14.5 13 19.5M23.5 14.5 29 19.5"/><circle cx="6" cy="12" r="2"/><circle cx="36" cy="12" r="2"/>';
+  } catch (e) {}
+  const _layoutAll = layoutAll;
+  layoutAll = function () {
+    if (layOf() !== 'radial') return _layoutAll.apply(this, arguments);
+    const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
+    LAYM = new Map(); LAYDECO = [];
+    const S = id => sz.get(id) || {w: 80, h: 32};
+    const leaves = new Map();
+    const cnt = n => { const ks = kidsOf(n); const v = ks.length ? ks.reduce((a, k) => a + cnt(k), 0) : 1; leaves.set(n.id, v); return v; };
+    for (const t of tops()) {
+      cnt(t);
+      const maxW = []; // 단계별 가장 넓은 주제
+      const scan = (n, d) => { maxW[d] = Math.max(maxW[d] || 0, S(n.id).w); for (const k of kidsOf(n)) scan(k, d + 1); }; scan(t, 0);
+      const R = [0]; for (let d = 1; d < maxW.length; d++) R[d] = R[d - 1] + (d === 1 ? S(t.id).w / 2 + 70 : maxW[d - 1] / 2 + 50) + maxW[d] / 2 * 0.6;
+      const tot = leaves.get(t.id) || 1, minR = (tot * 46) / (2 * Math.PI); // 잎이 많으면 바깥 원을 키움
+      if (R.length > 1 && R[R.length - 1] < minR) { const k = minR / R[R.length - 1]; for (let d = 1; d < R.length; d++) R[d] *= k; }
+      const place = (n, d, a0, a1) => {
+        const ks = kidsOf(n), all = ks.reduce((a, k) => a + leaves.get(k.id), 0) || 1; let a = a0;
+        for (const k of ks) {
+          const span = (a1 - a0) * leaves.get(k.id) / all, mid = a + span / 2;
+          k.x = r1(t.x + Math.cos(mid) * R[d + 1]); k.y = r1(t.y + Math.sin(mid) * R[d + 1] * 0.82);
+          LAYM.set(k.id, {k: 'rad'}); place(k, d + 1, a, a + span); a += span;
+        }
+      };
+      place(t, 0, -Math.PI / 2, Math.PI * 1.5);
+    }
+  };
+  const _layLink = layLink;
+  layLink = function (n, m, p, ps, cs) {
+    if (m.k !== 'rad') return _layLink.apply(this, arguments);
+    const dx = n.x - p.x, dy = n.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const edge = (s, sg) => { const tx = Math.abs(ux) > 1e-6 ? s.w / 2 / Math.abs(ux) : 1e9, ty = Math.abs(uy) > 1e-6 ? s.h / 2 / Math.abs(uy) : 1e9; return sg * Math.min(tx, ty); };
+    const a = edge(ps, 1), b = edge(cs, 1);
+    const x1 = p.x + ux * a, y1 = p.y + uy * a, x2 = n.x - ux * b, y2 = n.y - uy * b;
+    const mx = (x1 + x2) / 2 - uy * len * 0.06, my = (y1 + y2) / 2 + ux * len * 0.06;
+    return {d: `M${r1(x1)} ${r1(y1)}Q${r1(mx)} ${r1(my)} ${r1(x2)} ${r1(y2)}`, heads: []};
+  };
+  document.addEventListener('DOMContentLoaded', () => { try { COMMANDS.push(['지도 배치: 방사형', '', '레이아웃 자동 정렬 방사 원형 radial', () => setLayout('radial')]); } catch (e) {} });
+
   const st = document.createElement('style'); st.id = 'ftStyle';
   st.textContent = `
 #lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 32px 10px;padding:0 4px;color:var(--mut,#6b6b72);font-size:13px}
@@ -168,6 +211,9 @@
 #trashDlg .danger{color:#d70015}
 #trashDlg .tempty{color:var(--mut,#6b6b72);text-align:center;padding:18px 0}
 body.dv-dark #lastBk button{background:#24242C;color:#ECECF1;border-color:#3a3a44}
+#trashDlg button,#histDlg button{background:rgba(127,127,135,.16);color:inherit;border:0;border-radius:10px;min-height:36px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}
+#trashDlg button.danger{color:#ff3b30}
+#trashDlg,#histDlg{color:inherit}
 #nodes .node.ftDim,#links .ftDim{opacity:.18;transition:opacity .2s}
 body.ftFocus #items .item{opacity:.35}
 #histDlg{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
