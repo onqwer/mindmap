@@ -1152,6 +1152,21 @@ body.ui-dark .item.k-image{box-shadow:0 0 0 1px rgba(255,255,255,.22);border-rad
 #bigHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:rgba(107,61,0,.1);color:#6B3D00;font-size:14px;cursor:pointer}
 body.ui-dark #bigHint{background:#3A2A12;border-color:#7A5420;color:#FFD9A0}
 body.ui-dark #bigHint button{background:rgba(255,217,160,.14);color:#FFD9A0}
+
+/* ===== v3.25 묶음8: 다른 지도로 보내기 (M14) ===== */
+dialog.sendDlg{width:min(92vw,400px)}
+dialog.sendDlg p{margin:0 0 14px;color:var(--mut)!important;font-size:14px}
+.sendSeg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--press,rgba(27,29,36,.08));margin-bottom:12px}
+.sendSeg button{flex:1;height:36px;border:0;border-radius:999px;background:none;color:var(--ink);font-size:15px;cursor:pointer}
+.sendSeg button.on{background:var(--panel,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.sendList{max-height:min(46vh,320px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.sendList label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:10px;font-size:15px;cursor:pointer}
+.sendList label:has(input:checked){background:var(--blue-soft)}
+.sendList input{accent-color:var(--blue)}
+#sendHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:40;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:6px 6px 6px 16px;border-radius:999px;background:#2A2C33;color:#F2F3F5;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#sendHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sendHint button{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#F2F3F5;font-size:14px;cursor:pointer}
+#sendHint button[data-s="x"]{background:none;color:#C4C7CE}
 </style>
 </head>
 <body>

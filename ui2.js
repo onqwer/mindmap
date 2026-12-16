@@ -128,7 +128,7 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
 /* ---------- 8. v3.22 주제 맥락 메뉴 (M-40): 마우스 오른쪽 클릭 · 손가락 길게 누르기 ---------- */
 {
   const cm = mkFly('ctxMenu');
-  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbDel', '삭제', '']];
+  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbSend', '다른 지도로…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
   const open = (id, x, y) => {
     if (!cur?.nodes[id] || mode !== 'edit' || presenting) return;
     if (sel !== id) select(id);
@@ -190,4 +190,60 @@ if (typeof fit === 'function') {
   fix(document);
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'BUTTON') fix(n.parentElement || n); else fix(n); } })
     .observe(document.body, {childList: true, subtree: true});
+}
+
+
+/* ---------- v3.25 M14: 주제를 [다른 지도로…] 보내기 — 기본 복사, [이동] 고를 수 있음. 링크 흔적 없음, 보낸 뒤 [그 지도 열기]·[되돌리기] ---------- */
+{
+  const btn = document.createElement('button'); btn.id = 'nbSend'; btn.style.display = 'none'; document.body.appendChild(btn);
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  async function sendTo() {
+    const id = sel; if (!cur?.nodes[id]) return;
+    if (id === cur.root) { toast('중심 주제는 보낼 수 없어요'); return; }
+    finishEdit(true); flush();
+    const maps = (await dbAll()).filter(m => m.id !== cur.id && !m.trash).sort((a, b) => b.updated - a.updated);
+    if (!maps.length) { toast('보낼 다른 지도가 없어요'); return; }
+    const ids = subtree(id), src = cur;
+    const d = document.createElement('dialog'); d.className = 'askDlg sendDlg';
+    d.innerHTML = `<h3>다른 지도로 보내기</h3><p>'${escH(cur.nodes[id].t || '주제')}'와 하위 주제 ${ids.length - 1}개</p>
+      <div class="sendSeg" role="radiogroup"><button data-how="copy" class="on" role="radio" aria-checked="true">복사</button><button data-how="move" role="radio" aria-checked="false">이동</button></div>
+      <div class="sendList">${maps.map((m, i) => `<label><input type="radio" name="sendMap" value="${m.id}"${i ? '' : ' checked'}><span>${escH(titleOf(m))}</span></label>`).join('')}</div>
+      <div class="askBtns"><button data-x="0">취소</button><button data-x="1" class="pri">보내기</button></div>`;
+    document.body.appendChild(d); d.showModal(); d.addEventListener('keydown', e => e.stopPropagation());
+    let how = 'copy';
+    d.querySelector('.sendSeg').onclick = e => { const b = e.target.closest('[data-how]'); if (!b) return; how = b.dataset.how; d.querySelectorAll('[data-how]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); };
+    const ok = await new Promise(res => { d.querySelector('.askBtns').onclick = e => { const b = e.target.closest('[data-x]'); if (b) res(b.dataset.x === '1'); }; d.addEventListener('cancel', () => res(false)); });
+    const tid = d.querySelector('input[name="sendMap"]:checked')?.value; d.close(); d.remove();
+    if (!ok || !tid || cur !== src || !cur.nodes[id]) return;
+    const tm = await dbGet(tid); if (!tm || !tm.nodes?.[tm.root]) return;
+    // 새 id로 복사해 대상 지도 중심 주제 아래에 붙임 (자리는 대상 지도의 자동 배치가 정함)
+    const map = new Map(ids.map(k => [k, uid()])), added = [];
+    const ord = Math.max(-1, ...Object.values(tm.nodes).filter(n => n.p === tm.root).map(n => n.o || 0)) + 1;
+    for (const k of ids) {
+      const n = JSON.parse(JSON.stringify(cur.nodes[k])), nid = map.get(k);
+      n.id = nid; n.p = k === id ? tm.root : map.get(n.p);
+      if (k === id) { n.o = ord; n.s = 1; delete n.w; }
+      const r = tm.nodes[tm.root]; n.x = (r.x || 0) + 200; n.y = r.y || 0;
+      tm.nodes[nid] = n; added.push(nid);
+    }
+    tm.updated = Date.now(); await dbPut(tm); window.onMapSaved?.();
+    if (how === 'move') delNode(id);
+    const name = titleOf(tm);
+    $('sendHint')?.remove();
+    const h = document.createElement('div'); h.id = 'sendHint'; h.setAttribute('role', 'status');
+    h.innerHTML = `<span>'${escH(name)}'에 ${how === 'move' ? '옮겼어요' : '복사했어요'}</span><button data-s="undo">되돌리기</button><button data-s="open">그 지도 열기</button><button data-s="x" aria-label="닫기">닫기</button>`;
+    h.onclick = async e => {
+      const b = e.target.closest('[data-s]'); if (!b) return; h.remove();
+      if (b.dataset.s === 'open') { location.hash = 'm-' + tid; return; }
+      if (b.dataset.s !== 'undo') return;
+      const t2 = await dbGet(tid); if (t2) { for (const k of added) delete t2.nodes[k]; t2.updated = Date.now(); await dbPut(t2); window.onMapSaved?.(); }
+      if (how === 'move' && cur === src) undo();
+      toast('보내기를 되돌렸어요');
+    };
+    $('editor').appendChild(h); setTimeout(() => h.remove(), 10000);
+  }
+  btn.onclick = sendTo;
+  window.sendToMap = sendTo;
+  if (typeof COMMANDS !== 'undefined') COMMANDS.push(['다른 지도로 보내기…', '', '복사 이동 옮기기 다른 맵 지도 보내기', () => sendTo(), () => !!cur?.nodes[sel] && sel !== cur.root]);
+  window.addEventListener('hashchange', () => $('sendHint')?.remove());
 }
