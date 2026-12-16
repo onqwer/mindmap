@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.36.0';
+const APP_VERSION = '3.37.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -114,7 +114,9 @@ function preview(m) {
   if (T?.bg) out = `<rect x="${cx - w}" y="${cy - h}" width="${w * 2}" height="${h * 2}" fill="${T.bg}"/>` + out;
   return `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
 }
-const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+// v3.37 날짜 표기 하나로: "12월 14일 오후 3:38" (올해가 아니면 "2025년 12월 14일 …"), '어제'·'N분 전' 같은 상대 표기는 쓰지 않음
+const fmtDate = t => { const d = new Date(t), h = d.getHours(); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtDay = t => { const d = new Date(t); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일`; };
 async function showHome() {
   finishEdit(true); flush();
   cur = null; $('editor').hidden = true; $('home').hidden = false;
@@ -133,7 +135,7 @@ async function showHome() {
     if (trashBtn) list.insertAdjacentHTML('beforeend', trashBtn);
     return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
-    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDay(m.updated)} · 주제 ${Math.max(0, Object.keys(m.nodes).length - 1)}개</small></div>
     <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('') + trashBtn;
 }
 const TRASH_DAYS = 30;
@@ -1111,7 +1113,7 @@ function movePinch() {
 function revertDrag(g) {
   window.clearGuides?.();
   g.ids.forEach((id, i) => { const n = cur.nodes[id]; if (n) { n.x = g.orig[i][0]; n.y = g.orig[i][1]; } });
-  undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
+  window.rpLine?.(null); undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
   render();
 }
 // 그리던 획을 그 자리에서 확정: 화면에 그려진 선을 지우고 다시 만들지 않고 그대로 굳힘
@@ -1259,6 +1261,7 @@ stage.addEventListener('pointermove', e => {
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     const t = gest.nid === cur.root ? null : hitNode(wx, wy, new Set(gest.ids));
     if (t !== gest.target) { if (gest.target) els.get(gest.target)?.classList.remove('drop'); gest.target = t; if (t) els.get(t)?.classList.add('drop'); }
+    window.rpLine?.(gest.nid, gest.target, new Set(gest.ids));
   }
 });
 function endPtr(e) {
@@ -1269,7 +1272,7 @@ function endPtr(e) {
     gest = touchList().length ? {type: 'none'} : null; saveViewSoon(); return;
   }
   if (e.pointerId !== gest.id) return;
-  const g = gest; gest = null;
+  const g = gest; gest = null; window.rpLine?.(null);
   if (g.type === 'draw') { commitDraw(g); return; }
   if (g.type === 'erase') { if (g.changed) save(); return; }
   if (g.type === 'resize') { if (g.moved) { render(); save(); } return; }

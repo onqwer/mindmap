@@ -76,7 +76,7 @@
     if (!el) { el = document.createElement('p'); el.id = 'lastBk'; $('mapList').before(el); }
     const t = ls.get('lastBackup');
     el.innerHTML = `<span></span> <button type="button" id="trashBtn">휴지통</button>`;
-    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : '';
+    el.firstChild.textContent = t ? `마지막 백업: ${fmtDate(t)}` : '';
     el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
     el.querySelector('#trashBtn').onclick = openTrash;
   }
@@ -132,7 +132,7 @@
     if (!cur) return;
     let d = document.getElementById('histDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'histDlg'; document.body.append(d); }
-    const cnt = s => { try { const o = JSON.parse(s); return `주제 ${Object.keys(o.n || {}).length}개 · 요소 ${Object.keys(o.it || {}).length}개 · 필기 ${(o.i || []).length}개`; } catch (e) { return ''; } };
+    const cnt = s => { try { const o = JSON.parse(s); return `주제 ${Math.max(0, Object.keys(o.n || {}).length - 1)}개 · 요소 ${Object.keys(o.it || {}).length}개 · 필기 ${(o.i || []).length}개`; } catch (e) { return ''; } };
     const rows = undoS.slice().reverse().slice(0, 50);
     d.innerHTML = `<h3>되돌리기 기록</h3><p class="tsub">누르면 그 단계로 돌아가요. 다시 실행으로 되돌아올 수 있어요.</p>
       <div class="tlist"><div class="trow now"><div><b>지금</b><small>${cnt(snap())}</small></div></div>
@@ -400,5 +400,46 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
     later(); setTimeout(later, 600);
   }
 
+    /* ---------- v3.37 끌어서 부모 바꾸기: 새 부모까지 점선, 다른 주제 이름은 피해 돌아감 ---------- */
+  {
+    const NS = 'http://www.w3.org/2000/svg';
+    let svg = null;
+    const box = id => { const n = cur.nodes[id], s = sz.get(id); return s && {x0: n.x - s.w / 2, y0: n.y - s.h / 2, x1: n.x + s.w / 2, y1: n.y + s.h / 2, cx: n.x, cy: n.y}; };
+    const segHit = (a, b, r) => { // 선분이 상자와 겹치는지 (Liang–Barsky)
+      let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+      for (const [p, q] of [[-dx, a[0] - r.x0], [dx, r.x1 - a[0]], [-dy, a[1] - r.y0], [dy, r.y1 - a[1]]]) {
+        if (p === 0) { if (q < 0) return false; continue; }
+        const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+      return true;
+    };
+    const edge = (B, to) => { // 상자 가장자리에서 출발
+      const dx = to[0] - B.cx, dy = to[1] - B.cy, hw = (B.x1 - B.x0) / 2 + 4, hh = (B.y1 - B.y0) / 2 + 4;
+      const k = Math.min(dx ? hw / Math.abs(dx) : 1e9, dy ? hh / Math.abs(dy) : 1e9, 1);
+      return [B.cx + dx * k, B.cy + dy * k];
+    };
+    window.rpLine = (nid, tid, skip) => {
+      if (!nid || !tid || !cur?.nodes[nid] || !cur.nodes[tid]) { svg?.replaceChildren(); return; }
+      if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.id = 'rpLine'; svg.setAttribute('class', 'layer'); svg.setAttribute('width', '1'); svg.setAttribute('height', '1'); $('links').after(svg); }
+      const A = box(tid), B = box(nid); if (!A || !B) return;
+      const P = 8, obs = [];
+      for (const [id, el] of els) { if (el.hidden || id === tid || skip?.has(id)) continue; const b = box(id); if (b) obs.push({x0: b.x0 - P, y0: b.y0 - P, x1: b.x1 + P, y1: b.y1 + P}); }
+      const clear = pts => { for (let i = 1; i < pts.length; i++) for (const o of obs) if (segHit(pts[i - 1], pts[i], o)) return false; return true; };
+      const route = mids => { const a = edge(A, mids[0] || [B.cx, B.cy]), b = edge(B, mids[mids.length - 1] || [A.cx, A.cy]); return [a, ...mids, b]; };
+      const cands = [[], [[B.cx, A.cy]], [[A.cx, B.cy]]];
+      const blk = obs.filter(o => segHit([A.cx, A.cy], [B.cx, B.cy], o));
+      for (const o of blk) {
+        for (const y of [o.y0 - 10, o.y1 + 10]) cands.push([[A.cx, y], [B.cx, y]]);
+        for (const x of [o.x0 - 10, o.x1 + 10]) cands.push([[x, A.cy], [x, B.cy]]);
+      }
+      const ys = [Math.min(A.y0, B.y0, ...blk.map(o => o.y0)) - 14, Math.max(A.y1, B.y1, ...blk.map(o => o.y1)) + 14];
+      for (const y of ys) cands.push([[A.cx, y], [B.cx, y]]);
+      let pts = null;
+      for (const m of cands) { const r = route(m); if (clear(r)) { pts = r; break; } }
+      pts ||= route([]);
+      const w = 2 / Math.max(view.k, .3);
+      svg.innerHTML = `<path d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}" fill="none" stroke="var(--blue)" stroke-width="${w.toFixed(2)}" stroke-dasharray="${(w * 3).toFixed(1)} ${(w * 2.5).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    };
+  }
   purge();
 })();

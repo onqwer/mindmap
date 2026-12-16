@@ -275,9 +275,7 @@ if (typeof fit === 'function') {
 
   const panel = document.createElement('aside'); panel.id = 'histPanel'; panel.hidden = true; panel.setAttribute('aria-label', '바뀐 기록');
   $('editor').appendChild(panel);
-  const fmt = t => { const d = new Date(t), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const day = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
-    return (day === 0 ? '오늘 ' : day === 1 ? '어제 ' : `${d.getMonth() + 1}월 ${d.getDate()}일 `) + hm; };
+  const fmt = t => fmtDate(t); // v3.37 날짜 표기 통일
   const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   let shown = [];
   async function openHist() {
@@ -287,7 +285,7 @@ if (typeof fit === 'function') {
       <p class="hpSub">줄을 누르면 그 시점으로 되돌릴 수 있어요</p>
       <div class="hpRow"><span>되돌리기 단계</span><small>${undoS.length}단계 · 이 지도 100단계까지</small></div>
       <div class="hpRow"><span>자동 기록</span><small>최근 ${KEEP}개 · ${DAYS}일 보관</small></div>
-      ${shown.length ? shown.map((r, i) => `<button class="hpItem" data-hi="${i}"><svg class="gic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span><b>${fmt(r.t)} · 자동</b><small>${escH(r.why)} · 주제 ${r.n}개</small></span></button>`).join('')
+      ${shown.length ? shown.map((r, i) => `<button class="hpItem" data-hi="${i}"><svg class="gic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span><b>${fmt(r.t)} · 자동</b><small>${escH(r.why)} · 주제 ${Math.max(0, r.n - 1)}개</small></span></button>`).join('')
         : '<p class="hpEmpty">아직 자동 기록이 없어요. 지도를 고치면 10분마다, 가지를 지우기 직전에는 바로 남겨요.</p>'}
       <p class="hpFoot">기록은 이 기기에 저장돼요. 다시 열어도 남아요.</p>`;
     panel.hidden = false;
@@ -296,7 +294,7 @@ if (typeof fit === 'function') {
     if (e.target.closest('[data-h="close"]')) { panel.hidden = true; return; }
     const b = e.target.closest('[data-hi]'); if (!b) return;
     const r = shown[+b.dataset.hi]; if (!r || !cur) return;
-    if (!(await askDlg({title: '이 시점으로 되돌릴까요?', msg: `${fmt(r.t)} 모습(주제 ${r.n}개)으로 바꿉니다. 지금 모습은 되돌리기(Ctrl+Z)로 다시 돌아올 수 있어요.`, buttons: [{label: '취소'}, {label: '되돌리기', value: true, kind: 'pri'}]}))) return;
+    if (!(await askDlg({title: '이 시점으로 되돌릴까요?', msg: `${fmt(r.t)} 모습(주제 ${Math.max(0, r.n - 1)}개)으로 바꿉니다. 지금 모습은 되돌리기(Ctrl+Z)로 다시 돌아올 수 있어요.`, buttons: [{label: '취소'}, {label: '되돌리기', value: true, kind: 'pri'}]}))) return;
     finishEdit(true); await record('기록으로 되돌리기 직전', true); mark(); restore(r.data); panel.hidden = true; toast('기록한 시점으로 되돌렸어요');
   });
   window.addEventListener('hashchange', () => { panel.hidden = true; });
