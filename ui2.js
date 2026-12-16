@@ -765,3 +765,38 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     return {d: `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, heads: []};
   };
 }
+
+/* ===== v3.25 A15: 내보내기 — 텍스트 개요·PDF(인쇄 창) 형식, 형식마다 '빠지는 것' 한 줄, 글 형식은 미리 보기 ===== */
+{
+  const EXP = window._EXP, dlg = $('expDlg'), seg = dlg?.querySelector('[data-o="fmt"]');
+  if (seg && EXP) {
+    seg.insertAdjacentHTML('beforeend', '<button data-v="txt">텍스트 개요</button><button data-v="pdf">PDF (인쇄 창)</button>');
+    const toTxt = () => window.outlineRows().map(r => '    '.repeat(r.d) + r.t + (r.note ? '\n' + r.note.split('\n').map(l => '    '.repeat(r.d + 1) + '· ' + l).join('\n') : '')).join('\n') + '\n';
+    const LOSE = {png: '메모 글·노드 링크는 그림에 안 들어가요', svg: '메모 글·노드 링크는 그림에 안 들어가요', md: '그림·손글씨·색·위치는 빠지고 글만 남아요', opml: '보드 요소·그림·색·위치는 빠지고 주제 나무만 남아요', txt: '메모 외의 서식·그림·위치는 빠지고 들여쓴 글만 남아요', html: '고치기 기능은 빠지고 보기만 돼요', pdf: '메모 글은 빠지고 지도 그림만 종이 크기로 나가요'};
+    const prev = document.createElement('pre'); prev.className = 'expPrev'; prev.hidden = true; $('expHint').after(prev);
+    const lose = document.createElement('p'); lose.className = 'expLose'; prev.after(lose);
+    const baseHook = window.expUIHook;
+    window.expUIHook = () => {
+      baseHook?.();
+      const f = EXP.fmt, img = f === 'png' || f === 'svg';
+      if (f === 'txt' || f === 'pdf') {
+        dlg.querySelectorAll('.epng,[data-o="sc"],[data-o="bg"],[data-o="range"],label.eimg').forEach(e => e.hidden = true);
+        dlg.querySelector('[data-x="copy"]').hidden = f !== 'txt';
+        $('expHint').textContent = f === 'txt' ? '메모장·메일에 붙이는 들여쓴 글 개요' : '인쇄 창이 열리면 대상에서 [PDF로 저장]을 고르세요';
+      }
+      lose.textContent = LOSE[f] ? '빠지는 것: ' + LOSE[f] : '';
+      const text = f === 'md' ? window.toMarkdown() : f === 'opml' ? window.toOpml() : f === 'txt' ? toTxt() : '';
+      prev.hidden = !text; if (text) { const L = text.split('\n'); prev.textContent = L.slice(0, 12).join('\n') + (L.length > 13 ? '\n…' : ''); }
+      void img;
+    };
+    dlg.addEventListener('click', async e => {
+      const x = e.target.closest('[data-x]')?.dataset.x; if (!x || x === 'close' || (EXP.fmt !== 'txt' && EXP.fmt !== 'pdf')) return;
+      e.stopImmediatePropagation();
+      if (EXP.fmt === 'pdf') { dlg.close(); window.openPrint?.(); return; }
+      try {
+        if (x === 'copy') { await navigator.clipboard.writeText(toTxt()); dlg.close(); toast('클립보드에 복사했어요'); return; }
+        dlg.close(); await shareFile(new Blob([toTxt()], {type: 'text/plain'}), fileBase() + '.txt');
+      } catch (err) { toast('내보내지 못했어요: ' + (err?.message || err)); }
+    }, true);
+  }
+}

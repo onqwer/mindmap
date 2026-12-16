@@ -505,7 +505,7 @@ function openExport(fmt, selOnly) {
   expUI(); expDlg.showModal();
 }
 window.openExport = openExport;
-Object.assign(window, {exportSvg, outlineRows, selExportBox, _EXP: EXP}); // v3.25 인쇄·보기 전용 HTML에서 씀
+Object.assign(window, {exportSvg, outlineRows, selExportBox, toMarkdown, toOpml, _EXP: EXP}); // v3.25 인쇄·보기 전용 HTML에서 씀
 const imgOpt = () => ({box: EXP.range === 'sel' ? selExportBox() : null, bg: EXP.bg === 'theme' ? null : EXP.bg, sc: +EXP.sc});
 expDlg.addEventListener('click', async e => {
   if (e.target === expDlg) { const r = expDlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) expDlg.close(); return; }
