@@ -1184,6 +1184,16 @@ dialog.sendDlg p{margin:0 0 14px;color:var(--mut)!important;font-size:14px}
 #histPanel .hpItem small{font-size:13px;color:var(--mut)}
 #histPanel .hpEmpty{margin:12px 0;font-size:14px;line-height:21px;color:var(--mut)}
 #histPanel .hpFoot{margin-top:auto;padding-top:12px;font-size:13px;color:var(--mut)}
+
+/* ===== v3.25 묶음11: 노드 링크 (M18) — 칩 파랑(관계선 보라와 구분) ===== */
+#editor .node .nlink{display:inline-flex;align-items:center;gap:4px;align-self:center;max-width:100%;margin-top:4px;padding:2px 8px;border:0;border-radius:999px;background:#E8F1FF;color:#1A5FD0;font-size:12px;font-weight:600;line-height:18px;cursor:pointer;pointer-events:auto}
+#editor .node .nlink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#editor .node .nlink svg{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#editor .node .nlin{display:block;margin-top:2px;font-size:11px;color:var(--mut);text-align:center;pointer-events:none}
+#editor.th-dark .node .nlink,body.ui-dark #editor.th-dark .node .nlink{background:#1E3A66;color:#BFD7FF}
+dialog.nlDlg{width:min(92vw,420px)}
+dialog.nlDlg p{margin:0 0 12px;color:var(--mut)!important;font-size:14px}
+dialog.nlDlg select,dialog.nlDlg input[type=search]{width:100%;height:44px;margin-bottom:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff);color:var(--ink);font-size:15px;box-sizing:border-box}
 </style>
 </head>
 <body>

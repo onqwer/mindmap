@@ -920,7 +920,7 @@ function penAnchor(target) {
   if (it && isBack(it)) return null;
   return id;
 }
-const PEN_SKIP = '.rsz,.fold,.notepin,#band';
+const PEN_SKIP = '.rsz,.fold,.notepin,#band,.nlink'; // v3.25 노드 링크 칩은 펜으로 눌러도 열림
 document.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'pen' || !penWrites || !cur || presenting || mode !== 'edit' || $('editor').hidden) return;
   if (!e.target.closest('#stage') || e.target.closest(PEN_SKIP)) return;

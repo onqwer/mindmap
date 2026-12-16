@@ -128,7 +128,7 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
 /* ---------- 8. v3.22 주제 맥락 메뉴 (M-40): 마우스 오른쪽 클릭 · 손가락 길게 누르기 ---------- */
 {
   const cm = mkFly('ctxMenu');
-  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbSend', '다른 지도로…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
+  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbSend', '다른 지도로…', ''], ['nbNlink', '노드 링크…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
   const open = (id, x, y) => {
     if (!cur?.nodes[id] || mode !== 'edit' || presenting) return;
     if (sel !== id) select(id);
@@ -303,4 +303,89 @@ if (typeof fit === 'function') {
   { const b = document.createElement('button'); b.id = 'mHist'; b.textContent = '바뀐 기록'; b.onclick = openHist; $('mKeys').before(b); }
   if (typeof COMMANDS !== 'undefined') COMMANDS.push(['바뀐 기록 (자동 기록)', '', '기록 버전 되돌리기 history 복원', () => openHist()]);
   window.openHistory = openHist;
+}
+
+
+/* ---------- v3.25 M18: 노드 링크 — 주제에 다른 주제(같은/다른 지도)로 가는 파란 칩. 한쪽 방향이 기본,
+   대상 주제엔 '들어온 링크 n'만 작게. 주소는 내부 id(이름·폴더가 바뀌어도 유지), 칩 글은 "지도 이름 › 주제 이름" ---------- */
+{
+  const btn = document.createElement('button'); btn.id = 'nbNlink'; btn.style.display = 'none'; document.body.appendChild(btn);
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const label = n => ((n?.t || '').split('\n')[0].trim()) || (n?.ink ? '손글씨 주제' : '(빈 주제)');
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+  let inLinks = new Map(); // 이 지도 주제 id → 다른 곳에서 들어온 링크 수
+  const _se = syncEls;
+  syncEls = function () {
+    _se();
+    for (const [id, el] of els) {
+      const n = cur.nodes[id]; if (!n) continue;
+      let c = el.querySelector(':scope > .nlink'), g = el.querySelector(':scope > .nlin');
+      if (n.nl) {
+        const h = `${ICON}<span>${escH(n.nl.mt || '지도')} › ${escH(n.nl.nt || '주제')}</span>`;
+        if (!c) { c = document.createElement('button'); c.type = 'button'; c.className = 'nlink'; el.appendChild(c); }
+        if (c.innerHTML !== h) c.innerHTML = h; c.title = '연결한 주제로 가기';
+      } else c?.remove();
+      const k = inLinks.get(id) || 0;
+      if (k) { if (!g) { g = document.createElement('small'); g.className = 'nlin'; el.appendChild(g); } g.textContent = `들어온 링크 ${k}`; } else g?.remove();
+    }
+  };
+  async function go(nl) {
+    if (!nl) return;
+    if (cur && nl.m === cur.id) { if (cur.nodes[nl.n]) { sel = nl.n; render(); ensureVisible(nl.n); } else toast('연결한 주제를 찾을 수 없어요'); return; }
+    const m = await dbGet(nl.m); if (!m || m.trash) { toast('연결한 지도를 찾을 수 없어요'); return; }
+    finishEdit(true); flush();
+    history.pushState(null, '', location.pathname + '?n=' + encodeURIComponent(nl.n) + '#m-' + nl.m); route();
+  }
+  $('nodes').addEventListener('pointerdown', e => {
+    const c = e.target.closest?.('.nlink'); if (!c) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const id = c.closest('.node')?.dataset.id; go(cur?.nodes[id]?.nl);
+  }, true);
+  // 지도를 열 때 들어온 링크 세기 + 칩 이름을 지금 이름으로 고침 (id는 그대로)
+  async function refresh() {
+    if (!cur || $('editor').hidden) return; const me = cur;
+    const maps = await dbAll().catch(() => []), M = new Map(maps.map(m => [m.id, m])), inc = new Map();
+    for (const m of maps) { if (m.trash) continue; const src = m.id === me.id ? me : m;
+      for (const n of Object.values(src.nodes || {})) if (n.nl?.m === me.id) inc.set(n.nl.n, (inc.get(n.nl.n) || 0) + 1); }
+    if (cur !== me) return;
+    inLinks = inc; let changed = false;
+    for (const n of Object.values(me.nodes)) if (n.nl) {
+      const tm = n.nl.m === me.id ? me : M.get(n.nl.m), tn = tm?.nodes?.[n.nl.n]; if (!tn) continue;
+      const mt = titleOf(tm), nt = label(tn);
+      if (n.nl.mt !== mt || n.nl.nt !== nt) { n.nl.mt = mt; n.nl.nt = nt; changed = true; }
+    }
+    render(); if (changed) save();
+  }
+  { const _om = openMap; openMap = function () { const r = _om.apply(this, arguments); inLinks = new Map(); setTimeout(refresh, 300); return r; }; }
+  setTimeout(refresh, 800);
+
+  async function pick() {
+    const id = sel; if (!cur?.nodes[id]) return; finishEdit(true); flush();
+    const src = cur, n0 = cur.nodes[id];
+    const maps = (await dbAll()).filter(m => !m.trash).map(m => m.id === cur.id ? cur : m).sort((a, b) => (b.id === cur.id) - (a.id === cur.id) || b.updated - a.updated);
+    const d = document.createElement('dialog'); d.className = 'askDlg nlDlg';
+    d.innerHTML = `<h3>노드 링크</h3><p>'${escH(label(n0))}'에서 갈 주제를 골라요</p>
+      <select class="nlMap">${maps.map(m => `<option value="${m.id}"${m.id === (n0.nl?.m || cur.id) ? ' selected' : ''}>${escH(titleOf(m))}${m.id === cur.id ? ' (이 지도)' : ''}</option>`).join('')}</select>
+      <input type="search" class="nlFind" placeholder="주제 찾기">
+      <div class="sendList nlList"></div>
+      <div class="askBtns">${n0.nl ? '<button data-x="rm" class="danger">링크 빼기</button>' : ''}<button data-x="0">취소</button><button data-x="1" class="pri">링크 걸기</button></div>`;
+    document.body.appendChild(d); d.showModal(); d.addEventListener('keydown', e => e.stopPropagation());
+    const fill = () => {
+      const m = maps.find(x => x.id === d.querySelector('.nlMap').value), q = d.querySelector('.nlFind').value.trim().toLowerCase();
+      const list = Object.values(m.nodes).filter(n => !(m.id === src.id && n.id === id)).filter(n => !q || label(n).toLowerCase().includes(q)).slice(0, 200);
+      d.querySelector('.nlList').innerHTML = list.length ? list.map(n => `<label><input type="radio" name="nlNode" value="${n.id}"${n0.nl?.n === n.id ? ' checked' : ''}><span>${escH(label(n))}${n.id === m.root ? ' · 중심' : ''}</span></label>`).join('') : '<p class="hpEmpty">고를 주제가 없어요</p>';
+    };
+    fill(); d.querySelector('.nlMap').onchange = fill; d.querySelector('.nlFind').oninput = fill;
+    const ans = await new Promise(res => { d.querySelector('.askBtns').onclick = e => { const b = e.target.closest('[data-x]'); if (b) res(b.dataset.x); }; d.addEventListener('cancel', () => res('0')); });
+    const mid = d.querySelector('.nlMap').value, nid = d.querySelector('input[name="nlNode"]:checked')?.value; d.close(); d.remove();
+    if (cur !== src || !cur.nodes[id] || ans === '0') return;
+    mark();
+    if (ans === 'rm') { delete cur.nodes[id].nl; render(); save(); toast('노드 링크를 뺐어요'); refresh(); return; }
+    if (!nid) { toast('갈 주제를 골라 주세요'); return; }
+    const m = maps.find(x => x.id === mid);
+    cur.nodes[id].nl = {m: mid, n: nid, mt: titleOf(m), nt: label(m.nodes[nid])};
+    render(); save(); toast('노드 링크를 걸었어요 · 칩을 누르면 그 주제로 가요'); refresh();
+  }
+  btn.onclick = pick;
+  if (typeof COMMANDS !== 'undefined') COMMANDS.push(['노드 링크 걸기…', '', '링크 연결 다른 주제 지도 바로가기', () => pick(), () => !!cur?.nodes[sel]]);
 }
