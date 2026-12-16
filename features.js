@@ -1,0 +1,124 @@
+/* v3.26 시안 기능 모음: 휴지통(30일)·지운 뒤 되돌리기, 마지막 백업 시각, 진단은 메뉴 맨 아래 '고급' */
+(() => {
+  const DAY = 864e5, KEEP = 30 * DAY;
+  /* ---------- 휴지통: 따로 두는 IndexedDB (기존 지도 저장소는 건드리지 않음) ---------- */
+  let tdb;
+  const topen = () => tdb || (tdb = new Promise((ok, no) => {
+    const r = indexedDB.open('pencil-mindmap-trash', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('maps', {keyPath: 'id'});
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+  const tx = async (mode, fn) => { const d = await topen(); return new Promise((ok, no) => { const t = d.transaction('maps', mode), s = t.objectStore('maps'); const q = fn(s); t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error); }); };
+  const trashAll = () => tx('readonly', s => s.getAll());
+  const trashPut = m => tx('readwrite', s => s.put(m));
+  const trashDel = id => tx('readwrite', s => s.delete(id));
+  async function purge() { try { const now = Date.now(); for (const t of await trashAll() || []) if (now - t.trashedAt > KEEP) await trashDel(t.id); } catch (e) {} }
+
+  async function restoreMap(id) {
+    const t = (await trashAll()).find(x => x.id === id); if (!t) return;
+    const {trashedAt: _t, ...m} = t; m.updated = Date.now(); // 다른 기기의 '지움'보다 새것으로
+    await dbPut(m); const T = ls.get('tomb') || {}; delete T[id]; ls.set('tomb', T);
+    await trashDel(id); window.onMapSaved?.();
+  }
+
+  /* 지운 뒤 잠깐 뜨는 되돌리기 알림 */
+  function undoBar(msg, onUndo) {
+    document.getElementById('ftUndo')?.remove();
+    const b = document.createElement('div'); b.id = 'ftUndo'; b.setAttribute('role', 'status');
+    b.innerHTML = `<span></span><button type="button">되돌리기</button>`; b.firstChild.textContent = msg;
+    let tm = setTimeout(() => b.remove(), 7000);
+    b.querySelector('button').onclick = async () => { clearTimeout(tm); b.remove(); await onUndo(); };
+    document.body.append(b);
+  }
+
+  // 홈의 삭제 → 휴지통으로 (원래 동작은 막고 대신 처리)
+  $('mapList').addEventListener('click', async e => {
+    const del = e.target.closest('[data-del]'); if (!del) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const m = await dbGet(del.dataset.del); if (!m) return;
+    if (!(await askDlg({title: '휴지통으로 옮기기', msg: `'${titleOf(m)}'을(를) 휴지통으로 옮길까요? 30일 동안 휴지통에서 되살릴 수 있어요.`, buttons: [{label: '취소'}, {label: '휴지통으로', value: true, kind: 'danger'}]}))) return;
+    try { await trashPut({...m, trashedAt: Date.now()}); } catch (err) { toast('휴지통에 넣지 못해 지우지 않았어요'); return; }
+    await dbDel(m.id); window.onMapDeleted?.(m.id); await showHome();
+    undoBar(`'${titleOf(m)}'을(를) 휴지통으로 옮겼어요`, async () => { await restoreMap(m.id); showHome(); });
+  }, true);
+
+  async function openTrash() {
+    await purge();
+    const list = (await trashAll() || []).sort((a, b) => b.trashedAt - a.trashedAt);
+    let d = document.getElementById('trashDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'trashDlg'; document.body.append(d); }
+    const left = t => Math.max(0, Math.ceil((t.trashedAt + KEEP - Date.now()) / DAY));
+    d.innerHTML = `<h3>휴지통</h3><p class="tsub">지운 마인드맵은 30일 동안 여기 있다가 저절로 사라져요.</p>
+      <div class="tlist">${list.length ? list.map(t => `<div class="trow" data-id="${esc(t.id)}"><div><b>${esc(titleOf(t))}</b><small>${fmtDate(t.trashedAt)}에 지움 · ${left(t)}일 남음</small></div>
+      <button data-act="rs">되살리기</button><button data-act="rm" class="danger">영구 삭제</button></div>`).join('') : '<p class="tempty">휴지통이 비어 있어요.</p>'}</div>
+      <div class="tfoot">${list.length ? '<button data-act="empty" class="danger">모두 비우기</button>' : ''}<span></span><button data-act="close">닫기</button></div>`;
+    d.onclick = async e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target === d) d.close(); return; }
+      const id = b.closest('.trow')?.dataset.id, act = b.dataset.act;
+      if (act === 'close') return d.close();
+      if (act === 'rs') { await restoreMap(id); toast('되살렸어요'); d.close(); showHome(); return; }
+      if (act === 'rm') { if (!(await askDlg({title: '영구 삭제', msg: '이 마인드맵을 완전히 지울까요? 되돌릴 수 없어요.', buttons: [{label: '취소'}, {label: '영구 삭제', value: true, kind: 'danger'}]}))) return; await trashDel(id); openTrash(); return; }
+      if (act === 'empty') { if (!(await askDlg({title: '휴지통 비우기', msg: `휴지통의 마인드맵 ${list.length}개를 완전히 지울까요? 되돌릴 수 없어요.`, buttons: [{label: '취소'}, {label: '모두 지우기', value: true, kind: 'danger'}]}))) return; for (const t of list) await trashDel(t.id); openTrash(); }
+    };
+    if (!d.open) d.showModal();
+  }
+  window.openTrash = openTrash;
+
+  /* ---------- 마지막 백업 시각 ---------- */
+  function ago(t) {
+    const s = (Date.now() - t) / 1000;
+    if (s < 60) return '방금'; if (s < 3600) return Math.floor(s / 60) + '분 전';
+    if (s < 86400) return Math.floor(s / 3600) + '시간 전'; return Math.floor(s / 86400) + '일 전';
+  }
+  function backupLine() {
+    const home = $('home'); if (!home || home.hidden) return;
+    let el = document.getElementById('lastBk');
+    if (!el) { el = document.createElement('p'); el.id = 'lastBk'; $('mapList').before(el); }
+    const t = ls.get('lastBackup');
+    el.innerHTML = `<span></span> <button type="button" id="trashBtn">휴지통</button>`;
+    el.firstChild.textContent = t ? `마지막 백업: ${ago(t)} (${fmtDate(t)})` : '아직 백업한 적이 없어요';
+    el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
+    el.querySelector('#trashBtn').onclick = openTrash;
+  }
+  const _sh = showHome;
+  showHome = async function (...a) { const r = await _sh.apply(this, a); try { backupLine(); } catch (e) {} return r; };
+  new MutationObserver(() => backupLine()).observe($('mapList'), {childList: true});
+
+  /* ---------- 진단은 메뉴 맨 아래 '고급'으로 ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    const M = $('moreMenu'); if (!M) return;
+    const items = ['mDiag', 'mDiagLog'].map(id => M.querySelector('#' + id)).filter(Boolean);
+    if (!items.length) return;
+    const old = items[0].closest('.msec');
+    const s = document.createElement('div'); s.className = 'msec madv'; s.innerHTML = '<h5>고급</h5>'; s.append(...items);
+    const dz = M.querySelector('.mdanger'); dz ? M.insertBefore(s, dz) : M.insertBefore(s, $('mVer') || null);
+    const h = old?.querySelector('h5'); if (h && h.textContent === '도움말·진단') h.textContent = '도움말';
+    if (old && !old.querySelector('button')) old.remove();
+    try { if (typeof COMMANDS !== 'undefined') COMMANDS.push(['휴지통 열기', '', 'trash 휴지통 지운 복원 되살리기', () => { location.hash = ''; setTimeout(openTrash, 200); }]); } catch (e) {}
+  });
+
+  const st = document.createElement('style'); st.id = 'ftStyle';
+  st.textContent = `
+#lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto 10px;padding:0 32px;color:var(--mut,#6b6b72);font-size:13px}
+#lastBk span{flex:1}
+#lastBk.old span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff9500;margin-right:8px;vertical-align:1px}
+#lastBk button{min-height:32px;padding:4px 12px;border-radius:999px;font-size:13px}
+#ftUndo{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:99;display:flex;gap:14px;align-items:center;background:rgba(28,28,30,.94);color:#fff;padding:10px 10px 10px 18px;border-radius:14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+#ftUndo button{background:transparent;color:#8ec5ff;border:0;font-weight:600;font-size:14px;min-height:36px;padding:0 10px}
+#trashDlg{border:0;border-radius:16px;padding:20px;width:min(520px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#trashDlg h3{margin:0 0 4px}
+#trashDlg .tsub{margin:0 0 12px;color:var(--mut,#6b6b72);font-size:13px}
+#trashDlg .tlist{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#trashDlg .trow{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid rgba(0,0,0,.08);border-radius:10px}
+#trashDlg .trow>div{flex:1;min-width:0}
+#trashDlg .trow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trashDlg .trow small{color:var(--mut,#6b6b72)}
+#trashDlg .tfoot{display:flex;gap:8px;margin-top:14px}
+#trashDlg .tfoot span{flex:1}
+#trashDlg .danger{color:#d70015}
+#trashDlg .tempty{color:var(--mut,#6b6b72);text-align:center;padding:18px 0}
+body.dv-dark #trashDlg{background:#24242C;color:#ECECF1}
+body.dv-dark #trashDlg .trow{border-color:#3a3a44}`;
+  document.head.append(st);
+  purge();
+})();
