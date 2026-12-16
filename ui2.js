@@ -878,3 +878,22 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   }, true);
   COMMANDS.push(['주제 잠그기/풀기', 'Mod+Shift+L', '잠금 lock 고정 주제', toggle, () => !!cur?.nodes[sel]]);
 }
+
+/* ===== v3.25 M7: 펜으로 한 주제 안에서 다른 주제 안까지 그으면 필기 대신 연결선 (형광펜·지우개 제외) ===== */
+{
+  const hit = (x, y) => { for (const [id, el] of els) { if (el.hidden) continue; const n = cur.nodes[id], s = sz.get(id); if (n && s && Math.abs(x - n.x) <= s.w / 2 && Math.abs(y - n.y) <= s.h / 2) return id; } return null; };
+  const _cd = commitDraw;
+  commitDraw = function (g) {
+    let a = null, b = null;
+    try {
+      const P = g?.s?.p;
+      if (cur && P && P.length >= 6 && !g.s.h && g.s.t !== 'er') { a = hit(P[0], P[1]); b = hit(P[P.length - 3], P[P.length - 2]); }
+    } catch { a = b = null; }
+    if (!a || !b || a === b) return _cd.apply(this, arguments);
+    if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+    if (gest === g) gest = null;
+    try { pencilLiveOff(); $('liveInk')?.removeAttribute('d'); } catch {}
+    toast('두 주제를 연결선으로 이었어요 · ↶로 되돌리기');
+    makeEdge(a, b);
+  };
+}
