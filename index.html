@@ -1298,6 +1298,15 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 #expDlg .expLose{margin:4px 0 8px;font-size:12px;color:var(--mut)}
 #expDlg .expLose:empty{display:none}
 .ui-dark #expDlg .expPrev{background:#2c2c30}
+/* ===== v3.25 묶음28: 휴대폰 개요 아래 시트 (A10) ===== */
+#layers .lyGrab{display:none}
+@media (max-width:640px){
+  #layers,#editor:has(#penDock:not([hidden]):not(.moved)) #layers{left:0;right:0;top:auto;bottom:0;width:auto;height:50vh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom);transition:height .2s;box-shadow:0 -6px 24px #0002}
+  #layers.full{height:calc(100% - env(safe-area-inset-top) - 56px)}
+  #layers .lyh{position:relative;padding-top:14px}
+  #layers .lyGrab{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:64px;height:22px;border:0;background:none;padding:0;min-height:0}
+  #layers .lyGrab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:#c7c7cc}
+}
 </style>
 </head>
 <body>

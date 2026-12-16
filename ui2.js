@@ -800,3 +800,18 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     }, true);
   }
 }
+
+/* ===== v3.25 A10: 휴대폰에서 개요는 아래 시트 (반 → 전체), 위쪽에 지도가 함께 보임 ===== */
+{
+  const ly = $('layers'), head = ly?.querySelector('.lyh');
+  if (head) {
+    const grab = document.createElement('button'); grab.className = 'lyGrab'; grab.title = '개요 시트 크게·작게'; grab.setAttribute('aria-label', '개요 시트 크게·작게');
+    head.prepend(grab);
+    const set = full => { ly.classList.toggle('full', full); grab.setAttribute('aria-expanded', full); };
+    grab.onclick = () => set(!ly.classList.contains('full'));
+    let y0 = null;
+    grab.addEventListener('pointerdown', e => { y0 = e.clientY; });
+    grab.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) < 24) return; e.preventDefault(); if (dy < 0) set(true); else if (ly.classList.contains('full')) set(false); else setLayers(false); });
+    new MutationObserver(() => { if (ly.hidden) set(false); }).observe(ly, {attributes: true, attributeFilter: ['hidden']});
+  }
+}
