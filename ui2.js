@@ -485,3 +485,24 @@ if (typeof fit === 'function') {
   }, true);
   window.openPrint = openPrint; window._printPlan = plan;
 }
+
+/* ===== v3.25 M19: 발표 모드 — 메모는 기본 숨김, [메모 보기]를 켜면 노드 옆에 작게 ===== */
+{
+  let memoOn = false;
+  const pb = $('presentBar');
+  if (pb) $('pExit').insertAdjacentHTML('beforebegin', '<button id="pMemo" aria-pressed="false" title="메모 보기">메모 보기</button><span class="vsep"></span>');
+  const clear = () => document.querySelectorAll('#nodes .pmemo').forEach(e => e.remove());
+  const paint = () => {
+    clear(); if (!memoOn || !presenting || !cur) return;
+    for (const n of Object.values(cur.nodes)) {
+      if (!n.note) continue; const el = els.get(n.id); if (!el || el.hidden) continue;
+      const d = document.createElement('div'); d.className = 'pmemo'; d.textContent = n.note.length > 160 ? n.note.slice(0, 160) + '…' : n.note; el.appendChild(d);
+    }
+  };
+  const set = v => { memoOn = v; const b = $('pMemo'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); } paint(); };
+  $('pMemo')?.addEventListener('click', () => set(!memoOn));
+  const _r = render; render = function (...a) { const r = _r.apply(this, a); if (memoOn && presenting) paint(); return r; };
+  const _sp = startPresent; startPresent = function () { set(false); return _sp.apply(this, arguments); };
+  const _ep = endPresent; endPresent = function () { memoOn = false; clear(); return _ep.apply(this, arguments); };
+  $('pExit').onclick = () => endPresent();
+}
