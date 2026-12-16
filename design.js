@@ -25,6 +25,7 @@ const DV = [
   ['sand', '모래 시안', '연한 베이지 바탕 · 올리브 강조 · 흰 막대'],
   ['ocean', '바다 시안', '연한 청록 바탕 · 청록 강조 · 흰 막대'],
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
+  ['slate', '슬레이트 시안', '차분한 청회색 바탕 · 짙은 청회색 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
@@ -47,6 +48,7 @@ const OPTS = [
   ['toast', '알림 위치', [['top', '위'], ['bottom', '아래']], 'top'],
   ['txtw', '메뉴 글자 굵기', [['normal', '보통'], ['bold', '굵게']], 'normal'],
   ['sb', '스크롤 막대', [['normal', '보통'], ['thin', '얇게'], ['hide', '숨기기']], 'normal'],
+  ['stg', '지도 바탕 색', [['auto', '지도 따라'], ['white', '흰색'], ['warm', '종이색'], ['cool', '차가운 회색']], 'auto'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -119,7 +121,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -383,6 +385,15 @@ body.do-sb-thin ::-webkit-scrollbar{width:6px;height:6px}
 body.do-sb-thin ::-webkit-scrollbar-thumb{background:rgba(120,120,128,.45);border-radius:3px}
 body.do-sb-hide *{scrollbar-width:none}
 body.do-sb-hide ::-webkit-scrollbar{width:0;height:0}
+/* --- v3.53 슬레이트 시안, 지도 바탕 색 --- */
+body.dv-slate{--bg:#e9edf2;--blue:#475569;--blue-soft:#dbe2ea}
+body.dv-slate #stage{background-color:#f1f4f8!important;background-image:radial-gradient(circle,#c3ccd8 1.1px,transparent 1.3px)!important}
+body.dv-slate :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #d3dae4!important;box-shadow:0 2px 8px #4755691a!important}
+body.dv-slate #home{background:#e9edf2}
+.dvpv-slate{background:#e9edf2!important}.dvpv-slate i{background:#fff!important;border:1px solid #d3dae4}.dvpv-slate i.d{background:#475569!important}
+body.do-stg-white #stage{background-color:#ffffff!important}
+body.do-stg-warm #stage{background-color:#f7f1e3!important}
+body.do-stg-cool #stage{background-color:#eceff3!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
