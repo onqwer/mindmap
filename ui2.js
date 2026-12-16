@@ -990,3 +990,16 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : setTimeout(run, 0);
 }
+
+/* ===== v3.25 A13: 주제 막대는 하위·같은 단계·색·메모 4개 + ⋯ (글자 고치기·서식·일정은 ⋯ 맨 위로) ===== */
+{
+  const lst = $('nbMoreFly')?.querySelector('.ui2list');
+  if (lst) {
+    const mv = ['nbText', 'nbStyle', 'nbDate'].map(id => $(id)).filter(Boolean);
+    const first = lst.firstElementChild;
+    for (const b of mv) lst.insertBefore(b, first);
+    if (mv.length && first) { const s = document.createElement('div'); s.className = 'nbSep'; lst.insertBefore(s, first); }
+    for (const s of $$(':scope > .vsep', $('nodeBar'))) { const n = s.nextElementSibling, p = s.previousElementSibling; if (!n || !p || n.id === 'nbMore' || n.classList.contains('vsep')) s.hidden = true; }
+    const nbm = $('nbMore'); if (nbm) nbm.title = '더 보기 (글자·서식·일정·손글씨·연결·접기·삭제)';
+  }
+}
