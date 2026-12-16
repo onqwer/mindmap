@@ -1129,6 +1129,11 @@ body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(
 #keyHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 18px;border-radius:999px;background:var(--pill,rgba(255,255,255,.92));box-shadow:var(--pillSh);font-size:14px;color:var(--mut);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #keyHint b{color:var(--ink);font-weight:600}
 #keyHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
+
+/* ===== v3.25 묶음5: 테마 시스템·라이트·다크 (M17) ===== */
+/* 다크에서도 사진 노드는 원본 색 그대로 두고 얇은 테두리만 (어두운 바탕과 경계가 보이게) */
+body.ui-dark .item.k-image img{filter:none!important;opacity:1!important}
+body.ui-dark .item.k-image{box-shadow:0 0 0 1px rgba(255,255,255,.22);border-radius:4px}
 </style>
 </head>
 <body>
