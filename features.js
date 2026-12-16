@@ -269,7 +269,11 @@ body.dv-dark #trashDlg .trow{border-color:#3a3a44}`;
 #nodes .node.editing{outline:2px solid var(--blue,#0071e3);outline-offset:3px;border-radius:8px}
 #gSync.gchip span{display:inline;font-size:13px;color:var(--mut,#6b6b72)}
 #gSync.gchip{padding:0 8px}
-body.dv-dark #gSync.gchip span{color:#A1A1AA}`;
+body.dv-dark #gSync.gchip span{color:#A1A1AA}
+#expPrev{margin:8px 0 0;max-height:180px;overflow:auto;padding:10px 12px;border-radius:10px;background:rgba(127,127,135,.12);font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+#expPrevImg{display:block;margin:8px auto 0;max-width:100%;max-height:180px;border-radius:10px;border:1px solid rgba(127,127,135,.25);object-fit:contain;background:#fff}
+#expLoss{margin-top:2px;color:#b35c00}
+body.dv-dark #expLoss{color:#ffb366}`;
   document.head.append(st2);
   const tool = document.createElement('div'); tool.id = 'ftTool'; tool.hidden = true; tool.setAttribute('role', 'status');
   tool.innerHTML = '<i></i><span></span><button type="button"></button>';

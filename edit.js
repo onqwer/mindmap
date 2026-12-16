@@ -469,14 +469,33 @@ function toOpml() {
   while (d >= 0) { out.push('  '.repeat(d + 2) + '</outline>'); d--; }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n<head><title>${A(titleOf(cur))}</title></head>\n<body>\n${out.join('\n')}\n</body>\n</opml>\n`;
 }
+function toText() { return titleOf(cur) + '\n' + outlineRows().map(r => '    '.repeat(r.d) + r.t).join('\n') + '\n'; }
+async function toPdf(o) { // PNG 그림을 JPEG로 바꿔 한 쪽짜리 PDF에 넣음
+  const png = await exportPng({...o, bg: o.bg === 'none' ? '#ffffff' : o.bg}); if (!png) return null;
+  const im = await createImageBitmap(png), cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0);
+  const jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', .92))).arrayBuffer());
+  const W = 842, H = Math.round(842 * cv.height / cv.width) || 595, enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body, stream) => { offs[n] = len; put(`${n} 0 obj\n${body}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+  const cs = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`);
+  put('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  obj(5, `<< /Length ${cs.length} >>`, cs);
+  const x = len; put(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
 const expDlg = document.createElement('dialog'); expDlg.id = 'expDlg';
 const seg = (o, list) => `<div class="eseg" data-o="${o}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
 expDlg.innerHTML = '<h3>내보내기</h3>'
-  + '<label>형식</label>' + seg('fmt', [['png', 'PNG 그림'], ['svg', 'SVG 그림'], ['md', 'Markdown 개요'], ['opml', 'OPML 개요']])
+  + '<label>형식</label>' + seg('fmt', [['png', 'PNG 그림'], ['svg', 'SVG 그림'], ['pdf', 'PDF'], ['md', 'Markdown 개요'], ['txt', '텍스트 개요'], ['opml', 'OPML 개요'], ['json', 'JSON (이 지도)']])
   + '<label class="eimg">범위</label>' + seg('range', [['all', '지도 전체'], ['sel', '선택한 것만']])
   + '<label class="epng">배율</label>' + seg('sc', [['1', '1배'], ['2', '2배'], ['3', '3배']])
   + '<label class="eimg">배경</label>' + seg('bg', [['theme', '테마 배경'], ['#ffffff', '흰색'], ['none', '투명']])
-  + '<p class="hint" id="expHint"></p><div class="dlgBtns"><button data-x="close">닫기</button><button data-x="copy">클립보드에 복사</button><button data-x="save" class="pri">저장</button></div>';
+  + '<p class="hint" id="expHint"></p><p class="hint" id="expLoss"></p><pre id="expPrev" hidden></pre><img id="expPrevImg" alt="미리 보기" hidden><div class="dlgBtns"><button data-x="close">닫기</button><button data-x="copy">클립보드에 복사</button><button data-x="save" class="pri">저장</button></div>';
 document.body.appendChild(expDlg);
 const EXP = {fmt: 'png', range: 'all', sc: '2', bg: 'theme', ...(ls.get('exp') || {})};
 function selExportBox() {
@@ -491,11 +510,27 @@ function expUI() {
     b.setAttribute('aria-pressed', EXP[g.dataset.o] === b.dataset.v);
     if (g.dataset.o === 'range' && b.dataset.v === 'sel') b.disabled = !hasSel;
   }
-  const img = EXP.fmt === 'png' || EXP.fmt === 'svg';
+  const img = EXP.fmt === 'png' || EXP.fmt === 'svg' || EXP.fmt === 'pdf';
   expDlg.querySelectorAll('.eimg,[data-o="range"],[data-o="bg"]').forEach(e => e.hidden = !img);
   expDlg.querySelectorAll('.epng,[data-o="sc"]').forEach(e => e.hidden = EXP.fmt !== 'png');
-  expDlg.querySelector('[data-x="copy"]').hidden = EXP.fmt === 'svg' || EXP.fmt === 'opml' || (EXP.fmt === 'png' && !window.ClipboardItem);
-  $('expHint').textContent = {png: '사진·문서에 붙이기 좋은 그림 파일', svg: '확대해도 깨지지 않는 그림 (일러스트·피그마 등)', md: '노션·옵시디언 등에 붙이는 글머리표 개요 (주제 나무 + 보드 글)', opml: '다른 마인드맵·아웃라이너 앱으로 옮길 때'}[EXP.fmt];
+  expDlg.querySelector('[data-x="copy"]').hidden = !['png', 'md', 'txt'].includes(EXP.fmt) || (EXP.fmt === 'png' && !window.ClipboardItem);
+  $('expHint').textContent = {png: '사진·문서에 붙이기 좋은 그림 파일', svg: '확대해도 깨지지 않는 그림 (일러스트·피그마 등)', md: '노션·옵시디언 등에 붙이는 글머리표 개요 (주제 나무 + 보드 글)', opml: '다른 마인드맵·아웃라이너 앱으로 옮길 때', pdf: '인쇄하거나 그대로 보내기 좋은 한 쪽짜리 문서', txt: '어디에나 붙는 들여쓰기 글 개요', json: '이 앱에서 그대로 다시 불러올 수 있는 파일'}[EXP.fmt];
+  $('expLoss').textContent = {png: '빠지는 것: 글을 고칠 수 없는 그림이 돼요', svg: '빠지는 것: 사진·일부 글꼴은 앱마다 다르게 보일 수 있어요', pdf: '빠지는 것: 글을 고칠 수 없는 그림이 돼요', md: '빠지는 것: 손글씨·사진·색·위치·연결선', txt: '빠지는 것: 메모·보드 글·손글씨·사진·색', opml: '빠지는 것: 보드 요소·손글씨·사진·색', json: '빠지는 것 없음'}[EXP.fmt];
+  expPrev();
+}
+let prevSeq = 0, prevUrl = '';
+async function expPrev() {
+  const pre = $('expPrev'), im = $('expPrevImg'), my = ++prevSeq;
+  if (['md', 'txt', 'opml', 'json'].includes(EXP.fmt)) {
+    const t = EXP.fmt === 'md' ? toMarkdown() : EXP.fmt === 'txt' ? toText() : EXP.fmt === 'opml' ? toOpml() : JSON.stringify(cur, null, 1);
+    const ln = t.split('\n'); pre.textContent = ln.slice(0, 12).join('\n') + (ln.length > 12 ? `\n… (${ln.length - 12}줄 더)` : '');
+    pre.hidden = false; im.hidden = true; return;
+  }
+  pre.hidden = true;
+  try {
+    const b = await exportPng({...imgOpt(), sc: 1}); if (my !== prevSeq || !b) return;
+    if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = URL.createObjectURL(b); im.src = prevUrl; im.hidden = false;
+  } catch { im.hidden = true; }
 }
 function openExport(fmt, selOnly) {
   if (!cur) return; $('moreMenu').hidden = true; finishEdit(true);
@@ -514,7 +549,7 @@ expDlg.addEventListener('click', async e => {
   try {
     if (x === 'copy') {
       if (EXP.fmt === 'png') await navigator.clipboard.write([new ClipboardItem({'image/png': exportPng(imgOpt())})]);
-      else await navigator.clipboard.writeText(toMarkdown());
+      else await navigator.clipboard.writeText(EXP.fmt === 'txt' ? toText() : toMarkdown());
       expDlg.close(); toast('클립보드에 복사했어요'); return;
     }
     expDlg.close();
@@ -522,9 +557,12 @@ expDlg.addEventListener('click', async e => {
     if (EXP.fmt === 'svg') { const b = exportSvg(imgOpt()); if (b) await shareFile(b, base + '.svg'); }
     if (EXP.fmt === 'md') await shareFile(new Blob([toMarkdown()], {type: 'text/markdown'}), base + '.md');
     if (EXP.fmt === 'opml') await shareFile(new Blob([toOpml()], {type: 'text/x-opml'}), base + '.opml');
+    if (EXP.fmt === 'txt') await shareFile(new Blob([toText()], {type: 'text/plain'}), base + '.txt');
+    if (EXP.fmt === 'json') await shareFile(new Blob([JSON.stringify(cur)], {type: 'application/json'}), base + '.json');
+    if (EXP.fmt === 'pdf') { const b = await toPdf(imgOpt()); if (b) await shareFile(b, base + '.pdf'); }
   } catch (err) { toast('내보내지 못했어요: ' + (err?.message || err)); }
 });
-$('mPng').textContent = '내보내기 (PNG·SVG·개요)';
+$('mPng').textContent = '내보내기 (그림·PDF·개요·JSON)';
 $('mPng').onclick = () => openExport();
 
 /* ---------- P1: 도구 고정 (같은 도구로 여러 번 놓기) ---------- */
