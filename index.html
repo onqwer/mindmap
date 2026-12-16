@@ -1146,6 +1146,12 @@ body.ui-dark .item.k-image{box-shadow:0 0 0 1px rgba(255,255,255,.22);border-rad
 #mapList .tbtns{display:flex;gap:8px;padding:0 12px 12px}
 #mapList .tbtns button{flex:1;height:40px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
 #mapList .tbtns button.danger{color:var(--red)}
+
+/* ===== v3.25 묶음7: 큰 지도 안내 (M4) — 2단계 경고 띠(주황) ===== */
+#bigHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:#FFF4E5;border:1px solid #F5C27A;color:#6B3D00;font-size:14px;line-height:20px}
+#bigHint button{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:rgba(107,61,0,.1);color:#6B3D00;font-size:14px;cursor:pointer}
+body.ui-dark #bigHint{background:#3A2A12;border-color:#7A5420;color:#FFD9A0}
+body.ui-dark #bigHint button{background:rgba(255,217,160,.14);color:#FFD9A0}
 </style>
 </head>
 <body>

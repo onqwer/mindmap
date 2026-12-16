@@ -55,7 +55,7 @@ function flyTo(target, ms = 380) {
 let extraRaf = 0;
 function extrasSoon() {
   if (extraRaf) return;
-  extraRaf = requestAnimationFrame(() => { extraRaf = 0; if (!cur || $('editor').hidden) return; cullAndLod(); drawMini(); });
+  extraRaf = requestAnimationFrame(() => { extraRaf = 0; if (!cur || $('editor').hidden) return; cullAndLod(); autoMini(); drawMini(); bigMapHint(); });
 }
 {
   const _render = render, _applyView = applyView, _select = select;
@@ -97,9 +97,27 @@ mini.id = 'minimap';
 mini.innerHTML = '<canvas></canvas><button class="mmx" title="미니맵 닫기">✕</button>';
 $('editor').appendChild(mini);
 const miniCv = mini.querySelector('canvas');
-let miniOn = ls.get('mini') ?? innerWidth > 700, miniMap = null;
-function setMini(on) { miniOn = on; ls.set('mini', on); mini.hidden = !on; if (on) drawMini(); }
-setMini(miniOn);
+// v3.25 M4: 사용자가 직접 켜거나 끄기 전에는 자동 — 지도가 한 화면을 넘으면 미니맵이 나타남
+let miniAuto = ls.get('mini') == null, miniOn = miniAuto ? false : ls.get('mini'), miniMap = null;
+function setMini(on) { miniOn = on; miniAuto = false; ls.set('mini', on); mini.hidden = !on; if (on) drawMini(); }
+mini.hidden = !miniOn;
+function autoMini() {
+  if (!miniAuto || !cur) return;
+  const c = bounds(), v = viewportWorld();
+  const over = !!c && (c.x0 < v.x0 || c.x1 > v.x1 || c.y0 < v.y0 + TOP / view.k || c.y1 > v.y1);
+  if (over !== miniOn) { miniOn = over; mini.hidden = !over; }
+}
+// v3.25 M4: 가지(주제)가 150개를 넘으면 지도마다 한 번 새 지도로 나누기를 권함
+function bigMapHint() {
+  if (!cur || Object.keys(cur.nodes).length <= 150) return;
+  const seen = ls.get('bigHint') || []; if (seen.includes(cur.id) || $('bigHint')) return;
+  ls.set('bigHint', [...seen, cur.id].slice(-200));
+  const h = document.createElement('div'); h.id = 'bigHint'; h.setAttribute('role', 'status');
+  h.innerHTML = '<span>주제가 150개를 넘었어요. 큰 가지를 새 지도로 나누면 더 가볍게 볼 수 있어요.</span><button type="button">닫기</button>';
+  h.querySelector('button').onclick = () => h.remove();
+  $('editor').appendChild(h);
+}
+window.addEventListener('hashchange', () => $('bigHint')?.remove());
 mini.querySelector('.mmx').onclick = () => setMini(false);
 function drawMini() {
   if (!miniOn || !cur) return;
