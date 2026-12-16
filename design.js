@@ -33,6 +33,7 @@ const OPTS = [
   ['shadow', '그림자', [['normal', '보통'], ['none', '없음'], ['deep', '진하게']], 'normal'],
   ['label', '도구 이름', [['show', '보이기'], ['hide', '숨기기']], 'show'],
   ['selmark', '선택 표시', [['normal', '보통'], ['bold', '굵게'], ['glow', '빛나게']], 'normal'],
+  ['card', '홈 썸네일 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], 'm'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -105,7 +106,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -283,6 +284,10 @@ body.dv-navy #home :is(.hbar button:not(.pri),.gchip){background:#18223a;border-
 body.dv-navy #mapList .cprev{background:#18223a;box-shadow:0 0 0 1px #2a3a5e}
 body.dv-navy :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(24,34,58,.95)!important}
 body.dv-navy dialog{background:#18223a!important}
+body.do-card-s #mapList:not(.lv){grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important;gap:10px!important}
+body.do-card-l #mapList:not(.lv){grid-template-columns:repeat(auto-fill,minmax(340px,1fr))!important;gap:22px!important}
+body.do-card-l #mapList.lv .card .cprev{width:96px!important;height:72px!important}
+body.do-card-s #mapList.lv .card .cprev{width:44px!important;height:34px!important}
 body:not(.present).do-selmark-bold :is(.node.sel,.item.sel){outline:4px solid var(--blue)!important;outline-offset:4px!important}
 body:not(.present).do-selmark-glow :is(.node.sel,.item.sel){outline:2px solid var(--blue)!important;outline-offset:3px!important;box-shadow:0 0 0 7px color-mix(in srgb,var(--blue) 22%,transparent),0 0 18px color-mix(in srgb,var(--blue) 45%,transparent)!important}
 /* 그림자 */
