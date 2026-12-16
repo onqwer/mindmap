@@ -32,6 +32,7 @@ const DV = [
   ['terra', '테라코타 시안', '흙빛 살구 바탕 · 짙은 테라코타 강조 · 흰 막대'],
   ['amber', '호박 시안', '따뜻한 호박빛 바탕 · 진한 황갈색 강조 · 흰 막대'],
   ['lagoon', '라군 시안', '맑은 물빛 그러데이션 바탕 · 진한 청록 강조 · 흰 막대'],
+  ['mist', '안개 시안', '은은한 회보랏빛 그러데이션 바탕 · 짙은 남보라 강조 · 흰 막대'],
   ['ice', '얼음 시안', '아주 연한 물빛 바탕 · 짙은 강철색 강조 · 흰 막대'],
   ['stone', '돌 시안', '따뜻한 돌빛 회색 바탕 · 짙은 돌색 강조 · 흰 막대'],
   ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
@@ -81,6 +82,7 @@ const OPTS = [
   ['cnw', '썸네일 이름 굵기', [['bold', '굵게'], ['normal', '보통']], 'bold'],
   ['htw', '홈 제목 굵기', [['bold', '굵게'], ['light', '가늘게']], 'bold'],
   ['lbk', '휴지통·마지막 백업 줄', [['right', '오른쪽'], ['left', '왼쪽']], 'right'],
+  ['hbsh', '홈 위 단추 그림자', [['soft', '보통'], ['none', '없음']], 'soft'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -153,7 +155,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목 라군 휴지통 백업 줄', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목 라군 휴지통 백업 줄 안개 그림자', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -551,7 +553,14 @@ body.dv-lagoon #stage{background-color:#f6fbfb!important;background-image:radial
 body.dv-lagoon :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #cfe6e8!important;box-shadow:0 2px 10px #0f7c8c17!important}
 body.dv-lagoon #home{background:linear-gradient(160deg,#e3f6f4,#eaf1fb)}
 .dvpv-lagoon{background:linear-gradient(160deg,#e3f6f4,#eaf1fb)!important}.dvpv-lagoon i{background:#fff!important;border:1px solid #cfe6e8}.dvpv-lagoon i.d{background:#0f7c8c!important}
-body.do-lbk-left #lastBk{text-align:left!important;margin-left:0!important;margin-right:auto!important;justify-content:flex-start!important}`;
+body.do-lbk-left #lastBk{justify-content:flex-start!important}
+body.do-lbk-left #lastBk button{order:-1}
+body.dv-mist{--bg:#eef0f5;--blue:#5b5f97;--blue-soft:#e2e3f1}
+body.dv-mist #stage{background-color:#f7f8fb!important;background-image:radial-gradient(circle,#d4d7e4 1.1px,transparent 1.3px)!important}
+body.dv-mist :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #dcdfe9!important;box-shadow:0 2px 10px #5b5f9714!important}
+body.dv-mist #home{background:linear-gradient(160deg,#eceef6,#f5f1f6)}
+.dvpv-mist{background:linear-gradient(160deg,#eceef6,#f5f1f6)!important}.dvpv-mist i{background:#fff!important;border:1px solid #dcdfe9}.dvpv-mist i.d{background:#5b5f97!important}
+body.do-hbsh-none #home .hbar button{box-shadow:none!important}`;
 document.head.appendChild(st);
 applyDV(); applyOpt();
 }
