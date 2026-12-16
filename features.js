@@ -76,7 +76,7 @@
     const t = ls.get('lastBackup');
     el.innerHTML = `<span></span> <button type="button" id="trashBtn">휴지통</button>`;
     el.firstChild.textContent = t ? `마지막 백업: ${fmtDate(t)}` : '';
-    el.classList.toggle('old', !t || Date.now() - t > 7 * DAY);
+    el.classList.toggle('old', !!t && Date.now() - t > 7 * DAY); // v3.42 백업 기록이 없으면 위 안내 띠가 말해 주므로 빈 주황 띠는 안 보임
     el.querySelector('#trashBtn').onclick = openTrash;
     trashLive().then(l => { const b = el.querySelector('#trashBtn'); if (b) b.textContent = l.length ? `휴지통 ${l.length}개` : '휴지통'; }).catch(() => {});
   }

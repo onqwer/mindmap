@@ -15,6 +15,8 @@ const DV = [
   ['hc', '고대비 시안', '검은 테두리 · 진한 글자 · 굵은 선택 표시'],
   ['mint', '민트 시안', '연한 초록 바탕 · 초록 강조 · 부드러운 그림자'],
   ['mono', '흑백 시안', '회색 바탕 · 검은 강조 · 색 없는 막대'],
+  ['sky', '하늘 시안', '맑은 하늘색 바탕 · 파랑 강조 · 흰 막대'],
+  ['rose', '장미 시안', '연분홍 바탕 · 장밋빛 강조 · 흰 막대'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -25,6 +27,7 @@ const OPTS = [
   ['dens', '간격', [['normal', '보통'], ['tight', '촘촘하게']], 'normal'],
   ['font', '메뉴 글꼴', [['sys', '기본'], ['round', '둥글게'], ['serif', '명조']], 'sys'],
   ['motion', '움직임', [['on', '보통'], ['off', '줄이기']], 'on'],
+  ['shadow', '그림자', [['normal', '보통'], ['none', '없음'], ['deep', '진하게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -95,7 +98,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -249,6 +252,20 @@ body.do-font-serif :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dia
 body.do-motion-off *,body.do-motion-off *::before,body.do-motion-off *::after{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 .dvpv-mint{background:#eaf5f0!important}.dvpv-mint i{background:#fbfffd!important;border:1px solid #cfe6db}.dvpv-mint i.d{background:#1f8a64!important}
 .dvpv-mono{background:#efefef!important}.dvpv-mono i{background:#fafafa!important;border:1px solid #d6d6d6}.dvpv-mono i.d{background:#111!important}
+/* --- v3.42 하늘·장미 시안 --- */
+body.dv-sky{--bg:#e8f2fb;--blue:#1f6fd1;--blue-soft:#dbe9f9}
+body.dv-sky #stage{background-color:#eef5fc!important;background-image:radial-gradient(circle,#c5d9ef 1.1px,transparent 1.3px)!important}
+body.dv-sky :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #cfe0f3!important;box-shadow:0 2px 8px #1f6fd11f!important}
+body.dv-sky #home{background:#e8f2fb}
+body.dv-rose{--bg:#fbeef1;--blue:#c2456b;--blue-soft:#f8dfe6}
+body.dv-rose #stage{background-color:#fdf3f5!important;background-image:radial-gradient(circle,#efcdd6 1.1px,transparent 1.3px)!important}
+body.dv-rose :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #f1d3dc!important;box-shadow:0 2px 8px #c2456b1f!important}
+body.dv-rose #home{background:#fbeef1}
+/* 그림자 */
+body.do-shadow-none :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog){box-shadow:none!important}
+body.do-shadow-deep :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){box-shadow:0 6px 22px #0000003a,0 1px 3px #00000026!important}
+.dvpv-sky{background:#e8f2fb!important}.dvpv-sky i{background:#fff!important;border:1px solid #cfe0f3}.dvpv-sky i.d{background:#1f6fd1!important}
+.dvpv-rose{background:#fbeef1!important}.dvpv-rose i{background:#fff!important;border:1px solid #f1d3dc}.dvpv-rose i.d{background:#c2456b!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
