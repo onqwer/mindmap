@@ -37,7 +37,7 @@ new MutationObserver(() => placeMore()).observe(rail, {childList: true, subtree:
 placeMore();
 more.onclick = () => {
   if (!railFly.hidden) { railFly.hidden = true; return; }
-  railFly.innerHTML = '<div class="ui2grid">' + hiddenTools().map((el, i) => `<button data-i="${i}" class="${el.classList.contains('on') ? 'on' : ''}">${el.querySelector('svg')?.outerHTML || ''}<span>${esc(el.textContent.trim() || el.title)}</span></button>`).join('')
+  railFly.innerHTML = '<div class="ui2grid">' + hiddenTools().map((el, i) => `<button data-i="${i}" class="${el.classList.contains('on') ? 'on' : ''}">${el.querySelector('svg')?.outerHTML || window.railDefIcon || ''}<span>${esc(el.textContent.trim() || el.title)}</span></button>`).join('')
     + '</div><button class="ui2link" data-ed="1">도구 모음 편집…</button>';
   placeFly(railFly, more);
 };
@@ -896,4 +896,45 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     toast('두 주제를 연결선으로 이었어요 · ↶로 되돌리기');
     makeEdge(a, b);
   };
+}
+
+/* ===== v3.25 도구 모음에 새 기능 등록 — 도구 모음 편집 목록과 [더 보기]에 아이콘·이름으로 나옴.
+   기존 사용자의 저장된 배치는 그대로 두고, 새 도구는 처음엔 숨김(더 보기 안)으로 붙임 ===== */
+{
+  const rail = $('rail'), end = rail?.querySelector(':scope > [data-xtool="cust"]') || rail?.querySelector(':scope > .rszb');
+  if (rail) {
+    const P = s => `<svg viewBox="0 0 24 24">${s}</svg>`;
+    const NEED = () => { if (!cur) { toast('지도를 연 뒤에 쓸 수 있어요'); return false; } return true; };
+    const SELN = () => { if (!cur?.nodes[sel]) { toast('먼저 주제를 고르세요'); return false; } return true; };
+    const TOOLS = [
+      ['focus', '집중', '집중 보기 (고른 가지만)', P('<circle cx="12" cy="12" r="3"/><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>'), () => SELN() && window.focusBranch?.()],
+      ['radial', '방사형', '지도 배치: 방사형', P('<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V3M12 14.5V21M9.5 12H3M14.5 12H21M10.2 10.2 5.5 5.5M13.8 13.8l4.7 4.7M13.8 10.2l4.7-4.7M10.2 13.8l-4.7 4.7"/>'), () => NEED() && setLayout('radial')],
+      ['nlink', '노드 링크', '노드 링크 (다른 주제로 가는 칩)', P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'), () => SELN() && $('nbNlink')?.click()],
+      ['send', '다른 지도로', '다른 지도로 복사·이동', P('<rect x="3" y="6" width="11" height="12" rx="2"/><path d="M14 12h7M18 9l3 3-3 3"/>'), () => SELN() && $('nbSend')?.click()],
+      ['lockn', '주제 잠금', '주제 잠그기·풀기', P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'), () => SELN() && $('nbLockN')?.click()],
+      ['replace', '바꾸기', '찾아 바꾸기', P('<circle cx="10" cy="10" r="5.5"/><path d="M14 14l3 3M15 20h6M18 17l3 3-3 3"/>'), () => NEED() && COMMANDS.find(c => c[0] === '찾아 바꾸기')?.[3]()],
+      ['hist', '기록', '바뀐 기록 (자동 기록)', P('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6M12 8v4l3 2"/>'), () => NEED() && window.openHistory?.()],
+      ['present', '발표', '프레젠테이션 (F5)', P('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8l4 2-4 2zM12 16v4M8 20h8"/>'), () => NEED() && startPresent()],
+      ['print', '인쇄', '인쇄·PDF', P('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'), () => NEED() && window.openPrint?.()],
+      ['export', '내보내기', '내보내기 (그림·개요·보기 전용)', P('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'), () => NEED() && window.openExport?.()],
+    ];
+    const keys = [];
+    for (const [k, label, title, svg, fn] of TOOLS) {
+      if (rail.querySelector(`:scope > [data-xtool="${k}"]`)) continue;
+      const b = document.createElement('button'); b.dataset.xtool = k; b.title = title; b.innerHTML = svg + label;
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.onclick = () => { railFly && (railFly.hidden = true); fn(); };
+      rail.insertBefore(b, end); keys.push('x:' + k);
+    }
+    // 한 번만: 저장된 배치에 새 도구를 끝에 붙이되 숨김으로 (이미 사용자가 다룬 도구는 건드리지 않음)
+    const c = ls.get('railCfg') || {};
+    const known = new Set([...(c.order || []), ...(c.hidden || [])]);
+    const fresh = keys.filter(k => !known.has(k));
+    if (fresh.length) {
+      const cur0 = [...rail.children].map(el => el.dataset.tool ? 't:' + el.dataset.tool : el.dataset.xtool && !['fold', 'cust'].includes(el.dataset.xtool) ? 'x:' + el.dataset.xtool : el.dataset.sep ? 'h:' + el.dataset.sep : null).filter(Boolean);
+      const order = c.order ? [...c.order, ...fresh.filter(k => !c.order.includes(k))] : cur0;
+      ls.set('railCfg', {...c, order, hidden: [...(c.hidden || []), ...fresh]});
+    }
+    window.applyRail?.();
+  }
 }

@@ -575,7 +575,9 @@ const keyOf = el => el.dataset.tool ? 't:' + el.dataset.tool : el.dataset.xtool 
 const items = () => [...rail.children].filter(el => !FIXED(el) && keyOf(el));
 const DEFAULT = items().map(keyOf);
 const labelOf = el => el.tagName === 'HR' ? '── 구분선 ──' : el.textContent.trim() || el.title;
-const iconOf = el => el.querySelector('svg')?.outerHTML || '';
+const DEF_ICON = '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/></svg>'; // v3.25: 아이콘이 없는 도구도 빈칸 대신 기본 아이콘
+const iconOf = el => el.querySelector('svg')?.outerHTML || DEF_ICON;
+window.railDefIcon = DEF_ICON;
 const cfg = () => ({order: DEFAULT, hidden: [], ...(ls.get('railCfg') || {})});
 // 편집 단추 (도구 모음 끝)
 const cb = document.createElement('button'); cb.dataset.xtool = 'cust'; cb.title = '도구 모음 편집 (순서·숨기기)';
@@ -609,6 +611,7 @@ function renderEd() {
   }).join('');
 }
 function openRailEd() { if (!cur) return; finishEdit(true); renderEd(); dlg.showModal(); }
+window.applyRail = applyRail; // v3.25: 나중에 붙는 도구도 저장된 순서·숨김을 따르게
 window.openRailEd = openRailEd;
 const curOrder = () => items().map(keyOf);
 dlg.addEventListener('click', e => {
