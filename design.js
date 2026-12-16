@@ -62,7 +62,13 @@ dlg.addEventListener('click', e => {
   $('importBtn')?.before(hb); hb.addEventListener('click', openDV); }
 { const mb = document.createElement('button'); mb.id = 'mDesign'; mb.textContent = '디자인 버전 바꾸기';
   const after = $('mTheme') || $('mRename'); after ? after.after(mb) : $('moreMenu')?.prepend(mb);
-  mb.addEventListener('click', openDV); }
+  mb.addEventListener('click', openDV);
+  // 더 보기 메뉴는 DOMContentLoaded 때 묶음으로 다시 짜이므로(power.js), 그 뒤에 '지도 테마 바꾸기' 바로 아래로 옮기고 아이콘을 단다
+  document.addEventListener('DOMContentLoaded', () => {
+    const t = $('mTheme'); if (t && t.parentElement !== mb.parentElement) t.after(mb);
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 9h18M9 9v11'/></svg>`;
+    mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
