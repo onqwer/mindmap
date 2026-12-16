@@ -646,7 +646,7 @@ const MODES = [['system', '시스템 설정 따라'], ['light', '라이트'], ['
 const DARK_BG = '#22242A';
 const uiAcc = () => ls.get('uiAcc') || ACC[0][0], uiMode = () => MODES.some(m => m[0] === ls.get('uiMode')) ? ls.get('uiMode') : 'system'; // v3.25 M17: 기본 = 시스템 설정 따라 (이전 '지도 테마 따라'도 시스템으로)
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
-const isDarkUI = () => uiMode() === 'dark' || (uiMode() === 'system' && sysDark.matches);
+const isDarkUI = () => uiMode() === 'dark' || (uiMode() === 'system' && !!sysDark.matches);
 function applyUI() {
   const dark = isDarkUI(), c = uiAcc(), R = document.documentElement.style;
   const n = parseInt(c.slice(1), 16), lum = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255;
