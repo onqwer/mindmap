@@ -11,7 +11,26 @@ const DV = [
   ['pc', 'PC 시안', '흐림 없는 흰 막대 · 또렷한 테두리 · 작은 둥글기'],
   ['dark', '어두운 시안', '앱 화면 전체를 어둡게 (지도 색은 지도 테마 그대로)'],
   ['cvd', '색약 친화 시안', '구별 쉬운 가지 색 · 굵은 선택 표시'],
+  ['paper', '종이 시안', '따뜻한 종이색 바탕 · 갈색 강조 · 흐림 없는 막대'],
+  ['hc', '고대비 시안', '검은 테두리 · 진한 글자 · 굵은 선택 표시'],
 ];
+/* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
+const OPTS = [
+  ['size', '단추·글자 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], 'm'],
+  ['accent', '강조 색', [['violet', '보라'], ['blue', '파랑'], ['green', '초록'], ['orange', '주황'], ['pink', '분홍']], 'violet'],
+  ['bar', '막대 모양', [['blur', '흐림'], ['solid', '불투명'], ['line', '테두리']], 'blur'],
+  ['corner', '모서리', [['round', '둥글게'], ['soft', '덜 둥글게'], ['square', '각지게']], 'round'],
+  ['dens', '간격', [['normal', '보통'], ['tight', '촘촘하게']], 'normal'],
+];
+const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
+function applyOpt() {
+  const o = dvOpt();
+  for (const [k, , vals] of OPTS) for (const [v] of vals) document.body.classList.toggle(`do-${k}-${v}`, o[k] === v);
+}
+function setOpt(k, v) { const o = dvOpt(); o[k] = v; ls.set('dvOpt', o); applyOpt(); dlgPaint(); window.dispatchEvent(new Event('resize')); }
+const optHTML = () => { const o = dvOpt(); return '<div class="dvOpts"><h4>세부 옵션 <small>(이 기기 · 디자인 버전과 함께 써요)</small></h4>' + OPTS.map(([k, n, vals]) =>
+  `<div class="dvOrow"><span>${n}</span><div class="dvSeg" role="radiogroup" aria-label="${n}">${vals.map(([v, l]) => `<button data-dok="${k}" data-dov="${v}" role="radio" aria-checked="${o[k] === v}" class="${o[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')
+  + '<button class="dvReset" data-doreset>세부 옵션 처음대로</button></div>'; };
 const OKABE = ['#E69F00', '#0072B2', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#B8A400', '#7A7A7A'];
 const dvCur = () => DV.some(d => d[0] === ls.get('designVer')) ? ls.get('designVer') : 'now';
 window.designVer = dvCur;
@@ -51,12 +70,14 @@ $('insp').addEventListener('click', e => {
 const dlg = document.createElement('dialog'); dlg.id = 'dvDlg';
 dlg.innerHTML = '<h3>디자인 버전</h3><p class="dvsub">이 기기에서 쓰는 앱 모양을 골라요. 지도 내용과 지도 테마는 바뀌지 않아요.</p><div class="dvbody"></div><div class="dvfoot"><button class="pri" data-dvclose>닫기</button></div>';
 document.body.appendChild(dlg);
-function dlgPaint() { if (dlg.open) dlg.querySelector('.dvbody').innerHTML = pickHTML(); }
+function dlgPaint() { if (dlg.open) dlg.querySelector('.dvbody').innerHTML = pickHTML() + optHTML(); }
 function openDV() { $('moreMenu') && ($('moreMenu').hidden = true); dlg.showModal(); dlgPaint(); }
 window.openDesignVer = openDV;
 dlg.addEventListener('click', e => {
   if (e.target === dlg || e.target.closest('[data-dvclose]')) { dlg.close(); return; }
   const b = e.target.closest('[data-dvk]'); if (b) setDV(b.dataset.dvk);
+  const o = e.target.closest('[data-dok]'); if (o) setOpt(o.dataset.dok, o.dataset.dov);
+  if (e.target.closest('[data-doreset]')) { ls.set('dvOpt', null); applyOpt(); dlgPaint(); toast('세부 옵션을 처음대로 돌렸어요'); }
 });
 { const hb = document.createElement('button'); hb.id = 'dvHome'; hb.textContent = '디자인'; hb.title = '디자인 버전 고르기';
   $('importBtn')?.before(hb); hb.addEventListener('click', openDV); }
@@ -70,6 +91,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -154,6 +176,59 @@ body.dv-cvd.ui-dark{--blue:#56B4E9;--blue-soft:#1c3442;--blue-line:#2f6688}
 body.dv-cvd .node.sel,body.dv-cvd .node.selected{outline:3px solid var(--blue)!important;outline-offset:3px}
 body.dv-cvd :is(.island,#rail,.subbar,#zoomBar,#brPill) button.on{box-shadow:inset 0 0 0 2px var(--blue)!important}
 `;
+st.textContent += `
+/* --- v3.40 세부 옵션 창 --- */
+#dvDlg .dvOpts{margin-top:16px;border-top:1px solid #0000001a;padding-top:12px}
+#dvDlg .dvOpts h4{margin:0 0 8px;font-size:15px}#dvDlg .dvOpts h4 small{font-weight:400;opacity:.6;font-size:12px}
+#dvDlg .dvOrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;flex-wrap:wrap}
+#dvDlg .dvOrow>span{font-size:14px}
+#dvDlg .dvSeg{display:inline-flex;background:#0000000d;border-radius:10px;padding:2px;gap:2px;flex-wrap:wrap}
+#dvDlg .dvSeg button{border:0;background:none;border-radius:8px;min-height:32px;padding:0 10px;font-size:13px}
+#dvDlg .dvSeg button.on{background:#fff;box-shadow:0 1px 3px #0002;font-weight:600;color:var(--blue)}
+#dvDlg .dvReset{margin-top:8px;background:none;border:0;color:var(--blue);padding:4px 0}
+body.ui-dark #dvDlg .dvSeg{background:#ffffff14}body.ui-dark #dvDlg .dvSeg button.on{background:#3a3a3c}
+
+/* 크기 */
+body.do-size-s :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,#ftTool){zoom:.88}
+body.do-size-l :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,#ftTool){zoom:1.15}
+body.do-size-l #home{font-size:17px}
+/* 강조 색 (보라가 기본) */
+body.do-accent-blue{--blue:#1c62d6;--blue-soft:#e3ecfc}
+body.do-accent-green{--blue:#2b8a3e;--blue-soft:#e3f4e7}
+body.do-accent-orange{--blue:#d9480f;--blue-soft:#fdeadf}
+body.do-accent-pink{--blue:#c2255c;--blue-soft:#fbe4ec}
+body.ui-dark:is(.do-accent-blue,.do-accent-green,.do-accent-orange,.do-accent-pink){--blue-soft:#ffffff1a}
+/* 막대 모양 */
+body.do-bar-solid :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#fff!important}
+body.ui-dark.do-bar-solid :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#2c2c2e!important}
+body.do-bar-line :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){box-shadow:none!important;border:1.5px solid #00000033!important}
+body.ui-dark.do-bar-line :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){border-color:#ffffff40!important}
+/* 모서리 */
+body.do-corner-soft :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog){border-radius:10px!important}
+body.do-corner-square :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog){border-radius:4px!important}
+body.do-corner-square :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu,dialog) button{border-radius:3px!important}
+/* 간격 */
+body.do-dens-tight :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock){padding:2px!important;gap:0!important}
+body.do-dens-tight #rail button{min-height:36px!important;padding-top:2px!important;padding-bottom:2px!important}
+body.do-dens-tight #mapList{gap:8px!important}
+
+/* --- v3.40 종이 시안 --- */
+body.dv-paper{--bg:#f4eee2;--blue:#8a5a2b;--blue-soft:#efe3d0}
+body.dv-paper #stage{background-color:#f6f1e6!important;background-image:radial-gradient(circle,#ddd2bd 1.1px,transparent 1.3px)!important}
+body.dv-paper :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fffaf0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #e3d7c2!important;box-shadow:0 1px 2px #6b4a2a1a!important}
+body.dv-paper #home{background:#f4eee2}
+/* --- v3.40 고대비 시안 --- */
+body.dv-hc{--blue:#0040dd;--blue-soft:#dfe7ff;--ink:#000}
+body.dv-hc :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:2px solid #000!important;box-shadow:none!important;color:#000!important}
+body.dv-hc :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu) button{color:#000!important}
+body.dv-hc :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu) button.on{background:#000!important;color:#fff!important}
+body.dv-hc .node.sel,body.dv-hc .node.selected{outline:3px solid #000!important;outline-offset:3px}
+body.dv-hc :focus-visible{outline:3px solid #0040dd!important;outline-offset:2px}
+body.dv-hc #home small{color:#222!important}
+/* 미리보기 그림 */
+.dvpv-paper{background:#f4eee2!important}.dvpv-paper i{background:#fffaf0!important;border:1px solid #e3d7c2}.dvpv-paper i.d{background:#8a5a2b!important}
+.dvpv-hc{background:#fff!important}.dvpv-hc i{background:#fff!important;border:2px solid #000}.dvpv-hc i.d{background:#0040dd!important;border-color:#0040dd}
+`;
 document.head.appendChild(st);
-applyDV();
+applyDV(); applyOpt();
 }
