@@ -1322,6 +1322,19 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 .ui-dark #toolChip{background:#23262df2;color:#e9ebef;border-color:#3a3e47}
 /* ===== v3.25 묶음31: 주제 잠금 (A23) ===== */
 .node.nlocked::after{content:'🔒';position:absolute;right:-9px;top:-11px;font-size:13px;line-height:1;pointer-events:none}
+dialog.bkFail{max-width:360px;display:flex;flex-direction:column;gap:8px}dialog.bkFail:not([open]){display:none}dialog.bkFail h3{margin:0}dialog.bkFail .bkWhy{margin:0;font-weight:600;color:#c0392b}dialog.bkFail .hint{margin:0 0 6px}dialog.bkFail .bkBig{min-height:48px;font-size:16px;width:100%}dialog.bkFail .bkSec{min-height:42px;width:100%}dialog.bkFail .bkLink{align-self:center;color:var(--blue);font-size:14px;text-decoration:none;padding:6px}dialog.bkFail .bkClose{background:none;border:0;color:inherit;opacity:.7}dialog.bkFail .bkHow{margin:0;padding-left:20px;font-size:14px;line-height:1.5}body.ui-dark dialog.bkFail .bkWhy{color:#ff6b6b}
+#lpSheet{position:fixed;z-index:60;background:var(--panel,#fff);color:inherit;box-shadow:0 -6px 24px #0002;display:flex;flex-direction:column;gap:8px;padding:8px 16px calc(12px + env(safe-area-inset-bottom));font-size:15px}
+#lpSheet.port{left:0;right:0;bottom:0;height:43vh;border-radius:16px 16px 0 0;transition:height .25s}#lpSheet.port.open{height:80vh}
+#lpSheet.land{top:0;bottom:0;right:0;width:50vw;border-radius:16px 0 0 16px;padding-top:16px}
+#lpSheet .lpGrab{align-self:center;width:36px;height:5px;border-radius:3px;background:#c7c7cc}#lpSheet.land .lpGrab{display:none}
+#lpSheet .lpHead{display:flex;flex-direction:column;gap:2px}#lpSheet .lpHead small{opacity:.65}
+#lpSheet .lpList{flex:1;overflow:auto;margin:0;padding:0;list-style:none;border:1px solid #0001;border-radius:10px}#lpSheet .lpList li{padding:8px 10px;border-bottom:1px solid #0000000d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lpSheet.fold .lpMore{display:none}#lpSheet.fold .lpList{flex:0 0 auto}#lpSheet:not(.fold) .lpAll{display:none}
+#lpSheet .lpAll{align-self:flex-start;background:none;border:0;color:var(--blue);padding:4px 0;font-weight:600}
+#lpSheet .lpOpt{display:flex;gap:6px;align-items:center;font-size:13px;opacity:.75}
+#lpSheet .lpBtns{display:flex;gap:8px}#lpSheet .lpBtns button{flex:1;min-height:44px}
+body.ui-dark #lpSheet{background:#2c2c2e;color:#f2f2f7}
+.fmSeg{display:inline-flex;align-items:center;gap:2px;background:#0000000d;border-radius:999px;padding:2px 3px 2px 10px;font-size:13px;white-space:nowrap}.fmSeg .fmLab{margin-right:4px;opacity:.75}.fmSeg button{border:0;background:none;border-radius:999px;min-height:30px;padding:0 10px;font-size:13px}.fmSeg button.fmB.on{background:var(--blue)!important;color:#fff!important;font-weight:600}#ftTool.fm{padding:4px 12px 4px 4px;gap:6px}#ftTool.fm .fmSeg{background:#ffffff1f}#ftTool.fm .fmNote{color:#fff}.fmNote{font-size:11px;opacity:.6;white-space:nowrap;margin-left:4px}body.ui-dark .fmSeg{background:#ffffff14}
 </style>
 <style>/* v3.25 묶음35 A21 */
 #findCnt .fFold{display:inline-block;margin-left:4px;padding:0 6px;border-radius:5px;background:var(--blue-soft,#e7efff);color:var(--blue,#1c5fd4);font-size:11px}
@@ -1329,14 +1342,6 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 #findSim button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer;min-height:32px}
 body.ui-dark #findSim{background:#23262df2;color:#b9bec8;border-color:#3a3e47}
 body.ui-dark #findSim button{color:#e9ebef;border-color:#3a3e47}
-</style>
-<style>/* v3.25 묶음36 A4 */
-#moreMenu .mAdv{display:block}#moreMenu .mAdv[open]>button{display:flex;width:100%}
-#moreMenu .mAdv>summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
-#moreMenu .mAdv>summary::-webkit-details-marker{display:none}
-#moreMenu .mAdv>summary::after{content:'›';margin-left:auto;transition:transform .15s}
-#moreMenu .mAdv[open]>summary::after{transform:rotate(90deg)}
-body.ui-dark #moreMenu .mAdv{border-color:#3a3e47}
 </style>
 </head>
 <body>
@@ -1453,5 +1458,7 @@ body.ui-dark #moreMenu .mAdv{border-color:#3a3e47}
 <script src="diag.js"></script>
 <script src="link.js"></script>
 <script src="ui2.js"></script>
+<script src="design.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

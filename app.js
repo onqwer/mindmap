@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.25.0';
+const APP_VERSION = '3.38.1';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -114,7 +114,9 @@ function preview(m) {
   if (T?.bg) out = `<rect x="${cx - w}" y="${cy - h}" width="${w * 2}" height="${h * 2}" fill="${T.bg}"/>` + out;
   return `<svg viewBox="${cx - w / 2} ${cy - h / 2} ${w} ${h}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
 }
-const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+// v3.37 날짜 표기 하나로: "12월 14일 오후 3:38" (올해가 아니면 "2025년 12월 14일 …"), '어제'·'N분 전' 같은 상대 표기는 쓰지 않음
+const fmtDate = t => { const d = new Date(t), h = d.getHours(); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtDay = t => { const d = new Date(t); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일`; };
 async function showHome() {
   finishEdit(true); flush();
   cur = null; $('editor').hidden = true; $('home').hidden = false;
@@ -133,7 +135,7 @@ async function showHome() {
     if (trashBtn) list.insertAdjacentHTML('beforeend', trashBtn);
     return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
-    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDay(m.updated)} · 주제 ${Math.max(0, Object.keys(m.nodes).length - 1)}개</small></div>
     <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('') + trashBtn;
 }
 const TRASH_DAYS = 30;
@@ -572,9 +574,9 @@ function drawLinks() {
     const inf = INF.get(n.id); if (!inf || inf.hid || !sz.get(n.id) || !sz.get(n.p)) continue;
     const w = linkW(n, inf.d), g = linkGeo(n, w), lc = n.lc || inf.col; // n.lc: 이 주제로 들어오는 선 색만 따로
     const tp = !(cur.auto && LAYM.has(n.id)) && window.taperPath?.(n, w, g.d); // 가지가 끝으로 갈수록 가늘어짐 (테마) — 새 배치는 곧은 선이라 제외
-    if (tp) { out.push(`<path class="ln tp" d="${tp}" fill="${lc}" style="fill:${lc}"/>`); continue; }
-    out.push(`<path class="ln" d="${g.d}" stroke="${lc}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
-    for (const h of g.heads) out.push(`<path class="ar" d="${h}" fill="${lc}" stroke="${lc}" stroke-width="1" stroke-linejoin="round"/>`);
+    if (tp) { out.push(`<path class="ln tp" data-n="${n.id}" d="${tp}" fill="${lc}" style="fill:${lc}"/>`); continue; }
+    out.push(`<path class="ln" data-n="${n.id}" d="${g.d}" stroke="${lc}" stroke-width="${w}"${lineOf(n) === 'dash' ? ` stroke-dasharray="${r1(w * 2)} ${r1(w * 2.2)}"` : ''}/>`);
+    for (const h of g.heads) out.push(`<path class="ar" data-n="${n.id}" d="${h}" fill="${lc}" stroke="${lc}" stroke-width="1" stroke-linejoin="round"/>`);
   }
   if (cur.auto && NEWLAYS.includes(layOf())) out.unshift(...LAYDECO);
   $('links').innerHTML = out.join('');
@@ -1056,8 +1058,18 @@ $('mClearInk').onclick = () => {
 };
 
 /* 펜 막대 (필기 모드 · 손글씨 창 공용) */
+// v3.39 휴대폰 펜 막대: "손가락으로 [쓰기 | 이동]" — 기본은 펜슬이 닿은 적 없으면 쓰기, 닿으면 이동. 두 손가락은 늘 이동·확대
+const fingerMode = () => ls.get('fingerMode') || (ls.get('penSeen') ? 'move' : 'write');
+const phoneUI = () => document.body.classList.contains('dv-phone') || Math.min(innerWidth, innerHeight) < 600;
+// chip=true: 휴대폰 위쪽 안내 알약 자리(펜 막대 대신)
+function fingerSegHTML(chip) {
+  if (!(navigator.maxTouchPoints > 0) && !document.body.classList.contains('dv-phone')) return '';
+  if (!chip && phoneUI()) return ''; // 휴대폰은 위쪽 알약에 둠
+  const f = fingerMode();
+  return `<span class="fmSeg" role="group" aria-label="손가락으로"><span class="fmLab">손가락으로</span><button data-fm="write" class="fmB${f === 'write' ? ' on' : ''}">쓰기</button><button data-fm="move" class="fmB${f === 'move' ? ' on' : ''}">이동</button></span><span class="fmNote">두 손가락은 늘 이동</span>` + (chip ? '' : '<span class="vsep"></span>');
+}
 function penBarHTML() {
-  return `<button class="pc on pcopen" data-pcopen="1" style="--pc:${pen.c}" title="펜 색 (눌러서 고르기)" aria-label="펜 색 고르기"><i></i></button>`
+  return fingerSegHTML() + `<button class="pc on pcopen" data-pcopen="1" style="--pc:${pen.c}" title="펜 색 (눌러서 고르기)" aria-label="펜 색 고르기"><i></i></button>`
     + '<span class="vsep"></span>'
     + PENW.map((w, i) => `<button class="pz${pen.z === i ? ' on' : ''}" data-pz="${i}" title="굵기"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join('')
     + '<span class="vsep"></span>'
@@ -1111,7 +1123,7 @@ function movePinch() {
 function revertDrag(g) {
   window.clearGuides?.();
   g.ids.forEach((id, i) => { const n = cur.nodes[id]; if (n) { n.x = g.orig[i][0]; n.y = g.orig[i][1]; } });
-  undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
+  window.rpLine?.(null); undoS.pop(); els.get(g.nid)?.classList.remove('dragging'); if (g.target) els.get(g.target)?.classList.remove('drop');
   render();
 }
 // 그리던 획을 그 자리에서 확정: 화면에 그려진 선을 지우고 다시 만들지 않고 그대로 굳힘
@@ -1259,6 +1271,7 @@ stage.addEventListener('pointermove', e => {
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     const t = gest.nid === cur.root ? null : hitNode(wx, wy, new Set(gest.ids));
     if (t !== gest.target) { if (gest.target) els.get(gest.target)?.classList.remove('drop'); gest.target = t; if (t) els.get(t)?.classList.add('drop'); }
+    window.rpLine?.(gest.nid, gest.target, new Set(gest.ids));
   }
 });
 function endPtr(e) {
@@ -1269,7 +1282,7 @@ function endPtr(e) {
     gest = touchList().length ? {type: 'none'} : null; saveViewSoon(); return;
   }
   if (e.pointerId !== gest.id) return;
-  const g = gest; gest = null;
+  const g = gest; gest = null; window.rpLine?.(null);
   if (g.type === 'draw') { commitDraw(g); return; }
   if (g.type === 'erase') { if (g.changed) save(); return; }
   if (g.type === 'resize') { if (g.moved) { render(); save(); } return; }

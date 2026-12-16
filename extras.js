@@ -121,8 +121,8 @@ window.addEventListener('hashchange', () => $('bigHint')?.remove());
 mini.querySelector('.mmx').onclick = () => setMini(false);
 function drawMini() {
   if (!miniOn || !cur) return;
-  const W = 200, H = 130, dpr = devicePixelRatio || 1;
-  if (miniCv.width !== W * dpr) { miniCv.width = W * dpr; miniCv.height = H * dpr; }
+  const W = miniCv.clientWidth || 200, H = miniCv.clientHeight || 130, dpr = devicePixelRatio || 1;
+  if (miniCv.width !== W * dpr || miniCv.height !== H * dpr) { miniCv.width = W * dpr; miniCv.height = H * dpr; }
   const ctx = miniCv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const content = bounds(), vp = viewportWorld();
@@ -977,9 +977,9 @@ COMMANDS.push(['펜슬로 바로 쓰기 켜기/끄기', '', '애플펜슬 필기
 /* ================= 11. 필기(펜) 모드에서 손가락으로도 그리기 =================
    손가락 하나 = 그리기, 두 손가락 = 이동·확대.
    이 기기에서 애플펜슬을 쓴 적이 있으면 손바닥이 그려지지 않게 손가락 필기는 하지 않는다. */
-const fingerDraws = () => mode === 'ink' && !ls.get('penSeen');
+const fingerDraws = () => mode === 'ink' && fingerMode() === 'write';
 document.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'pen' && !ls.get('penSeen')) { ls.set('penSeen', 1); penDockUI(); }
+  if (e.pointerType === 'pen' && !ls.get('penSeen')) { ls.set('penSeen', 1); localStorage.removeItem('mm:fingerMode'); renderPenBars(); penDockUI(); window.toolUIRefresh?.(); toast('펜슬이 닿아서 손가락은 이동으로 바꿨어요'); }
   if (e.pointerType !== 'touch' || !cur || presenting || $('editor').hidden || !e.target.closest('#stage')) return;
   // 손가락으로 그리던 중 두 번째 손가락 → 그리던 획을 버리고 확대·이동으로
   if (gest?.finger) {
@@ -995,6 +995,14 @@ document.addEventListener('pointerdown', e => {
   const [wx, wy] = toWorld(e.clientX, e.clientY);
   if (pen.t === 'er') { gest = {type: 'erase', id: e.pointerId, changed: false, finger: true}; eraseAt(wx, wy); }
   else { gest = {type: 'draw', id: e.pointerId, last: e.timeStamp, finger: true, s: {c: pen.c, w: PENW[pen.z], h: pen.t === 'hl' ? 1 : 0, ...penKindProp(), p: [r1(wx), r1(wy), 50]}}; drawLive(); }
+}, true);
+
+// 손가락으로 [쓰기 | 이동] 바꾸기
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-fm]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  ls.set('fingerMode', b.dataset.fm); renderPenBars(); penDockUI(); window.toolUIRefresh?.();
+  toast(b.dataset.fm === 'write' ? '손가락 하나로 써요 · 두 손가락은 이동' : '손가락은 화면 이동 · 쓰기는 펜슬로');
 }, true);
 
 /* ================= 12. 손바닥 무시 강화 =================

@@ -128,7 +128,7 @@ if (mm && $('presentBtn') && ![...mm.querySelectorAll('button')].some(b => b.tex
 /* ---------- 8. v3.22 주제 맥락 메뉴 (M-40): 마우스 오른쪽 클릭 · 손가락 길게 누르기 ---------- */
 {
   const cm = mkFly('ctxMenu');
-  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결선', ''], ['nbSend', '다른 지도로…', ''], ['nbNlink', '노드 링크…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
+  const ACTS = [['nbChild', '하위 주제', 'Tab'], ['nbSib', '같은 단계 주제', '↩'], ['nbText', '글자 고치기', ''], ['nbColor', '색', ''], ['nbNote', '메모', ''], ['nbDate', '날짜', ''], ['nbFold', '접기·펼치기', ''], ['nbConn', '연결하기 · 다른 주제와 관계선', ''], ['nbSend', '다른 지도로…', ''], ['nbNlink', '노드 링크…', ''], ['nbDel', '삭제', '']]; // v3.25 M14: 지우기 위에 [다른 지도로…]
   const open = (id, x, y) => {
     if (!cur?.nodes[id] || mode !== 'edit' || presenting) return;
     if (sel !== id) select(id);
@@ -275,9 +275,7 @@ if (typeof fit === 'function') {
 
   const panel = document.createElement('aside'); panel.id = 'histPanel'; panel.hidden = true; panel.setAttribute('aria-label', '바뀐 기록');
   $('editor').appendChild(panel);
-  const fmt = t => { const d = new Date(t), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const day = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
-    return (day === 0 ? '오늘 ' : day === 1 ? '어제 ' : `${d.getMonth() + 1}월 ${d.getDate()}일 `) + hm; };
+  const fmt = t => fmtDate(t); // v3.37 날짜 표기 통일
   const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   let shown = [];
   async function openHist() {
@@ -287,7 +285,7 @@ if (typeof fit === 'function') {
       <p class="hpSub">줄을 누르면 그 시점으로 되돌릴 수 있어요</p>
       <div class="hpRow"><span>되돌리기 단계</span><small>${undoS.length}단계 · 이 지도 100단계까지</small></div>
       <div class="hpRow"><span>자동 기록</span><small>최근 ${KEEP}개 · ${DAYS}일 보관</small></div>
-      ${shown.length ? shown.map((r, i) => `<button class="hpItem" data-hi="${i}"><svg class="gic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span><b>${fmt(r.t)} · 자동</b><small>${escH(r.why)} · 주제 ${r.n}개</small></span></button>`).join('')
+      ${shown.length ? shown.map((r, i) => `<button class="hpItem" data-hi="${i}"><svg class="gic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span><b>${fmt(r.t)} · 자동</b><small>${escH(r.why)} · 주제 ${Math.max(0, r.n - 1)}개</small></span></button>`).join('')
         : '<p class="hpEmpty">아직 자동 기록이 없어요. 지도를 고치면 10분마다, 가지를 지우기 직전에는 바로 남겨요.</p>'}
       <p class="hpFoot">기록은 이 기기에 저장돼요. 다시 열어도 남아요.</p>`;
     panel.hidden = false;
@@ -296,7 +294,7 @@ if (typeof fit === 'function') {
     if (e.target.closest('[data-h="close"]')) { panel.hidden = true; return; }
     const b = e.target.closest('[data-hi]'); if (!b) return;
     const r = shown[+b.dataset.hi]; if (!r || !cur) return;
-    if (!(await askDlg({title: '이 시점으로 되돌릴까요?', msg: `${fmt(r.t)} 모습(주제 ${r.n}개)으로 바꿉니다. 지금 모습은 되돌리기(Ctrl+Z)로 다시 돌아올 수 있어요.`, buttons: [{label: '취소'}, {label: '되돌리기', value: true, kind: 'pri'}]}))) return;
+    if (!(await askDlg({title: '이 시점으로 되돌릴까요?', msg: `${fmt(r.t)} 모습(주제 ${Math.max(0, r.n - 1)}개)으로 바꿉니다. 지금 모습은 되돌리기(Ctrl+Z)로 다시 돌아올 수 있어요.`, buttons: [{label: '취소'}, {label: '되돌리기', value: true, kind: 'pri'}]}))) return;
     finishEdit(true); await record('기록으로 되돌리기 직전', true); mark(); restore(r.data); panel.hidden = true; toast('기록한 시점으로 되돌렸어요');
   });
   window.addEventListener('hashchange', () => { panel.hidden = true; });
@@ -667,207 +665,7 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   }
 }
 
-/* ===== v3.25 A6: 집중 보기 — 고른 가지(와 거기까지 오는 길)만 보이게, 띠에서 [끝내기] ===== */
-{
-  let focusId = null, keep = new Set();
-  const calc = () => {
-    keep = new Set(); if (!focusId || !cur?.nodes[focusId]) { focusId = null; return; }
-    subtree(focusId).forEach(id => keep.add(id));
-    let p = cur.nodes[focusId].p; while (p && cur.nodes[p]) { keep.add(p); p = cur.nodes[p].p; }
-  };
-  const _dl = drawLinks;
-  drawLinks = function () {
-    if (!focusId) return _dl.apply(this, arguments);
-    const off = [];
-    for (const id of Object.keys(cur.nodes)) if (!keep.has(id)) { const inf = INF.get(id); if (inf && !inf.hid) { inf.hid = true; off.push(inf); } }
-    try { return _dl.apply(this, arguments); } finally { off.forEach(i => { i.hid = false; }); }
-  };
-  const paint = () => { for (const [id, el] of els) el.classList.toggle('fhide', !!focusId && !keep.has(id)); };
-  const band = () => {
-    let b = $('focusBand');
-    if (!focusId) { b?.remove(); return; }
-    if (!b) { b = document.createElement('div'); b.id = 'focusBand'; b.setAttribute('role', 'status'); $('editor').appendChild(b); b.addEventListener('click', e => { if (e.target.closest('[data-fx]')) stop(); }); }
-    const n = cur.nodes[focusId]; b.innerHTML = `<span>집중 보기 · '${esc((n.t || '').split('\n')[0] || '빈 주제')}' 가지만 보여요</span><button data-fx="1">끝내기</button>`;
-  };
-  function start(id) {
-    id = id || sel; if (!cur?.nodes[id]) return toast('먼저 주제를 고르세요');
-    if (id === cur.root) return toast('중심 주제는 이미 전체예요. 가지를 골라 주세요');
-    finishEdit(true); focusId = id; calc(); $('editor').classList.add('focusing'); render(); band();
-    const b = unionBox([...subtree(id)].map(elemBox).filter(Boolean)); if (b) flyTo(viewFor(b, {maxK: 1.6}));
-  }
-  function stop() { if (!focusId) return; focusId = null; keep.clear(); $('editor').classList.remove('focusing'); render(); band(); }
-  const _r = render; render = function () { if (focusId) calc(); const r = _r.apply(this, arguments); paint(); if (focusId) band(); else $('focusBand')?.remove(); return r; };
-  window.addEventListener('hashchange', stop);
-  document.addEventListener('keydown', e => { if (focusId && e.key === 'Escape' && !editing && !document.querySelector('dialog[open]')) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);
-  COMMANDS.push(['집중 보기 (고른 가지만)', '', '포커스 집중 가지만 보기 focus', () => start(), () => cur?.nodes[sel] && sel !== cur.root]);
-  const box = $('nbDel')?.parentElement;
-  if (box) { const b = document.createElement('button'); b.id = 'nbFocus'; b.textContent = '집중 보기'; b.onclick = () => start(); box.insertBefore(b, $('nbCopyM') || $('nbDel')); }
-  window.focusBranch = start; window.endFocus = stop;
-}
-
-/* ===== v3.25 A16: 홈에 마지막 백업 시각 (오늘·며칠 전·없음, 7일 넘으면 주황) ===== */
-{
-  const tools = $('homeTools');
-  if (tools) {
-    const el = document.createElement('button'); el.id = 'lastBk'; el.title = '모든 지도 백업 저장';
-    tools.querySelector('.sp')?.after(el);
-    const paint = () => {
-      const t = ls.get('lastBackup'), now = Date.now();
-      if (!t) { el.textContent = '백업한 적 없음 · 지금 백업'; el.className = 'old'; return; }
-      const d = new Date(t), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
-      const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      el.textContent = '마지막 백업 ' + (days <= 0 ? `오늘 ${hm}` : days === 1 ? `어제 ${hm}` : `${days}일 전`);
-      el.className = now - t > 7 * 864e5 ? 'old' : '';
-    };
-    el.onclick = async () => { await window.backupAll?.(); paint(); };
-    const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); paint(); return r; };
-    paint();
-  }
-}
-
-/* ===== v3.25 A20: 방사형 배치 — 중심 둘레로 가지를 고리마다 펼침 (잎 수만큼 각도를 나눠 가짐) ===== */
-{
-  LAYS.push(['radial', '방사형']);
-  LY_ICON.radial = '<rect x="17" y="9" width="10" height="6" rx="2"/><path d="M22 9V4M22 15v5M17 12h-7M27 12h7M18 9l-5-5M26 9l5-5M18 15l-5 5M26 15l5 5"/>';
-  const S = id => sz.get(id) || {w: 80, h: 32};
-  COMMANDS.push(['지도 배치: 방사형', '', '레이아웃 자동 정렬 방사형 원형 둘레 radial', () => setLayout('radial')]);
-  const _la = layoutAll;
-  layoutAll = function () {
-    if (layOf() !== 'radial') return _la.apply(this, arguments);
-    LAYM = new Map(); LAYDECO = [];
-    const root = cur.nodes[cur.root]; if (!root) return;
-    const kidsOf = n => n.f ? [] : (CH.get(n.id) || []);
-    const LV = new Map(), DP = new Map();
-    const leaves = id => { if (LV.has(id)) return LV.get(id); const ks = kidsOf(cur.nodes[id]); const v = ks.length ? ks.reduce((a, k) => a + leaves(k.id), 0) : 1; LV.set(id, v); return v; };
-    const depth = id => { if (DP.has(id)) return DP.get(id); const ks = kidsOf(cur.nodes[id]); const v = ks.length ? 1 + Math.max(...ks.map(k => depth(k.id))) : 0; DP.set(id, v); return v; };
-    const total = leaves(root.id), maxD = Math.max(1, depth(root.id));
-    let maxW = 0; for (const n of Object.values(cur.nodes)) if (n.id !== root.id) maxW = Math.max(maxW, Math.min(220, S(n.id).w));
-    const g = Math.max(150, maxW + 50, (total * 48) / (2 * Math.PI * maxD));
-    const r0 = Math.max(S(root.id).w, S(root.id).h) / 2 + 40;
-    const place = (n, a0, a1, d) => {
-      const ks = kidsOf(n), L = leaves(n.id); let a = a0;
-      for (const k of ks) {
-        const span = (a1 - a0) * leaves(k.id) / L, mid = a + span / 2, r = r0 + g * (d + 0.7);
-        k.x = r1(root.x + Math.cos(mid) * r); k.y = r1(root.y + Math.sin(mid) * r);
-        k.s = Math.cos(mid) >= 0 ? 1 : -1;
-        place(k, a, a + span, d + 1); a += span;
-      }
-    };
-    place(root, -Math.PI / 2, Math.PI * 1.5, 0);
-  };
-  const _lg = linkGeo;
-  linkGeo = function (n, w) {
-    if (!(cur.auto && layOf() === 'radial')) return _lg.apply(this, arguments);
-    const p = cur.nodes[n.p], ps = S(p.id), cs = S(n.id), f = r1;
-    const dx = n.x - p.x, dy = n.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const edge = (m, s, x, y) => { const t = Math.min(s.w / 2 / (Math.abs(x) || 1e-9), s.h / 2 / (Math.abs(y) || 1e-9)); return [m.x + x * t, m.y + y * t]; };
-    const [x1, y1] = edge(p, ps, ux, uy), [x2, y2] = edge(n, cs, -ux, -uy);
-    return {d: `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, heads: []};
-  };
-}
-
-/* ===== v3.25 A15: 내보내기 — 텍스트 개요·PDF(인쇄 창) 형식, 형식마다 '빠지는 것' 한 줄, 글 형식은 미리 보기 ===== */
-{
-  const EXP = window._EXP, dlg = $('expDlg'), seg = dlg?.querySelector('[data-o="fmt"]');
-  if (seg && EXP) {
-    seg.insertAdjacentHTML('beforeend', '<button data-v="txt">텍스트 개요</button><button data-v="pdf">PDF (인쇄 창)</button>');
-    const toTxt = () => window.outlineRows().map(r => '    '.repeat(r.d) + r.t + (r.note ? '\n' + r.note.split('\n').map(l => '    '.repeat(r.d + 1) + '· ' + l).join('\n') : '')).join('\n') + '\n';
-    const LOSE = {png: '메모 글·노드 링크는 그림에 안 들어가요', svg: '메모 글·노드 링크는 그림에 안 들어가요', md: '그림·손글씨·색·위치는 빠지고 글만 남아요', opml: '보드 요소·그림·색·위치는 빠지고 주제 나무만 남아요', txt: '메모 외의 서식·그림·위치는 빠지고 들여쓴 글만 남아요', html: '고치기 기능은 빠지고 보기만 돼요', pdf: '메모 글은 빠지고 지도 그림만 종이 크기로 나가요'};
-    const prev = document.createElement('pre'); prev.className = 'expPrev'; prev.hidden = true; $('expHint').after(prev);
-    const lose = document.createElement('p'); lose.className = 'expLose'; prev.after(lose);
-    const baseHook = window.expUIHook;
-    window.expUIHook = () => {
-      baseHook?.();
-      const f = EXP.fmt, img = f === 'png' || f === 'svg';
-      if (f === 'txt' || f === 'pdf') {
-        dlg.querySelectorAll('.epng,[data-o="sc"],[data-o="bg"],[data-o="range"],label.eimg').forEach(e => e.hidden = true);
-        dlg.querySelector('[data-x="copy"]').hidden = f !== 'txt';
-        $('expHint').textContent = f === 'txt' ? '메모장·메일에 붙이는 들여쓴 글 개요' : '인쇄 창이 열리면 대상에서 [PDF로 저장]을 고르세요';
-      }
-      lose.textContent = LOSE[f] ? '빠지는 것: ' + LOSE[f] : '';
-      const text = f === 'md' ? window.toMarkdown() : f === 'opml' ? window.toOpml() : f === 'txt' ? toTxt() : '';
-      prev.hidden = !text; if (text) { const L = text.split('\n'); prev.textContent = L.slice(0, 12).join('\n') + (L.length > 13 ? '\n…' : ''); }
-      void img;
-    };
-    dlg.addEventListener('click', async e => {
-      const x = e.target.closest('[data-x]')?.dataset.x; if (!x || x === 'close' || (EXP.fmt !== 'txt' && EXP.fmt !== 'pdf')) return;
-      e.stopImmediatePropagation();
-      if (EXP.fmt === 'pdf') { dlg.close(); window.openPrint?.(); return; }
-      try {
-        if (x === 'copy') { await navigator.clipboard.writeText(toTxt()); dlg.close(); toast('클립보드에 복사했어요'); return; }
-        dlg.close(); await shareFile(new Blob([toTxt()], {type: 'text/plain'}), fileBase() + '.txt');
-      } catch (err) { toast('내보내지 못했어요: ' + (err?.message || err)); }
-    }, true);
-  }
-}
-
-/* ===== v3.25 A10: 휴대폰에서 개요는 아래 시트 (반 → 전체), 위쪽에 지도가 함께 보임 ===== */
-{
-  const ly = $('layers'), head = ly?.querySelector('.lyh');
-  if (head) {
-    const grab = document.createElement('button'); grab.className = 'lyGrab'; grab.title = '개요 시트 크게·작게'; grab.setAttribute('aria-label', '개요 시트 크게·작게');
-    head.prepend(grab);
-    const set = full => { ly.classList.toggle('full', full); grab.setAttribute('aria-expanded', full); };
-    grab.onclick = () => set(!ly.classList.contains('full'));
-    let y0 = null;
-    grab.addEventListener('pointerdown', e => { y0 = e.clientY; });
-    grab.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) < 24) return; e.preventDefault(); if (dy < 0) set(true); else if (ly.classList.contains('full')) set(false); else setLayers(false); });
-    new MutationObserver(() => { if (ly.hidden) set(false); }).observe(ly, {attributes: true, attributeFilter: ['hidden']});
-  }
-}
-
-/* ===== v3.25 A14: 주제를 지우면 아래 띠에 [되돌리기] (6초) ===== */
-{
-  let t = 0;
-  const band = html => {
-    $('delHint')?.remove(); clearTimeout(t);
-    const b = document.createElement('div'); b.id = 'delHint'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span>${html}</span><button data-dh="u">되돌리기</button><button data-dh="x" aria-label="닫기">✕</button>`;
-    b.addEventListener('click', e => { const k = e.target.closest('[data-dh]')?.dataset.dh; if (!k) return; if (k === 'u') { undo(); render(); save(); toast('되돌렸어요'); } b.remove(); });
-    for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation());
-    $('editor').appendChild(b); t = setTimeout(() => b.remove(), 6000);
-  };
-  const show = (name, n) => band(`'${esc(name)}'${n > 1 ? ` 가지(주제 ${n}개)` : ''}를 지웠어요`);
-  window.undoBand = band;
-  // A19: 끌어서 다른 주제 위에 놓아 부모를 바꾸면 같은 띠로 알리고 [되돌리기]
-  const nm = id => (cur.nodes[id]?.t || '').split('\n')[0] || '빈 주제';
-  const _drop = dropNode;
-  dropNode = function (g) {
-    const n = cur?.nodes[g?.nid], p0 = n?.p;
-    _drop.apply(this, arguments);
-    if (n && g.target && cur.nodes[g.nid] && p0 !== g.target) band(`'${esc(nm(g.nid))}' 주제를 '${esc(nm(g.target))}' 아래로 옮겼어요`);
-  };
-  const watch = () => {
-    if (!cur || !sel || !cur.nodes[sel] || sel === cur.root) return;
-    const id = sel, name = (cur.nodes[id].t || '').split('\n')[0] || '빈 주제', n = subtree(id).length, before = Object.keys(cur.nodes).length;
-    setTimeout(() => { if (cur && !cur.nodes[id] && Object.keys(cur.nodes).length < before) show(name, n); }, 0);
-  };
-  document.addEventListener('click', e => { if (e.target.closest('#nbDel,[data-cm="nbDel"]')) watch(); }, true);
-  document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !editing && !e.target.closest?.('input,textarea,[contenteditable]')) watch(); }, true);
-  window.addEventListener('hashchange', () => $('delHint')?.remove());
-}
-
-/* ===== v3.25 A22: 지금 쓰는 도구를 위 가운데 작은 칩으로 (펜·형광펜·지우개 / 글 쓰는 중) ===== */
-{
-  const chip = document.createElement('div'); chip.id = 'toolChip'; chip.hidden = true; chip.setAttribute('role', 'status');
-  $('editor').appendChild(chip);
-  for (const ev of ['pointerdown', 'mousedown']) chip.addEventListener(ev, e => e.stopPropagation());
-  chip.addEventListener('click', e => { if (!e.target.closest('[data-tc]')) return; if (mode === 'ink') setMode('edit'); else finishEdit(true); upd(); });
-  function upd() {
-    if (!cur || $('editor').hidden || presenting) { chip.hidden = true; return; }
-    let txt = '';
-    if (mode === 'ink') txt = pen.t === 'er' ? '지우개' : pen.t === 'hl' ? '형광펜' : '펜으로 쓰는 중';
-    else if (editing && cur.nodes[editing]) txt = '글 쓰는 중';
-    chip.hidden = !txt; if (!txt) return;
-    chip.innerHTML = `<i class="dot${mode === 'ink' && pen.t !== 'er' ? '' : ' plain'}" style="${mode === 'ink' && pen.t !== 'er' ? `background:${esc(pen.c || '#1d1d1f')}` : ''}"></i><span>${txt}</span><button data-tc="1">${mode === 'ink' ? '끝내기' : '쓰기 끝'}</button>`;
-  }
-  const _sm = setMode; setMode = function () { const r = _sm.apply(this, arguments); upd(); return r; };
-  const _se = startEdit; startEdit = function () { const r = _se.apply(this, arguments); upd(); return r; };
-  const _fe = finishEdit; finishEdit = function () { const r = _fe.apply(this, arguments); upd(); return r; };
-  const _rb = renderPenBars; renderPenBars = function () { const r = _rb.apply(this, arguments); upd(); return r; };
-  window.addEventListener('hashchange', () => setTimeout(upd, 0));
-}
-
+/* v3.35: A6 집중 보기·A16 백업 시각·A20 방사형·A15 내보내기·A10 개요 시트·A14 되돌리기 띠·A22 도구 칩은 features.js·edit.js 쪽 구현 하나만 씀 (겹침 정리) */
 /* ===== v3.25 A23: 주제 잠금 — 🔒 표시, 잠긴 주제(와 그 가지)는 글 고치기·옮기기·지우기가 막힘 ===== */
 {
   const lockedIn = id => subtree(id).some(k => cur.nodes[k]?.lk);
@@ -975,22 +773,6 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   }
 }
 
-/* ===== v3.25 A4: 입력 진단은 메뉴 맨 아래 [고급] 안으로 (메뉴 묶음은 DOMContentLoaded에 만들어지므로 그 뒤에) ===== */
-{
-  const run = () => {
-    const mm = $('moreMenu'), a = $('mDiag'), b = $('mDiagLog');
-    if (!mm || !a || !b || mm.querySelector('.mAdv')) return;
-    const from = a.closest('.msec');
-    const d = document.createElement('details'); d.className = 'msec mAdv';
-    d.innerHTML = '<summary>고급</summary>'; d.append(a, b);
-    const ver = $('mVer'); ver && ver.parentNode === mm ? mm.insertBefore(d, ver) : mm.appendChild(d);
-    const h = from?.querySelector('h5'); if (h && h.textContent === '도움말·진단') h.textContent = '도움말';
-    if (from && !from.querySelector('button')) from.remove();
-    new MutationObserver(() => { if (mm.hidden) d.open = false; }).observe(mm, {attributes: true, attributeFilter: ['hidden']});
-  };
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : setTimeout(run, 0);
-}
-
 /* ===== v3.25 A13: 주제 막대는 하위·같은 단계·색·메모 4개 + ⋯ (글자 고치기·서식·일정은 ⋯ 맨 위로) ===== */
 {
   const lst = $('nbMoreFly')?.querySelector('.ui2list');
@@ -999,7 +781,24 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     const first = lst.firstElementChild;
     for (const b of mv) lst.insertBefore(b, first);
     if (mv.length && first) { const s = document.createElement('div'); s.className = 'nbSep'; lst.insertBefore(s, first); }
-    for (const s of $$(':scope > .vsep', $('nodeBar'))) { const n = s.nextElementSibling, p = s.previousElementSibling; if (!n || !p || n.id === 'nbMore' || n.classList.contains('vsep')) s.hidden = true; }
+    for (const s of $('nodeBar').querySelectorAll(':scope > .vsep')) { const n = s.nextElementSibling, p = s.previousElementSibling; if (!n || !p || n.id === 'nbMore' || n.classList.contains('vsep')) s.hidden = true; }
     const nbm = $('nbMore'); if (nbm) nbm.title = '더 보기 (글자·서식·일정·손글씨·연결·접기·삭제)';
   }
+}
+
+/* ===== v3.25 A19: 끌어서 다른 주제 위에 놓아 부모를 바꾸면 아래 되돌리기 알림 (지운 뒤 알림과 같은 모양) ===== */
+{
+  const nm = id => (cur.nodes[id]?.t || '').split('\n')[0].slice(0, 20) || '(이름 없는 주제)';
+  const _drop = dropNode;
+  dropNode = function (g) {
+    const n = cur?.nodes[g?.nid], p0 = n?.p, before = undoS.length;
+    const r = _drop.apply(this, arguments);
+    if (n && g.target && cur.nodes[g.nid] && p0 !== g.target && window.ftUndoBar) {
+      const top = undoS[undoS.length - 1], mapId = cur.id;
+      window.ftUndoBar(`'${nm(g.nid)}' 주제를 '${nm(g.target)}' 아래로 옮겼어요`, () => {
+        if (cur?.id === mapId && undoS[undoS.length - 1] === top) { undo(); render(); save(); } else toast('그 뒤에 바뀐 것이 있어 실행 취소(Ctrl+Z)로 되돌려 주세요');
+      });
+    }
+    return r;
+  };
 }

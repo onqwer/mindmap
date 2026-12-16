@@ -1,0 +1,159 @@
+'use strict';
+/* ================= 디자인 버전 (v3.25) =================
+   시안(휴대폰·태블릿·PC·어두운·색약 친화)을 이 기기에서 골라 쓴다. ls 'designVer', 기본 'now' = 지금 디자인 그대로.
+   지도 데이터(cur, 저장된 지도)는 건드리지 않는다: body.dv-* 클래스의 CSS와 화면 표시용 가지 색만 바뀐다.
+   어두운 시안만 메뉴 바탕(ls 'uiMode')을 '어둡게'로 바꾸고, 다른 버전으로 돌아가면 예전 값으로 되돌린다. */
+{
+const DV = [
+  ['now', '지금 디자인', '기본 · 지금 앱 그대로'],
+  ['phone', '휴대폰 시안', '아래쪽 도구 막대 · 도구 이름 · 떠 있는 위 막대'],
+  ['tablet', '태블릿 시안', '가로는 위, 세로는 아래 도구 막대 · 큰 단추'],
+  ['pc', 'PC 시안', '흐림 없는 흰 막대 · 또렷한 테두리 · 작은 둥글기'],
+  ['dark', '어두운 시안', '앱 화면 전체를 어둡게 (지도 색은 지도 테마 그대로)'],
+  ['cvd', '색약 친화 시안', '구별 쉬운 가지 색 · 굵은 선택 표시'],
+];
+const OKABE = ['#E69F00', '#0072B2', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#B8A400', '#7A7A7A'];
+const dvCur = () => DV.some(d => d[0] === ls.get('designVer')) ? ls.get('designVer') : 'now';
+window.designVer = dvCur;
+
+/* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
+{ const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
+
+function applyDV() {
+  const k = dvCur();
+  for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
+}
+function setDV(k, quiet) {
+  if (!DV.some(d => d[0] === k)) return;
+  const was = dvCur();
+  if (k === 'dark' && was !== 'dark') { ls.set('dvPrevUiMode', ls.get('uiMode') || 'auto'); ls.set('uiMode', 'dark'); }
+  if (was === 'dark' && k !== 'dark') { ls.set('uiMode', ls.get('dvPrevUiMode') || 'auto'); ls.set('dvPrevUiMode', null); }
+  ls.set('designVer', k);
+  applyDV(); window.applyUI?.();
+  if (cur && !$('editor').hidden) render();
+  if (!quiet) toast('디자인: ' + DV.find(d => d[0] === k)[1]);
+  dlgPaint();
+}
+window.setDesignVer = setDV;
+
+const pv = k => `<span class="dvpv dvpv-${k}"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></span>`;
+const pickHTML = () => '<div class="dvPick" role="radiogroup" aria-label="디자인 버전">' + DV.map(([k, n, s]) =>
+  `<button data-dvk="${k}" role="radio" aria-checked="${dvCur() === k}" class="${dvCur() === k ? 'on' : ''}">${pv(k)}<b>${n}</b><small>${s}</small></button>`).join('') + '</div>';
+
+/* 1) 서식 패널 > 지도 탭 */
+{ const _m = inspMapHTML; inspMapHTML = function () { return _m() + '<div class="rgrp dvgrp"><h5>디자인 버전 <small>(이 기기 · 모든 지도)</small></h5>' + pickHTML() + '</div>'; }; }
+$('insp').addEventListener('click', e => {
+  const b = e.target.closest('[data-dvk]'); if (!b) return;
+  e.stopImmediatePropagation(); setDV(b.dataset.dvk); window.openInspector?.('map');
+}, true);
+
+/* 2) 고르는 창 (홈 화면 단추 · 더 보기 메뉴 · 명령) */
+const dlg = document.createElement('dialog'); dlg.id = 'dvDlg';
+dlg.innerHTML = '<h3>디자인 버전</h3><p class="dvsub">이 기기에서 쓰는 앱 모양을 골라요. 지도 내용과 지도 테마는 바뀌지 않아요.</p><div class="dvbody"></div><div class="dvfoot"><button class="pri" data-dvclose>닫기</button></div>';
+document.body.appendChild(dlg);
+function dlgPaint() { if (dlg.open) dlg.querySelector('.dvbody').innerHTML = pickHTML(); }
+function openDV() { $('moreMenu') && ($('moreMenu').hidden = true); dlg.showModal(); dlgPaint(); }
+window.openDesignVer = openDV;
+dlg.addEventListener('click', e => {
+  if (e.target === dlg || e.target.closest('[data-dvclose]')) { dlg.close(); return; }
+  const b = e.target.closest('[data-dvk]'); if (b) setDV(b.dataset.dvk);
+});
+{ const hb = document.createElement('button'); hb.id = 'dvHome'; hb.textContent = '디자인'; hb.title = '디자인 버전 고르기';
+  $('importBtn')?.before(hb); hb.addEventListener('click', openDV); }
+{ const mb = document.createElement('button'); mb.id = 'mDesign'; mb.textContent = '디자인 버전 바꾸기';
+  const after = $('mTheme') || $('mRename'); after ? after.after(mb) : $('moreMenu')?.prepend(mb);
+  mb.addEventListener('click', openDV);
+  // 더 보기 메뉴는 DOMContentLoaded 때 묶음으로 다시 짜이므로(power.js), 그 뒤에 '지도 테마 바꾸기' 바로 아래로 옮기고 아이콘을 단다
+  document.addEventListener('DOMContentLoaded', () => {
+    const t = $('mTheme'); if (t && t.parentElement !== mb.parentElement) t.after(mb);
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 9h18M9 9v11'/></svg>`;
+    mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  }); }
+COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
+for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
+
+/* 3) 모양 */
+const st = document.createElement('style'); st.id = 'dvStyle';
+st.textContent = `
+#dvHome{display:inline-flex;align-items:center;gap:6px}
+#dvDlg{border:0;border-radius:20px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:min(88vh,760px);box-shadow:0 12px 40px #0004;box-sizing:border-box;overflow:auto}
+#dvDlg::backdrop{background:#0004}
+#dvDlg h3{margin:0 0 4px;font-size:18px}
+#dvDlg .dvsub{margin:0 0 14px;color:var(--mut);font-size:13.5px;line-height:1.45}
+#dvDlg .dvfoot{display:flex;justify-content:flex-end;margin-top:14px}
+#dvDlg .dvfoot button{min-height:40px;padding:0 18px;border-radius:12px;border:0;background:var(--blue);color:var(--blue-ink,#fff);font-weight:600}
+.dvPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dvgrp .dvPick{grid-template-columns:1fr 1fr;gap:8px}
+.dvPick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 8px 10px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;color:var(--ink);min-height:0}
+.dvPick button.on{border-color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue);background:var(--blue-soft)}
+.dvPick b{font-size:13.5px;font-weight:600}
+.dvPick small{font-size:11.5px;color:var(--mut);line-height:1.35;white-space:normal}
+.dvpv{position:relative;display:block;width:100%;height:64px;border-radius:10px;background:#F3F2F7;overflow:hidden;margin-bottom:4px}
+.dvpv i{position:absolute;display:block;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.dvpv .a{left:6px;top:6px;width:24%;height:9px}.dvpv .b{right:6px;top:6px;width:22%;height:9px}
+.dvpv .c{left:32%;right:32%;top:6px;width:auto;height:9px}.dvpv .d{left:42%;top:30px;width:22%;height:10px;background:#5A55D6}
+.dvpv-phone .c{left:22%;right:22%;top:auto;bottom:5px;width:auto;height:11px}
+.dvpv-tablet .c{left:28%;right:28%;top:5px;width:auto;height:10px}.dvpv-tablet .a,.dvpv-tablet .b{top:5px;width:20%}
+.dvpv-pc .c{left:6px;right:auto;top:20px;width:12px;height:auto;bottom:6px}
+.dvpv-pc .a,.dvpv-pc .b,.dvpv-pc .c{border-radius:3px;box-shadow:0 0 0 1px #d9d8e2}
+.dvpv-dark{background:#121216}.dvpv-dark i{background:#24242C;box-shadow:none}.dvpv-dark .d{background:#8E8AF0}
+.dvpv-cvd .a{background:#E69F00}.dvpv-cvd .b{background:#0072B2}.dvpv-cvd .c{background:#009E73}.dvpv-cvd .d{background:#D55E00}
+body.ui-dark #dvDlg{background:#24242C;color:#ECECF1}
+body.ui-dark .dvPick button{background:#2c2c34;border-color:#3a3a44;color:#ECECF1}
+body.ui-dark .dvPick button.on{background:var(--blue-soft);border-color:var(--blue)}
+
+/* --- 시안 공통 (휴대폰·태블릿·PC): 시안 색 --- */
+body:is(.dv-phone,.dv-tablet,.dv-pc){--ink:#1B1B1F;--mut:#5A5A64;--red:#C4303A}
+body:is(.dv-phone,.dv-tablet,.dv-pc) #home{background:#F3F2F7}
+
+/* --- 휴대폰 시안: 도구 막대를 아래 가운데에 가로로, 도구 이름 보이게 --- */
+body.dv-phone #rail:not(.moved){flex-direction:row;align-items:center;left:50%;right:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);max-height:none;max-width:calc(100% - 24px);overflow-x:auto;overflow-y:hidden;border-radius:22px;padding:4px 6px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+body.dv-phone #rail:not(.moved)>button:not(.grip){width:56px;min-height:50px;font-size:11px!important;gap:2px;flex:none}
+body.dv-phone #rail:not(.moved)>button:not(.grip) svg{width:22px;height:22px}
+body.dv-phone #rail:not(.moved) hr{border-top:0;border-left:1px solid var(--line2);margin:8px 3px;align-self:stretch}
+body.dv-phone #rail:not(.moved)>:is(.orient,.rszb,[data-xtool="cust"],[data-xtool="fold"]){display:none}
+body.dv-phone .tbar .island{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);border-radius:22px}
+body.dv-phone #nodeBar{bottom:calc(env(safe-area-inset-bottom) + 80px)}
+
+/* --- 태블릿 시안: 가로 화면은 위 가운데, 세로 화면은 아래 가운데에 큰 도구 막대 --- */
+body.dv-tablet #rail:not(.moved){flex-direction:row;align-items:center;left:50%;right:auto;transform:translateX(-50%);max-height:none;max-width:calc(100% - 24px);overflow-x:auto;overflow-y:hidden;border-radius:24px;padding:5px 8px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+body.dv-tablet #rail:not(.moved)>button:not(.grip){width:62px;min-height:56px;font-size:11.5px!important;gap:3px;flex:none}
+body.dv-tablet #rail:not(.moved)>button:not(.grip) svg{width:24px;height:24px}
+body.dv-tablet #rail:not(.moved) hr{border-top:0;border-left:1px solid var(--line2);margin:10px 4px;align-self:stretch}
+body.dv-tablet #rail:not(.moved)>:is(.orient,.rszb,[data-xtool="cust"],[data-xtool="fold"]){display:none}
+body.dv-tablet .tbar .island{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.08);border-radius:24px}
+body.dv-tablet .tbar .island .ico{min-width:46px;min-height:46px}
+@media (orientation:landscape){
+  body.dv-tablet #rail:not(.moved){top:calc(env(safe-area-inset-top) + 8px);bottom:auto}
+}
+@media (orientation:portrait){
+  body.dv-tablet #rail:not(.moved){top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}
+  body.dv-tablet #nodeBar{bottom:calc(env(safe-area-inset-bottom) + 90px)}
+}
+
+/* --- PC 시안: 왼쪽 세로 도구 막대, 흐림 대신 또렷한 테두리, 작은 둥글기 --- */
+body.dv-pc :is(.island,#rail,#zoomBar,#brPill,.subbar,#penDock,.ui2fly,.menu){background:#fff!important;border:1px solid #E1E0E8!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(0,0,0,.05)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.dv-pc :is(.island,#rail,#zoomBar,#brPill,.subbar) button{border-radius:8px!important}
+body.dv-pc #rail:not(.moved):not(.horz){left:12px;top:calc(env(safe-area-inset-top) + 64px)}
+body.dv-pc #rail>button:not(.grip){font-size:11px!important}
+body.dv-pc .dvPick button,body.dv-pc #dvDlg{border-radius:12px}
+
+/* --- 어두운 시안: 시안의 어두운 색(바탕 #121216, 면 #24242C, 글자 #ECECF1) --- */
+body.dv-dark{--ink:#ECECF1;--mut:#A6A6B0;--line:#33333C;--line2:#2B2B33}
+body.dv-dark #home{background:#121216!important;color:#ECECF1}
+body.dv-dark #home :is(.hbar button:not(.pri),.gchip){background:#24242C;color:#ECECF1;border-color:#33333C}
+body.dv-dark #mapList .cprev{background:#24242C;box-shadow:0 0 0 1px #33333C}
+body.dv-dark #mapList :is(.cinfo,.cinfo *){color:#ECECF1}
+body.dv-dark .hsub{color:#A6A6B0}
+body.dv-dark :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(36,36,44,.94)!important;color:#ECECF1}
+body.dv-dark :is(dialog){background:#24242C;color:#ECECF1}
+
+/* --- 색약 친화 시안: 파랑(#0072B2) 강조, 선택 표시를 굵게 --- */
+body.dv-cvd{--blue:#0072B2;--blue-soft:#E1EEF7;--blue-line:#7FB2D6}
+body.dv-cvd.ui-dark{--blue:#56B4E9;--blue-soft:#1c3442;--blue-line:#2f6688}
+body.dv-cvd .node.sel,body.dv-cvd .node.selected{outline:3px solid var(--blue)!important;outline-offset:3px}
+body.dv-cvd :is(.island,#rail,.subbar,#zoomBar,#brPill) button.on{box-shadow:inset 0 0 0 2px var(--blue)!important}
+`;
+document.head.appendChild(st);
+applyDV();
+}

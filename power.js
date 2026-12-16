@@ -324,7 +324,13 @@ ee.addEventListener('pointerup', eeEnd); ee.addEventListener('pointercancel', ee
       window.quickItem(g.src, g.dir); const nid = sel, it = cur.items[nid]; if (!it || nid === g.src) return;
       const [wx, wy] = toWorld(e.clientX, e.clientY), s = sz.get(nid) || {w: it.w, h: it.h || 40};
       it.x = r1(wx - s.w / 2); it.y = r1(wy - s.h / 2); placeItems([nid]); drawEdges(); window.refreshSelUI?.();
-    } else if (cur.nodes[g.src]) window.quickNode(g.src, g.dir);
+    } else if (cur.nodes[g.src]) {
+      window.quickNode(g.src, g.dir); const nid = sel, n = cur.nodes[nid];
+      if (n && nid !== g.src && !cur.auto) { // 자유 배치: 놓은 자리에 새 주제
+        const [wx, wy] = toWorld(e.clientX, e.clientY); n.x = r1(wx); n.y = r1(wy);
+        position(); drawLinks(); save(); window.refreshSelUI?.();
+      } else if (n && nid !== g.src) toast('자동 정렬 중이라 가지 끝에 붙였어요 (자유 배치에서는 놓은 자리에 둡니다)');
+    }
   };
   qa.addEventListener('pointerup', qEnd); qa.addEventListener('pointercancel', qEnd);
   qa.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); } }, true);

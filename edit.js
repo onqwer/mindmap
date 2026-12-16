@@ -75,7 +75,7 @@ function placeQA() {
   const show = !!(cur && (it && !isBack(it) || n) && mode === 'edit' && !msel.size && !presenting && !connectFrom && !ED.classList.contains('dragsel'));
   const b = show && elemBox(sel);
   if (!b || (b.x1 - b.x0) * view.k < 18) { qa.hidden = true; return; }
-  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 20; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
+  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 34; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
   const bs = bars().find(x => !x.hidden && x.classList.contains('anch'))?._side; // 막대가 붙은 쪽의 ＋는 숨김(막대와 겹치지 않게)
   const kidD = d => layOf() === 'down' ? d === 'b' : d === 'r' || d === 'l'; // 모던 테마: 주제의 ＋는 가지 방향(하위) 하나만 — 같은 단계는 Enter
   const dirs = qaDirs().filter(d => !(d === 't' && bs === 'up') && !(d === 'b' && bs === 'down') && !(n && cur.th === 'mind' && !kidD(d))), pos = {t: [cx, y0 - o], r: [x1 + o, cy], b: [cx, y1 + o], l: [x0 - o, cy]};
@@ -273,12 +273,54 @@ function insertTree(roots, target) {
   if (tops.length > 1) setMulti(tops); else { sel = tops[0]; render(); ensureVisible(sel); }
   save(); toast(`${made.length}개 주제를 붙여넣었어요`);
 }
+/* v3.38 휴대폰 목록 붙여넣기 미리보기: 세로는 아래 43% 시트·지도를 위로, 가로는 지도 왼쪽 절반·패널 오른쪽.
+   옵션 '미리보기 목록 접힘'(기본 켜짐): 첫 4줄만 보이고 [나머지 N개 모두 보기]로 펼침 */
+const lpPhone = () => document.body.classList.contains('dv-phone') || Math.min(innerWidth, innerHeight) < 600;
+function pastePreview(tree, target) {
+  document.getElementById('lpSheet')?.remove();
+  const rows = []; const walk = (a, d) => a.forEach(n => { rows.push({t: n.t, d}); walk(n.k, d + 1); }); walk(tree, 0);
+  const land = innerWidth > innerHeight, fold = ls.get('lpFold') !== false, N = rows.length;
+  const host = target || cur.root || null, hn = host && cur.nodes[host];
+  const escL = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const old = {...view}, r = stage.getBoundingClientRect();
+  // 지도 옮기기: 가운데 주제(또는 고른 주제)가 시트 위(가로는 왼쪽 절반) 가운데 오도록
+  if (hn) { const fx = land ? r.width / 4 : r.width / 2 - 60 * view.k, fy = land ? r.height / 2 : r.height * 0.57 / 2 + 20; view.x = fx - hn.x * view.k; view.y = fy - hn.y * view.k; applyView(); }
+  // 새 가지 점선 미리보기
+  const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'); g.id = 'lpGhost'; g.setAttribute('class', 'layer'); g.setAttribute('width', '1'); g.setAttribute('height', '1');
+  if (hn) {
+    const s = sz.get(host) || {w: 80, h: 30}, x0 = hn.x + s.w / 2, y0 = hn.y, kids = tree.length, gap = 44;
+    let out = '';
+    tree.slice(0, 6).forEach((n, i) => {
+      const y = y0 + (i - (Math.min(kids, 6) - 1) / 2) * gap, x = x0 + 70;
+      out += `<path d="M${x0} ${y0}C${x0 + 35} ${y0} ${x - 35} ${y} ${x} ${y}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 5"/>`
+        + `<rect x="${x}" y="${y - 14}" rx="8" width="${Math.min(150, 20 + n.t.length * 13)}" height="28" fill="var(--blue-soft,#eeeefb)" stroke="var(--blue)" stroke-dasharray="4 3"/>`
+        + `<text x="${x + 10}" y="${y + 5}" font-size="13" fill="var(--blue)">${escL(n.t.slice(0, 9))}${n.t.length > 9 ? '…' : ''}</text>`;
+    });
+    if (kids > 6) out += `<text x="${x0 + 70}" y="${y0 + 3.6 * gap}" font-size="12" fill="var(--blue)">외 ${kids - 6}개</text>`;
+    g.innerHTML = out;
+  }
+  $('links').after(g);
+  const sh = document.createElement('div'); sh.id = 'lpSheet'; sh.className = (land ? 'land' : 'port') + (fold && N > 4 ? ' fold' : '');
+  sh.innerHTML = `<div class="lpGrab"></div><div class="lpHead"><b>목록 붙여넣기</b><small>${escL(hn ? (hn.t || '가운데 주제') : '새 지도')} 아래에 주제 ${N}개를 만들어요</small></div>
+    <ol class="lpList">${rows.map((x, i) => `<li style="padding-left:${10 + x.d * 18}px"${i >= 4 ? ' class="lpMore"' : ''}>${escL(x.t)}</li>`).join('')}</ol>
+    ${N > 4 ? `<button class="lpAll" data-l="all">나머지 ${N - 4}개 모두 보기</button>` : ''}
+    <label class="lpOpt"><input type="checkbox" data-l="opt"${fold ? ' checked' : ''}> 미리보기 목록 접힘</label>
+    <div class="lpBtns"><button data-l="no">취소</button><button class="pri" data-l="ok">주제 ${N}개 넣기</button></div>`;
+  document.body.appendChild(sh);
+  const end = ok => { sh.remove(); g.remove(); if (ok) insertTree(tree, target); else { view = old; applyView(); } };
+  sh.addEventListener('click', e => {
+    const l = e.target.closest('[data-l]')?.dataset.l;
+    if (l === 'all') { sh.classList.remove('fold'); sh.classList.add('open'); }
+    else if (l === 'opt') { ls.set('lpFold', e.target.checked); }
+    else if (l === 'ok') end(true); else if (l === 'no') end(false);
+  });
+}
 function pasteText(txt) {
   const t = txt.trim(); if (!t) return;
   const target = !msel.size && cur.nodes[sel] ? sel : null;
   if (/^https?:\/\/\S+$/.test(t) && !target) { addItem('link', {u: t, t: hostOf(t)}); finishEdit(true); return; }
   const tree = parseOutline(t);
-  if (tree) return insertTree(tree, target);
+  if (tree) return lpPhone() ? pastePreview(tree, target) : insertTree(tree, target);
   if (target) { // 고른 주제가 있으면 줄마다 하위 주제
     const lines = t.split(/\n+/).map(s => s.trim()).filter(Boolean);
     if (lines.length <= 50) return insertTree(lines.map(s => ({t: s.slice(0, 500), k: []})), target);
@@ -369,7 +411,7 @@ async function backupNudge() {
   if (!maps.length || !maps.some(m => m.updated > (last || 0))) return;
   const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   const el = document.createElement('div'); el.id = 'bkNudge';
-  el.innerHTML = `<span>${days == null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${days}일 전이에요.`} 지도는 이 기기 브라우저에만 저장됩니다.</span><button class="pri" data-b="all">전체 백업 저장</button><button data-b="later">나중에</button>`;
+  el.innerHTML = `<span>${days == null ? '아직 백업한 적이 없어요.' : `마지막 백업은 ${fmtDay(last)}이에요.`} 지도는 이 기기 브라우저에만 저장됩니다.</span><button class="pri" data-b="all">전체 백업 저장</button><button data-b="later">나중에</button>`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; if (b.dataset.b === 'all') backupAll(); else { ls.set('nudgeDay', day); el.remove(); } });
   $('home').querySelector('.hsub')?.after(el);
 }
@@ -470,14 +512,33 @@ function toOpml() {
   while (d >= 0) { out.push('  '.repeat(d + 2) + '</outline>'); d--; }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n<head><title>${A(titleOf(cur))}</title></head>\n<body>\n${out.join('\n')}\n</body>\n</opml>\n`;
 }
+function toText() { return titleOf(cur) + '\n' + outlineRows().map(r => '    '.repeat(r.d) + r.t).join('\n') + '\n'; }
+async function toPdf(o) { // PNG 그림을 JPEG로 바꿔 한 쪽짜리 PDF에 넣음
+  const png = await exportPng({...o, bg: o.bg === 'none' ? '#ffffff' : o.bg}); if (!png) return null;
+  const im = await createImageBitmap(png), cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0);
+  const jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', .92))).arrayBuffer());
+  const W = 842, H = Math.round(842 * cv.height / cv.width) || 595, enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body, stream) => { offs[n] = len; put(`${n} 0 obj\n${body}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+  const cs = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`);
+  put('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  obj(5, `<< /Length ${cs.length} >>`, cs);
+  const x = len; put(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
 const expDlg = document.createElement('dialog'); expDlg.id = 'expDlg';
 const seg = (o, list) => `<div class="eseg" data-o="${o}">${list.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`;
 expDlg.innerHTML = '<h3>내보내기</h3>'
-  + '<label>형식</label>' + seg('fmt', [['png', 'PNG 그림'], ['svg', 'SVG 그림'], ['md', 'Markdown 개요'], ['opml', 'OPML 개요']])
+  + '<label>형식</label>' + seg('fmt', [['png', 'PNG 그림'], ['svg', 'SVG 그림'], ['pdf', 'PDF'], ['md', 'Markdown 개요'], ['txt', '텍스트 개요'], ['opml', 'OPML 개요'], ['json', 'JSON (이 지도)']])
   + '<label class="eimg">범위</label>' + seg('range', [['all', '지도 전체'], ['sel', '선택한 것만']])
   + '<label class="epng">배율</label>' + seg('sc', [['1', '1배'], ['2', '2배'], ['3', '3배']])
   + '<label class="eimg">배경</label>' + seg('bg', [['theme', '테마 배경'], ['#ffffff', '흰색'], ['none', '투명']])
-  + '<p class="hint" id="expHint"></p><div class="dlgBtns"><button data-x="close">닫기</button><button data-x="copy">클립보드에 복사</button><button data-x="save" class="pri">저장</button></div>';
+  + '<p class="hint" id="expHint"></p><p class="hint" id="expLoss"></p><pre id="expPrev" hidden></pre><img id="expPrevImg" alt="미리 보기" hidden><div class="dlgBtns"><button data-x="close">닫기</button><button data-x="copy">클립보드에 복사</button><button data-x="save" class="pri">저장</button></div>';
 document.body.appendChild(expDlg);
 const EXP = {fmt: 'png', range: 'all', sc: '2', bg: 'theme', ...(ls.get('exp') || {})};
 function selExportBox() {
@@ -492,12 +553,28 @@ function expUI() {
     b.setAttribute('aria-pressed', EXP[g.dataset.o] === b.dataset.v);
     if (g.dataset.o === 'range' && b.dataset.v === 'sel') b.disabled = !hasSel;
   }
-  const img = EXP.fmt === 'png' || EXP.fmt === 'svg';
+  const img = EXP.fmt === 'png' || EXP.fmt === 'svg' || EXP.fmt === 'pdf';
   expDlg.querySelectorAll('.eimg,[data-o="range"],[data-o="bg"]').forEach(e => e.hidden = !img);
   expDlg.querySelectorAll('.epng,[data-o="sc"]').forEach(e => e.hidden = EXP.fmt !== 'png');
-  expDlg.querySelector('[data-x="copy"]').hidden = EXP.fmt === 'svg' || EXP.fmt === 'opml' || (EXP.fmt === 'png' && !window.ClipboardItem);
-  $('expHint').textContent = {png: '사진·문서에 붙이기 좋은 그림 파일', svg: '확대해도 깨지지 않는 그림 (일러스트·피그마 등)', md: '노션·옵시디언 등에 붙이는 글머리표 개요 (주제 나무 + 보드 글)', opml: '다른 마인드맵·아웃라이너 앱으로 옮길 때'}[EXP.fmt];
+  expDlg.querySelector('[data-x="copy"]').hidden = !['png', 'md', 'txt'].includes(EXP.fmt) || (EXP.fmt === 'png' && !window.ClipboardItem);
+  $('expHint').textContent = {png: '사진·문서에 붙이기 좋은 그림 파일', svg: '확대해도 깨지지 않는 그림 (일러스트·피그마 등)', md: '노션·옵시디언 등에 붙이는 글머리표 개요 (주제 나무 + 보드 글)', opml: '다른 마인드맵·아웃라이너 앱으로 옮길 때', pdf: '인쇄하거나 그대로 보내기 좋은 한 쪽짜리 문서', txt: '어디에나 붙는 들여쓰기 글 개요', json: '이 앱에서 그대로 다시 불러올 수 있는 파일'}[EXP.fmt] || "";
+  $('expLoss').textContent = {png: '빠지는 것: 글을 고칠 수 없는 그림이 돼요', svg: '빠지는 것: 사진·일부 글꼴은 앱마다 다르게 보일 수 있어요', pdf: '빠지는 것: 글을 고칠 수 없는 그림이 돼요', md: '빠지는 것: 손글씨·사진·색·위치·연결선', txt: '빠지는 것: 메모·보드 글·손글씨·사진·색', opml: '빠지는 것: 보드 요소·손글씨·사진·색', json: '빠지는 것 없음'}[EXP.fmt] || "";
   window.expUIHook?.(); // v3.25: 보기 전용 HTML 등 다른 파일에서 덧붙이는 형식
+  expPrev();
+}
+let prevSeq = 0, prevUrl = '';
+async function expPrev() {
+  const pre = $('expPrev'), im = $('expPrevImg'), my = ++prevSeq;
+  if (['md', 'txt', 'opml', 'json'].includes(EXP.fmt)) {
+    const t = EXP.fmt === 'md' ? toMarkdown() : EXP.fmt === 'txt' ? toText() : EXP.fmt === 'opml' ? toOpml() : JSON.stringify(cur, null, 1);
+    const ln = t.split('\n'); pre.textContent = ln.slice(0, 12).join('\n') + (ln.length > 12 ? `\n… (${ln.length - 12}줄 더)` : '');
+    pre.hidden = false; im.hidden = true; return;
+  }
+  pre.hidden = true;
+  try {
+    const b = await exportPng({...imgOpt(), sc: 1}); if (my !== prevSeq || !b) return;
+    if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = URL.createObjectURL(b); im.src = prevUrl; im.hidden = false;
+  } catch { im.hidden = true; }
 }
 function openExport(fmt, selOnly) {
   if (!cur) return; $('moreMenu').hidden = true; finishEdit(true);
@@ -517,7 +594,7 @@ expDlg.addEventListener('click', async e => {
   try {
     if (x === 'copy') {
       if (EXP.fmt === 'png') await navigator.clipboard.write([new ClipboardItem({'image/png': exportPng(imgOpt())})]);
-      else await navigator.clipboard.writeText(toMarkdown());
+      else await navigator.clipboard.writeText(EXP.fmt === 'txt' ? toText() : toMarkdown());
       expDlg.close(); toast('클립보드에 복사했어요'); return;
     }
     expDlg.close();
@@ -525,9 +602,12 @@ expDlg.addEventListener('click', async e => {
     if (EXP.fmt === 'svg') { const b = exportSvg(imgOpt()); if (b) await shareFile(b, base + '.svg'); }
     if (EXP.fmt === 'md') await shareFile(new Blob([toMarkdown()], {type: 'text/markdown'}), base + '.md');
     if (EXP.fmt === 'opml') await shareFile(new Blob([toOpml()], {type: 'text/x-opml'}), base + '.opml');
+    if (EXP.fmt === 'txt') await shareFile(new Blob([toText()], {type: 'text/plain'}), base + '.txt');
+    if (EXP.fmt === 'json') await shareFile(new Blob([JSON.stringify(cur)], {type: 'application/json'}), base + '.json');
+    if (EXP.fmt === 'pdf') { const b = await toPdf(imgOpt()); if (b) await shareFile(b, base + '.pdf'); }
   } catch (err) { toast('내보내지 못했어요: ' + (err?.message || err)); }
 });
-$('mPng').textContent = '내보내기 (PNG·SVG·개요)';
+$('mPng').textContent = '내보내기 (그림·PDF·개요·JSON)';
 $('mPng').onclick = () => openExport();
 
 /* ---------- P1: 도구 고정 (같은 도구로 여러 번 놓기) ---------- */
