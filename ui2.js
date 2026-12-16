@@ -704,3 +704,23 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
   if (box) { const b = document.createElement('button'); b.id = 'nbFocus'; b.textContent = '집중 보기'; b.onclick = () => start(); box.insertBefore(b, $('nbCopyM') || $('nbDel')); }
   window.focusBranch = start; window.endFocus = stop;
 }
+
+/* ===== v3.25 A16: 홈에 마지막 백업 시각 (오늘·며칠 전·없음, 7일 넘으면 주황) ===== */
+{
+  const tools = $('homeTools');
+  if (tools) {
+    const el = document.createElement('button'); el.id = 'lastBk'; el.title = '모든 지도 백업 저장';
+    tools.querySelector('.sp')?.after(el);
+    const paint = () => {
+      const t = ls.get('lastBackup'), now = Date.now();
+      if (!t) { el.textContent = '백업한 적 없음 · 지금 백업'; el.className = 'old'; return; }
+      const d = new Date(t), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+      const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      el.textContent = '마지막 백업 ' + (days <= 0 ? `오늘 ${hm}` : days === 1 ? `어제 ${hm}` : `${days}일 전`);
+      el.className = now - t > 7 * 864e5 ? 'old' : '';
+    };
+    el.onclick = async () => { await window.backupAll?.(); paint(); };
+    const _sh = showHome; showHome = async function () { const r = await _sh.apply(this, arguments); paint(); return r; };
+    paint();
+  }
+}
