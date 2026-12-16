@@ -23,6 +23,7 @@ const DV = [
   ['forest', '숲 밤 시안', '짙은 초록 어두운 메뉴 · 연두 강조 (지도 색은 지도 테마 그대로)'],
   ['coral', '산호 시안', '연한 산호색 바탕 · 주황빛 강조 · 흰 막대'],
   ['sand', '모래 시안', '연한 베이지 바탕 · 올리브 강조 · 흰 막대'],
+  ['ocean', '바다 시안', '연한 청록 바탕 · 청록 강조 · 흰 막대'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
@@ -39,6 +40,7 @@ const OPTS = [
   ['selmark', '선택 표시', [['normal', '보통'], ['bold', '굵게'], ['glow', '빛나게']], 'normal'],
   ['card', '홈 썸네일 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], 'm'],
   ['grid', '지도 바탕 무늬', [['auto', '지도 따라'], ['dot', '점'], ['line', '모눈'], ['none', '없음']], 'auto'],
+  ['dlg', '대화창 위치', [['center', '가운데'], ['sheet', '아래에서 올라오게']], 'center'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -111,7 +113,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -338,6 +340,14 @@ body.do-grid-line #editor:not(.lod) #stage{background-image:linear-gradient(rgba
 body.do-grid-none #stage{background-image:none!important}
 .dvpv-sand{background:#f5f1e8!important}.dvpv-sand i{background:#fff!important;border:1px solid #e6dcc6}.dvpv-sand i.d{background:#6f7a2b!important}
 .dvpv-plum{background:#1c1019!important}.dvpv-plum i{background:#2c1a28!important;border:1px solid #4f2c47}.dvpv-plum i.d{background:#f08bc0!important}
+/* --- v3.49 바다 시안, 대화창 위치 --- */
+body.dv-ocean{--bg:#e6f4f3;--blue:#0f8a86;--blue-soft:#d3ecea}
+body.dv-ocean #stage{background-color:#eef8f7!important;background-image:radial-gradient(circle,#bfe0dd 1.1px,transparent 1.3px)!important}
+body.dv-ocean :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #c8e5e2!important;box-shadow:0 2px 8px #0f8a861f!important}
+body.dv-ocean #home{background:#e6f4f3}
+.dvpv-ocean{background:#e6f4f3!important}.dvpv-ocean i{background:#fff!important;border:1px solid #c8e5e2}.dvpv-ocean i.d{background:#0f8a86!important}
+body.do-dlg-sheet dialog:not(#palDlg)[open]{margin:auto auto 0!important;width:min(100vw,760px)!important;max-width:100vw!important;max-height:88vh!important;border-radius:20px 20px 0 0!important;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)!important;animation:dvSheetUp .22s ease-out}
+@keyframes dvSheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
