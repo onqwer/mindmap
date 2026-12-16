@@ -75,7 +75,7 @@ function placeQA() {
   const show = !!(cur && (it && !isBack(it) || n) && mode === 'edit' && !msel.size && !presenting && !connectFrom && !ED.classList.contains('dragsel'));
   const b = show && elemBox(sel);
   if (!b || (b.x1 - b.x0) * view.k < 18) { qa.hidden = true; return; }
-  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 20; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
+  const [x0, y0] = toEd(b.x0, b.y0), [x1, y1] = toEd(b.x1, b.y1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, o = it ? 32 : 34; // 요소는 크기 조절 손잡이와 겹치지 않게 조금 더 밖
   const bs = bars().find(x => !x.hidden && x.classList.contains('anch'))?._side; // 막대가 붙은 쪽의 ＋는 숨김(막대와 겹치지 않게)
   const kidD = d => layOf() === 'down' ? d === 'b' : d === 'r' || d === 'l'; // 모던 테마: 주제의 ＋는 가지 방향(하위) 하나만 — 같은 단계는 Enter
   const dirs = qaDirs().filter(d => !(d === 't' && bs === 'up') && !(d === 'b' && bs === 'down') && !(n && cur.th === 'mind' && !kidD(d))), pos = {t: [cx, y0 - o], r: [x1 + o, cy], b: [cx, y1 + o], l: [x0 - o, cy]};

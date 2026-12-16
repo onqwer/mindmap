@@ -260,5 +260,43 @@ body.dv-dark #histDlg{background:#24242C;color:#ECECF1}
 body.dv-dark #trashDlg{background:#24242C;color:#ECECF1}
 body.dv-dark #trashDlg .trow{border-color:#3a3a44}`;
   document.head.append(st);
+  /* ---------- A22: 지금 무엇을 하는 중인지 (주제 글 쓰는 중 · 펜 쓰는 중) ---------- */
+  const st2 = document.createElement('style'); st2.id = 'ftStyle2';
+  st2.textContent = `#ftTool{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(29,29,31,.86);color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:auto}
+#ftTool[hidden]{display:none}
+#ftTool i{width:8px;height:8px;border-radius:50%;background:#34c759}
+#ftTool button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;min-height:28px;padding:0 10px;font:inherit;font-size:12px;cursor:pointer}
+#nodes .node.editing{outline:2px solid var(--blue,#0071e3);outline-offset:3px;border-radius:8px}
+#gSync.gchip span{display:inline;font-size:13px;color:var(--mut,#6b6b72)}
+#gSync.gchip{padding:0 8px}
+body.dv-dark #gSync.gchip span{color:#A1A1AA}`;
+  document.head.append(st2);
+  const tool = document.createElement('div'); tool.id = 'ftTool'; tool.hidden = true; tool.setAttribute('role', 'status');
+  tool.innerHTML = '<i></i><span></span><button type="button"></button>';
+  document.addEventListener('DOMContentLoaded', () => document.body.append(tool));
+  let toolKey = '';
+  function toolUI() {
+    const ed = document.getElementById('editor');
+    const on = ed && !ed.hidden && typeof cur !== 'undefined' && cur;
+    const ink = on && ed.classList.contains('inkmode');
+    const typing = on && !ink && document.querySelector('#nodes .node.editing');
+    const k = ink ? 'ink' : typing ? 'type' : '';
+    if (k === toolKey) return; toolKey = k;
+    tool.hidden = !k; if (!k) return;
+    tool.querySelector('span').textContent = ink ? '펜으로 쓰는 중' : '주제 글 쓰는 중';
+    tool.querySelector('button').textContent = ink ? '선택으로' : '다 썼어요';
+  }
+  tool.addEventListener('pointerdown', e => e.preventDefault());
+  tool.querySelector('button').addEventListener('click', () => {
+    if (toolKey === 'ink') { if (typeof setMode === 'function') setMode('edit'); }
+    else if (typeof finishEdit === 'function') finishEdit();
+    toolUI();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    const ed = document.getElementById('editor'); if (!ed) return;
+    new MutationObserver(toolUI).observe(ed, {attributes: true, attributeFilter: ['class', 'hidden'], subtree: true});
+  });
+  window.addEventListener('hashchange', () => setTimeout(toolUI, 0));
+
   purge();
 })();
