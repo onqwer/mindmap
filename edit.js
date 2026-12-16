@@ -273,12 +273,54 @@ function insertTree(roots, target) {
   if (tops.length > 1) setMulti(tops); else { sel = tops[0]; render(); ensureVisible(sel); }
   save(); toast(`${made.length}개 주제를 붙여넣었어요`);
 }
+/* v3.38 휴대폰 목록 붙여넣기 미리보기: 세로는 아래 43% 시트·지도를 위로, 가로는 지도 왼쪽 절반·패널 오른쪽.
+   옵션 '미리보기 목록 접힘'(기본 켜짐): 첫 4줄만 보이고 [나머지 N개 모두 보기]로 펼침 */
+const lpPhone = () => document.body.classList.contains('dv-phone') || Math.min(innerWidth, innerHeight) < 600;
+function pastePreview(tree, target) {
+  document.getElementById('lpSheet')?.remove();
+  const rows = []; const walk = (a, d) => a.forEach(n => { rows.push({t: n.t, d}); walk(n.k, d + 1); }); walk(tree, 0);
+  const land = innerWidth > innerHeight, fold = ls.get('lpFold') !== false, N = rows.length;
+  const host = target || cur.root || null, hn = host && cur.nodes[host];
+  const escL = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const old = {...view}, r = stage.getBoundingClientRect();
+  // 지도 옮기기: 가운데 주제(또는 고른 주제)가 시트 위(가로는 왼쪽 절반) 가운데 오도록
+  if (hn) { const fx = land ? r.width / 4 : r.width / 2 - 60 * view.k, fy = land ? r.height / 2 : r.height * 0.57 / 2 + 20; view.x = fx - hn.x * view.k; view.y = fy - hn.y * view.k; applyView(); }
+  // 새 가지 점선 미리보기
+  const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'); g.id = 'lpGhost'; g.setAttribute('class', 'layer'); g.setAttribute('width', '1'); g.setAttribute('height', '1');
+  if (hn) {
+    const s = sz.get(host) || {w: 80, h: 30}, x0 = hn.x + s.w / 2, y0 = hn.y, kids = tree.length, gap = 44;
+    let out = '';
+    tree.slice(0, 6).forEach((n, i) => {
+      const y = y0 + (i - (Math.min(kids, 6) - 1) / 2) * gap, x = x0 + 70;
+      out += `<path d="M${x0} ${y0}C${x0 + 35} ${y0} ${x - 35} ${y} ${x} ${y}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 5"/>`
+        + `<rect x="${x}" y="${y - 14}" rx="8" width="${Math.min(150, 20 + n.t.length * 13)}" height="28" fill="var(--blue-soft,#eeeefb)" stroke="var(--blue)" stroke-dasharray="4 3"/>`
+        + `<text x="${x + 10}" y="${y + 5}" font-size="13" fill="var(--blue)">${escL(n.t.slice(0, 9))}${n.t.length > 9 ? '…' : ''}</text>`;
+    });
+    if (kids > 6) out += `<text x="${x0 + 70}" y="${y0 + 3.6 * gap}" font-size="12" fill="var(--blue)">외 ${kids - 6}개</text>`;
+    g.innerHTML = out;
+  }
+  $('links').after(g);
+  const sh = document.createElement('div'); sh.id = 'lpSheet'; sh.className = (land ? 'land' : 'port') + (fold && N > 4 ? ' fold' : '');
+  sh.innerHTML = `<div class="lpGrab"></div><div class="lpHead"><b>목록 붙여넣기</b><small>${escL(hn ? (hn.t || '가운데 주제') : '새 지도')} 아래에 주제 ${N}개를 만들어요</small></div>
+    <ol class="lpList">${rows.map((x, i) => `<li style="padding-left:${10 + x.d * 18}px"${i >= 4 ? ' class="lpMore"' : ''}>${escL(x.t)}</li>`).join('')}</ol>
+    ${N > 4 ? `<button class="lpAll" data-l="all">나머지 ${N - 4}개 모두 보기</button>` : ''}
+    <label class="lpOpt"><input type="checkbox" data-l="opt"${fold ? ' checked' : ''}> 미리보기 목록 접힘</label>
+    <div class="lpBtns"><button data-l="no">취소</button><button class="pri" data-l="ok">주제 ${N}개 넣기</button></div>`;
+  document.body.appendChild(sh);
+  const end = ok => { sh.remove(); g.remove(); if (ok) insertTree(tree, target); else { view = old; applyView(); } };
+  sh.addEventListener('click', e => {
+    const l = e.target.closest('[data-l]')?.dataset.l;
+    if (l === 'all') { sh.classList.remove('fold'); sh.classList.add('open'); }
+    else if (l === 'opt') { ls.set('lpFold', e.target.checked); }
+    else if (l === 'ok') end(true); else if (l === 'no') end(false);
+  });
+}
 function pasteText(txt) {
   const t = txt.trim(); if (!t) return;
   const target = !msel.size && cur.nodes[sel] ? sel : null;
   if (/^https?:\/\/\S+$/.test(t) && !target) { addItem('link', {u: t, t: hostOf(t)}); finishEdit(true); return; }
   const tree = parseOutline(t);
-  if (tree) return insertTree(tree, target);
+  if (tree) return lpPhone() ? pastePreview(tree, target) : insertTree(tree, target);
   if (target) { // 고른 주제가 있으면 줄마다 하위 주제
     const lines = t.split(/\n+/).map(s => s.trim()).filter(Boolean);
     if (lines.length <= 50) return insertTree(lines.map(s => ({t: s.slice(0, 500), k: []})), target);

@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.37.0';
+const APP_VERSION = '3.38.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -1058,8 +1058,15 @@ $('mClearInk').onclick = () => {
 };
 
 /* 펜 막대 (필기 모드 · 손글씨 창 공용) */
+// v3.39 휴대폰 펜 막대: "손가락으로 [쓰기 | 이동]" — 기본은 펜슬이 닿은 적 없으면 쓰기, 닿으면 이동. 두 손가락은 늘 이동·확대
+const fingerMode = () => ls.get('fingerMode') || (ls.get('penSeen') ? 'move' : 'write');
+function fingerSegHTML() {
+  if (!(navigator.maxTouchPoints > 0) && !document.body.classList.contains('dv-phone')) return '';
+  const f = fingerMode();
+  return `<span class="fmSeg" role="group" aria-label="손가락으로"><span class="fmLab">손가락으로</span><button data-fm="write" class="${f === 'write' ? 'on' : ''}">쓰기</button><button data-fm="move" class="${f === 'move' ? 'on' : ''}">이동</button></span><span class="fmNote">두 손가락은 늘 이동</span><span class="vsep"></span>`;
+}
 function penBarHTML() {
-  return `<button class="pc on pcopen" data-pcopen="1" style="--pc:${pen.c}" title="펜 색 (눌러서 고르기)" aria-label="펜 색 고르기"><i></i></button>`
+  return fingerSegHTML() + `<button class="pc on pcopen" data-pcopen="1" style="--pc:${pen.c}" title="펜 색 (눌러서 고르기)" aria-label="펜 색 고르기"><i></i></button>`
     + '<span class="vsep"></span>'
     + PENW.map((w, i) => `<button class="pz${pen.z === i ? ' on' : ''}" data-pz="${i}" title="굵기"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join('')
     + '<span class="vsep"></span>'
