@@ -300,7 +300,7 @@ function pastePreview(tree, target) {
     g.innerHTML = out;
   }
   $('links').after(g);
-  const sh = document.createElement('div'); sh.id = 'lpSheet'; sh.className = (land ? 'land' : 'port') + (fold && N > 4 ? ' fold' : '');
+  const sh = document.createElement('div'); sh.id = 'lpSheet'; sh.className = (land ? 'land' : 'port') + (fold && N > 4 ? ' lpFolded' : '');
   sh.innerHTML = `<div class="lpGrab"></div><div class="lpHead"><b>목록 붙여넣기</b><small>${escL(hn ? (hn.t || '가운데 주제') : '새 지도')} 아래에 주제 ${N}개를 만들어요</small></div>
     <ol class="lpList">${rows.map((x, i) => `<li style="padding-left:${10 + x.d * 18}px"${i >= 4 ? ' class="lpMore"' : ''}>${escL(x.t)}</li>`).join('')}</ol>
     ${N > 4 ? `<button class="lpAll" data-l="all">나머지 ${N - 4}개 모두 보기</button>` : ''}
@@ -310,7 +310,7 @@ function pastePreview(tree, target) {
   const end = ok => { sh.remove(); g.remove(); if (ok) insertTree(tree, target); else { view = old; applyView(); } };
   sh.addEventListener('click', e => {
     const l = e.target.closest('[data-l]')?.dataset.l;
-    if (l === 'all') { sh.classList.remove('fold'); sh.classList.add('open'); }
+    if (l === 'all') { sh.classList.remove('lpFolded'); sh.classList.add('open'); }
     else if (l === 'opt') { ls.set('lpFold', e.target.checked); }
     else if (l === 'ok') end(true); else if (l === 'no') end(false);
   });
