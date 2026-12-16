@@ -8,7 +8,7 @@ const DV = [
   ['now', '지금 디자인', '기본 · 지금 앱 그대로'],
   ['phone', '휴대폰 시안', '아래쪽 도구 막대 · 도구 이름 · 떠 있는 위 막대'],
   ['tablet', '태블릿 시안', '가로는 위, 세로는 아래 도구 막대 · 큰 단추'],
-  ['pc', 'PC 시안', '왼쪽 도구 막대 · 또렷한 테두리 · 촘촘한 배치'],
+  ['pc', 'PC 시안', '흐림 없는 흰 막대 · 또렷한 테두리 · 작은 둥글기'],
   ['dark', '어두운 시안', '앱 화면 전체를 어둡게 (지도 색은 지도 테마 그대로)'],
   ['cvd', '색약 친화 시안', '구별 쉬운 가지 색 · 굵은 선택 표시'],
 ];
@@ -90,7 +90,7 @@ st.textContent = `
 .dvPick small{font-size:11.5px;color:var(--mut);line-height:1.35;white-space:normal}
 .dvpv{position:relative;display:block;width:100%;height:64px;border-radius:10px;background:#F3F2F7;overflow:hidden;margin-bottom:4px}
 .dvpv i{position:absolute;display:block;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.dvpv .a{left:6px;top:6px;width:34%;height:9px}.dvpv .b{right:6px;top:6px;width:22%;height:9px}
+.dvpv .a{left:6px;top:6px;width:24%;height:9px}.dvpv .b{right:6px;top:6px;width:22%;height:9px}
 .dvpv .c{left:32%;right:32%;top:6px;width:auto;height:9px}.dvpv .d{left:42%;top:30px;width:22%;height:10px;background:#5A55D6}
 .dvpv-phone .c{left:22%;right:22%;top:auto;bottom:5px;width:auto;height:11px}
 .dvpv-tablet .c{left:28%;right:28%;top:5px;width:auto;height:10px}.dvpv-tablet .a,.dvpv-tablet .b{top:5px;width:20%}
