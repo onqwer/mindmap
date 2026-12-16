@@ -582,7 +582,7 @@ body.dv-barley #stage{background-color:#fbf8ef!important;background-image:radial
 body.dv-barley :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #e6dcc0!important;box-shadow:0 2px 10px #8c6d1f14!important}
 body.dv-barley #home{background:#f5f0e1}
 .dvpv-barley{background:#f5f0e1!important}.dvpv-barley i{background:#fff!important;border:1px solid #e6dcc0}.dvpv-barley i.d{background:#8c6d1f!important}
-body.do-fcw-normal #home .gchip{font-weight:400!important}
+body.do-fcw-normal #home .foldBar button{font-weight:400!important}
 body.dv-pine{--bg:#edf2ee;--blue:#2f5d46;--blue-soft:#dbe8df}
 body.dv-pine #stage{background-color:#f6f9f6!important;background-image:radial-gradient(circle,#cfdcd3 1.1px,transparent 1.3px)!important}
 body.dv-pine :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #d6e2da!important;box-shadow:0 2px 10px #2f5d4614!important}
