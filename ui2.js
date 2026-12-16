@@ -653,3 +653,16 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     window._viewHtml = build;
   }
 }
+
+/* ===== v3.25 M14: 휴대폰 주제 ⋯ 메뉴에 복사·복제·다른 지도로 묶음 (지우기 바로 위) ===== */
+{
+  const del = $('nbDel'), box = del?.parentElement;
+  if (box) {
+    const mk = (id, label, fn) => { const b = document.createElement('button'); b.id = id; b.className = 'nbGrp'; b.textContent = label; b.onclick = fn; box.insertBefore(b, del); return b; };
+    const sep = document.createElement('div'); sep.className = 'nbSep'; box.insertBefore(sep, del);
+    mk('nbCopyM', '복사', () => { if (sel && cur.nodes[sel]) window.clipCopyExt?.(false); });
+    mk('nbDupM', '복제', () => { if (!sel || !cur.nodes[sel] || sel === cur.root) return toast('중심 주제는 복제할 수 없어요'); msel.clear(); msel.add(sel); dupMulti(); });
+    mk('nbSendM', '다른 지도로…', () => $('nbSend')?.click());
+    const sep2 = document.createElement('div'); sep2.className = 'nbSep'; box.insertBefore(sep2, del);
+  }
+}

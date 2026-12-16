@@ -313,6 +313,7 @@ document.addEventListener('paste', e => {
   e.preventDefault(); handlePaste(e.clipboardData.getData('text/plain'), e.clipboardData.files);
 });
 // 사파리처럼 선택한 글이 없으면 copy/paste 이벤트가 안 오는 브라우저를 위한 대비
+window.clipCopyExt = c => clipCopy(c); // v3.25 M14: 휴대폰 ⋯ 메뉴 [복사]
 async function clipCopy(cut) {
   const ids = onSel(); if (!ids.length) return;
   const c = doCopy(ids); try { await navigator.clipboard.writeText(c.text); } catch {}
