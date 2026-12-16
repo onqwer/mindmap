@@ -1134,6 +1134,18 @@ body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(
 /* 다크에서도 사진 노드는 원본 색 그대로 두고 얇은 테두리만 (어두운 바탕과 경계가 보이게) */
 body.ui-dark .item.k-image img{filter:none!important;opacity:1!important}
 body.ui-dark .item.k-image{box-shadow:0 0 0 1px rgba(255,255,255,.22);border-radius:4px}
+
+/* ===== v3.25 묶음6: 휴지통 30일 (M12) ===== */
+#mapList .trashOpen{grid-column:1/-1;justify-self:center;margin:16px 0 8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--mut);font-size:14px;cursor:pointer}
+#mapList .trashHead{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:4px 0 8px}
+#mapList .trashHead button{height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:15px;cursor:pointer}
+#mapList .trashHead b{font-size:20px;font-weight:600;color:var(--ink)}
+#mapList .trashHead small{flex-basis:100%;font-size:13px;color:var(--mut)}
+#mapList .card.trashed{cursor:default}
+#mapList .card.trashed .cprev{opacity:.6}
+#mapList .tbtns{display:flex;gap:8px;padding:0 12px 12px}
+#mapList .tbtns button{flex:1;height:40px;border:0;border-radius:999px;background:var(--press,rgba(27,29,36,.08));color:var(--ink);font-size:14px;cursor:pointer}
+#mapList .tbtns button.danger{color:var(--red)}
 </style>
 </head>
 <body>

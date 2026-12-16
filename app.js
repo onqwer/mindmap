@@ -118,25 +118,51 @@ const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}.${d.get
 async function showHome() {
   finishEdit(true); flush();
   cur = null; $('editor').hidden = true; $('home').hidden = false;
-  const maps = (await dbAll()).sort((a, b) => b.updated - a.updated);
+  const all = (await dbAll()).sort((a, b) => b.updated - a.updated);
+  // v3.25 M12 휴지통: 지운 지도는 30일 동안 보관했다가 완전히 지움
+  for (const m of all) if (m.trash && Date.now() - m.trash > TRASH_DAYS * 864e5) { await dbDel(m.id); window.onMapDeleted?.(m.id); }
+  const trashed = all.filter(m => m.trash && Date.now() - m.trash <= TRASH_DAYS * 864e5), maps = all.filter(m => !m.trash);
   const list = $('mapList');
+  if (homeTrash) { renderTrash(list, trashed); return; }
+  const trashBtn = trashed.length ? `<button class="trashOpen" data-trash-open="1">휴지통 ${trashed.length}개 · 30일 뒤 지워져요</button>` : '';
   if (!maps.length) { // v3.25 M8: 빈 맵이 크게(강조), 템플릿은 보조. 예시는 자동으로 열지 않음
     list.innerHTML = '<div class="empty"><b>첫 마인드맵을 만들어 보세요</b><span>가운데 주제부터 바로 쓰면 됩니다.</span><div class="emptyBtns"><button class="pri" data-empty="new">빈 맵 만들기</button><button data-empty="tpl">템플릿으로 시작</button></div></div>';
     list.querySelector('[data-empty="new"]').onclick = () => $('newMap').click();
     list.querySelector('[data-empty="tpl"]').onclick = () => $('tplHome').click();
+    if (trashBtn) list.insertAdjacentHTML('beforeend', trashBtn);
     return; }
   list.innerHTML = maps.map(m => `<div class="card" data-id="${m.id}"><div class="cprev">${preview(m)}</div>
     <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${fmtDate(m.updated)} · 요소 ${Object.keys(m.nodes).length + Object.keys(m.items || {}).length}개</small></div>
-    <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('');
+    <button class="cdel" data-del="${m.id}">삭제</button></div>`).join('') + trashBtn;
+}
+const TRASH_DAYS = 30;
+let homeTrash = false;
+function renderTrash(list, trashed) {
+  const left = m => Math.max(1, Math.ceil((m.trash + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+  list.innerHTML = `<div class="trashHead"><button data-trash-close="1">‹ 목록</button><b>휴지통</b><small>지운 지도는 30일 동안 여기 있다가 완전히 지워져요</small></div>`
+    + (trashed.length ? trashed.map(m => `<div class="card trashed" data-tid="${m.id}"><div class="cprev">${preview(m)}</div>
+    <div class="cinfo"><b>${esc(titleOf(m))}</b><small>${left(m)}일 뒤 완전히 지워짐</small></div>
+    <div class="tbtns"><button data-restore="${m.id}">되살리기</button><button class="danger" data-purge="${m.id}">영구 삭제</button></div></div>`).join('')
+      : '<p class="empty"><b>휴지통이 비었어요</b></p>');
 }
 $('mapList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]');
-  if (del) {
+  if (del) { // v3.25 M12: 바로 지우지 않고 휴지통으로 (30일 보관)
     const m = await dbGet(del.dataset.del); if (!m) return;
-    if (!(await askDlg({title: '마인드맵 삭제', msg: `'${titleOf(m)}'을(를) 삭제할까요? 되돌릴 수 없습니다.`, buttons: [{label: '취소'}, {label: '삭제', value: true, kind: 'danger'}]}))) return;
+    m.trash = m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); // updated를 올려야 다른 기기에도 동기화됨
+    toast(`'${titleOf(m)}'을(를) 휴지통으로 옮겼어요 · 30일 뒤 지워져요`); showHome(); return;
+  }
+  if (e.target.closest('[data-trash-open]')) { homeTrash = true; showHome(); return; }
+  if (e.target.closest('[data-trash-close]')) { homeTrash = false; showHome(); return; }
+  const rs = e.target.closest('[data-restore]');
+  if (rs) { const m = await dbGet(rs.dataset.restore); if (!m) return; delete m.trash; m.updated = Date.now(); await dbPut(m); window.onMapSaved?.(); toast('목록으로 되살렸어요'); showHome(); return; }
+  const pg = e.target.closest('[data-purge]');
+  if (pg) {
+    const m = await dbGet(pg.dataset.purge); if (!m) return;
+    if (!(await askDlg({title: '영구 삭제', msg: `'${titleOf(m)}'을(를) 완전히 지울까요? 되돌릴 수 없습니다.`, buttons: [{label: '취소'}, {label: '영구 삭제', value: true, kind: 'danger'}]}))) return;
     await dbDel(m.id); window.onMapDeleted?.(m.id); showHome(); return;
   }
-  const c = e.target.closest('.card'); if (c) location.hash = 'm-' + c.dataset.id;
+  const c = e.target.closest('.card'); if (c && !c.classList.contains('trashed')) location.hash = 'm-' + c.dataset.id;
 });
 function newMapObj() {
   const id = uid(), rid = uid();
@@ -162,7 +188,7 @@ $('importFile').onchange = async e => {
 /* ================= 라우팅 ================= */
 async function route() {
   const h = location.hash.slice(1);
-  if (h.startsWith('m-')) { const m = await dbGet(h.slice(2)); if (m) return openMap(m); }
+  if (h.startsWith('m-')) { const m = await dbGet(h.slice(2)); if (m && !m.trash) return openMap(m); }
   showHome();
 }
 window.addEventListener('hashchange', route);

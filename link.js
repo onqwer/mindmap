@@ -192,6 +192,7 @@ window.addEventListener('hashchange', closeDate);
 async function linkItemsAll() {
   const maps = await dbAll(), out = [];
   for (let m of maps) {
+    if (m.trash) continue; // v3.25 휴지통의 지도는 연결 파일에서 뺌
     if (cur && cur.id === m.id) m = cur;
     for (const n of Object.values(m.nodes || {})) {
       if (!hasDate(n)) continue;
