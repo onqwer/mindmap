@@ -1412,3 +1412,27 @@ document.addEventListener('keydown', e => {
   h.querySelector('button').onclick = () => h.remove();
   $('editor').appendChild(h); setTimeout(() => h.remove(), 12000);
 }, true);
+
+/* v3.25 M11: 주제 밖에서 쓴 필기라도 주제 테두리에서 40pt(화면 기준) 안이면 그 주제에 붙어 함께 움직임.
+   여러 주제를 감싸는 큰 획·형광펜은 붙이지 않음 */
+{
+  const _cd = commitDraw;
+  commitDraw = function (g) {
+    try {
+      if (g && !g.anchor && g.s && !g.s.h && g.s.p?.length >= 3 && cur) {
+        const P = g.s.p; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); }
+        const lim = 40 / (view.k || 1); let best = null, bd = Infinity, covers = 0;
+        for (const [id, el] of els) {
+          if (el.hidden) continue; const n = cur.nodes[id], s = sz.get(id); if (!n || !s) continue;
+          const nx0 = n.x - s.w / 2, nx1 = n.x + s.w / 2, ny0 = n.y - s.h / 2, ny1 = n.y + s.h / 2;
+          if (x0 <= nx0 && x1 >= nx1 && y0 <= ny0 && y1 >= ny1) covers++;
+          const d = Math.hypot(Math.max(0, nx0 - x1, x0 - nx1), Math.max(0, ny0 - y1, y0 - ny1));
+          if (d < bd) { bd = d; best = id; }
+        }
+        if (best && bd <= lim && covers < 2) g.anchor = best;
+      }
+    } catch {}
+    return _cd.apply(this, arguments);
+  };
+}
