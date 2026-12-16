@@ -35,6 +35,7 @@ const DV = [
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
   ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 테마 그대로)'],
+  ['ember', '숯불 밤 시안', '짙은 숯색 어두운 메뉴 · 주황 불빛 강조 (지도 색은 지도 테마 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
@@ -61,6 +62,7 @@ const OPTS = [
   ['thr', '썸네일 모서리', [['normal', '보통'], ['square', '각지게'], ['round', '더 둥글게']], 'normal'],
   ['hw', '홈 화면 너비', [['wide', '넓게'], ['narrow', '가운데로 좁게']], 'wide'],
   ['hbt', '홈 위 단추 모양', [['auto', '시안 따라'], ['pill', '알약'], ['text', '글자만']], 'auto'],
+  ['nbt', '새 마인드맵 단추', [['fill', '채움'], ['outline', '테두리만']], 'fill'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -78,11 +80,11 @@ window.designVer = dvCur;
 /* 색약 친화: 가지 색은 그릴 때마다 themePal()에서 가져오므로 표시만 바뀌고 저장된 지도는 그대로 */
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
-const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
-  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink') document.body.classList.add('dv-dark');
+  if (k === 'navy' || k === 'forest' || k === 'plum' || k === 'mocha' || k === 'ink' || k === 'ember') document.body.classList.add('dv-dark');
 }
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
@@ -133,7 +135,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -453,6 +455,16 @@ body.dv-amber #home{background:#fdf6e7}
 .dvpv-amber{background:#fdf6e7!important}.dvpv-amber i{background:#fff!important;border:1px solid #f1dfbd}.dvpv-amber i.d{background:#b45309!important}
 body.do-hbt-pill #home .hbar>button:not(.gchip):not(.pri){background:var(--panel,#fff)!important;border:1px solid var(--line,#e3e3ea)!important;border-radius:999px!important;box-shadow:none!important;padding-left:14px!important;padding-right:14px!important}
 body.do-hbt-text #home .hbar>button:not(.gchip):not(.pri){background:transparent!important;border:0!important;box-shadow:none!important}
+body.dv-ember{--blue:#ff8a3d;--blue-soft:#33241a;--line:#3d3833;--line2:#33302c}
+body.dv-ember #home{background:#151311!important}
+body.dv-ember #home :is(.hbar button:not(.pri),.gchip){background:#211e1b;border-color:#3d3833}
+body.dv-ember #mapList .cprev{background:#211e1b;box-shadow:0 0 0 1px #3d3833}
+body.dv-ember :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.ui2fly,.menu,#insp){background:rgba(33,30,27,.95)!important}
+body.dv-ember dialog{background:#1c1a17!important}
+body.dv-ember #bkNudge{background:#211e1b;box-shadow:0 0 0 1px #3d3833}
+body.dv-ember :is(button.pri,.pri){color:#151311}
+.dvpv-ember{background:#151311!important}.dvpv-ember i{background:#211e1b!important;border:1px solid #3d3833}.dvpv-ember i.d{background:#ff8a3d!important}
+body.do-nbt-outline #home .hbar>button.pri{background:transparent!important;color:var(--blue)!important;border:1.5px solid var(--blue)!important;box-shadow:none!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
