@@ -27,6 +27,7 @@ const DV = [
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['slate', '슬레이트 시안', '차분한 청회색 바탕 · 짙은 청회색 강조 · 흰 막대'],
   ['sage', '세이지 시안', '차분한 회녹색 바탕 · 짙은 세이지 강조 · 흰 막대'],
+  ['sunset', '노을 시안', '노을빛 그러데이션 바탕 · 진한 주홍 강조 · 흰 막대'],
   ['berry', '베리 시안', '연한 자줏빛 바탕 · 진한 베리색 강조 · 흰 막대'],
   ['cream', '크림 시안', '부드러운 아이보리 바탕 · 짙은 남색 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
@@ -57,6 +58,7 @@ const OPTS = [
   ['bd', '대화창 뒤 배경', [['normal', '보통'], ['blur', '흐리게'], ['clear', '투명하게']], 'normal'],
   ['ttl', '홈 제목 크기', [['normal', '보통'], ['small', '작게'], ['large', '크게']], 'normal'],
   ['thr', '썸네일 모서리', [['normal', '보통'], ['square', '각지게'], ['round', '더 둥글게']], 'normal'],
+  ['hw', '홈 화면 너비', [['wide', '넓게'], ['narrow', '가운데로 좁게']], 'wide'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -129,7 +131,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -436,6 +438,12 @@ body.dv-berry #home{background:#f6eef4}
 .dvpv-berry{background:#f6eef4!important}.dvpv-berry i{background:#fff!important;border:1px solid #ecd6e3}.dvpv-berry i.d{background:#9b2d6e!important}
 body.do-thr-square #mapList .cprev{border-radius:3px!important}
 body.do-thr-round #mapList .cprev{border-radius:26px!important}
+body.dv-sunset{--bg:#fdf1ea;--blue:#d9480f;--blue-soft:#fde3d6}
+body.dv-sunset #stage{background-color:#fff8f3!important;background-image:radial-gradient(circle,#f3d2c0 1.1px,transparent 1.3px)!important}
+body.dv-sunset :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #f5d8c8!important;box-shadow:0 2px 10px #d9480f17!important}
+body.dv-sunset #home{background:linear-gradient(170deg,#fde2d4 0%,#fdf1ea 45%,#f6ecf6 100%)}
+.dvpv-sunset{background:linear-gradient(170deg,#fde2d4,#f6ecf6)!important}.dvpv-sunset i{background:#fff!important;border:1px solid #f5d8c8}.dvpv-sunset i.d{background:#d9480f!important}
+body.do-hw-narrow #home{padding-left:max(0px,calc((100vw - 960px)/2))!important;padding-right:max(0px,calc((100vw - 960px)/2))!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
