@@ -27,6 +27,7 @@ const DV = [
   ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['slate', '슬레이트 시안', '차분한 청회색 바탕 · 짙은 청회색 강조 · 흰 막대'],
   ['sage', '세이지 시안', '차분한 회녹색 바탕 · 짙은 세이지 강조 · 흰 막대'],
+  ['cream', '크림 시안', '부드러운 아이보리 바탕 · 짙은 남색 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
   ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
@@ -51,6 +52,7 @@ const OPTS = [
   ['sb', '스크롤 막대', [['normal', '보통'], ['thin', '얇게'], ['hide', '숨기기']], 'normal'],
   ['stg', '지도 바탕 색', [['auto', '지도 따라'], ['white', '흰색'], ['warm', '종이색'], ['cool', '차가운 회색']], 'auto'],
   ['hbg', '홈 화면 바탕', [['auto', '시안 따라'], ['white', '흰색'], ['grad', '그러데이션']], 'auto'],
+  ['bd', '대화창 뒤 배경', [['normal', '보통'], ['blur', '흐리게'], ['clear', '투명하게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -123,7 +125,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -405,6 +407,13 @@ body.dv-sage #home{background:#eaefe8}
 body.do-hbg-white #home{background:#ffffff!important}
 body.do-hbg-grad #home{background:linear-gradient(160deg,var(--blue-soft,#e9e8ff) 0%,var(--bg,#f4f4f7) 55%,#ffffff 100%)!important}
 body.dv-dark.do-hbg-white #home{background:#1e1e22!important}
+body.dv-cream{--bg:#fbf8ef;--blue:#2f3e6b;--blue-soft:#e4e7f1}
+body.dv-cream #stage{background-color:#fdfbf5!important;background-image:radial-gradient(circle,#e3dcc6 1.1px,transparent 1.3px)!important}
+body.dv-cream :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #ece4cf!important;box-shadow:0 2px 8px #2f3e6b14!important}
+body.dv-cream #home{background:#fbf8ef}
+.dvpv-cream{background:#fbf8ef!important}.dvpv-cream i{background:#fff!important;border:1px solid #ece4cf}.dvpv-cream i.d{background:#2f3e6b!important}
+body.do-bd-blur dialog::backdrop{background:#0003!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.do-bd-clear dialog::backdrop{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
