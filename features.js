@@ -303,7 +303,8 @@ body.dv-dark #gSync.gchip span{color:#A1A1AA}`;
   const st3 = document.createElement('style'); st3.id = 'ftStyle3';
   st3.textContent = `#minimap .mmo{position:absolute;top:3px;min-height:0;width:22px;height:22px;padding:0;border-radius:11px;font-size:11px;color:var(--mut,#6b6b72);background:#fffc;border:0;cursor:pointer;display:grid;place-items:center}
 #minimap .mmo[data-o="side"]{left:3px}#minimap .mmo[data-o="size"]{left:28px}
-body.mm-left #minimap{right:auto!important;left:14px}
+body.mm-left #minimap:not(.umoved){right:auto!important;left:14px!important}
+body.mm-right #minimap:not(.umoved){left:auto!important;right:14px!important}
 body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
   document.head.append(st3);
   function mmApply() {
@@ -311,14 +312,14 @@ body.dv-dark #minimap .mmo{background:#2c2c34cc;color:#A1A1AA}`;
     const o = ls.get('miniPos') || {}, [w, h] = MM[o.s] || MM.m, cv = m.querySelector('canvas');
     if (o.s && o.s !== 'm') { m.style.width = cv.style.width = w + 'px'; m.style.height = cv.style.height = h + 'px'; }
     else { m.style.width = m.style.height = cv.style.width = cv.style.height = ''; }
-    document.body.classList.toggle('mm-left', o.side === 'l');
-    const sb = m.querySelector('[data-o="side"]'); if (sb) sb.title = o.side === 'l' ? '미니맵을 오른쪽으로' : '미니맵을 왼쪽으로';
+    document.body.classList.toggle('mm-left', o.side === 'l'); document.body.classList.toggle('mm-right', o.side === 'r');
+    const sb = m.querySelector('[data-o="side"]'); if (sb) sb.title = '미니맵을 반대쪽으로';
     const zb = m.querySelector('[data-o="size"]'); if (zb) zb.title = '미니맵 크기: ' + ({s: '작게', l: '크게'}[o.s] || '보통') + ' (누르면 바꿈)';
     if (typeof drawMini === 'function') drawMini();
   }
   function mmSet(k) {
     const o = ls.get('miniPos') || {};
-    if (k === 'side') o.side = o.side === 'l' ? 'r' : 'l';
+    if (k === 'side') { const m = document.getElementById('minimap'), r = m.getBoundingClientRect(); o.side = r.left + r.width / 2 < innerWidth / 2 ? 'r' : 'l'; }
     else o.s = {s: 'm', m: 'l', l: 's'}[o.s || 'm'];
     ls.set('miniPos', o); mmApply();
     if (typeof toast === 'function') toast(k === 'side' ? (o.side === 'l' ? '미니맵을 왼쪽에 둡니다' : '미니맵을 오른쪽에 둡니다') : '미니맵 크기: ' + ({s: '작게', l: '크게'}[o.s] || '보통'));
