@@ -1115,6 +1115,15 @@ body.ui-dark :is(dialog,#noteFly,#toast) :is(h4,h5,small,.hint,label){color:var(
 #firstHint b{color:var(--ink);font-weight:600}
 #firstHint[hidden]{display:none}
 @media (max-width:420px){#firstHint{font-size:13px;padding:9px 14px}}
+
+/* ===== v3.25 묶음3: 노드 최대 폭 (M16) · 마감 날짜 색 (M9) ===== */
+/* M16: 주제 최대 폭 200pt, 휴대폰처럼 화면 60%가 더 좁으면 그쪽 (사용자가 폭을 직접 정한 주제는 그대로) */
+.node:not(.d0){max-width:min(200px,60vw)}
+/* M9: 날짜 캡션은 보조 글자색, 지난 마감만 빨강(대비 4.5 이상), 오늘 마감은 강조색. 앞 규칙이 #editor 회색에 가려 빨강이 안 보이던 문제도 고침 */
+#editor .node .dbadge span{color:var(--mut)!important}
+#editor .node .dbadge span.due{color:var(--red,#C23036)!important;font-weight:600}
+#editor .node .dbadge span.today{color:var(--blue-text,#4A48C4)!important;font-weight:600}
+#editor .node .dbadge .ok{color:#1E7B34!important}
 </style>
 </head>
 <body>

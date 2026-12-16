@@ -65,7 +65,7 @@ function badgeHTML(n) {
   const today = ymdL(new Date());
   let h = '';
   if (n.ds) h += `<span>▷ ${mdL(n.ds)}${n.dt ? ' ' + n.dt : ''}</span>`;
-  if (n.de) h += `<span class="${!n.dd && n.de <= today ? 'due' : ''}">⚑ ${mdL(n.de)}</span>`;
+  if (n.de) h += `<span class="${n.dd ? '' : n.de < today ? 'due' : n.de === today ? 'today' : ''}">⚑ ${mdL(n.de)}</span>`; // v3.25 M9: 지난 마감만 빨강, 오늘은 강조색
   if (n.dd) h += '<span class="ok">✓ 완료</span>';
   return h;
 }
