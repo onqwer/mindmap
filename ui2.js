@@ -389,3 +389,17 @@ if (typeof fit === 'function') {
   btn.onclick = pick;
   if (typeof COMMANDS !== 'undefined') COMMANDS.push(['노드 링크 걸기…', '', '링크 연결 다른 주제 지도 바로가기', () => pick(), () => !!cur?.nodes[sel]]);
 }
+
+/* ---------- v3.25 M15 오류 안내 1단계: 오프라인이 되면 회색 정보 띠 (i), 닫기 가능·8초 뒤 저절로 사라짐 ---------- */
+{
+  const show = () => {
+    if (!cur || $('editor').hidden || $('offHint')) return;
+    const h = document.createElement('div'); h.id = 'offHint'; h.setAttribute('role', 'status');
+    h.innerHTML = '<svg class="gic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>인터넷이 끊겼어요. 고친 내용은 이 기기에 저장되고, 연결되면 동기화해요.</span><button type="button" aria-label="닫기">닫기</button>';
+    h.querySelector('button').onclick = () => h.remove();
+    $('editor').appendChild(h); setTimeout(() => h.remove(), 8000);
+  };
+  window.addEventListener('offline', show);
+  window.addEventListener('online', () => $('offHint')?.remove());
+  window.addEventListener('hashchange', () => setTimeout(() => { if (!navigator.onLine) show(); }, 400));
+}

@@ -1194,6 +1194,12 @@ dialog.sendDlg p{margin:0 0 14px;color:var(--mut)!important;font-size:14px}
 dialog.nlDlg{width:min(92vw,420px)}
 dialog.nlDlg p{margin:0 0 12px;color:var(--mut)!important;font-size:14px}
 dialog.nlDlg select,dialog.nlDlg input[type=search]{width:100%;height:44px;margin-bottom:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff);color:var(--ink);font-size:15px;box-sizing:border-box}
+
+/* ===== v3.25 묶음12: 오류 안내 1단계 정보 띠 (M15) — 회색, 위 막대 바로 아래 ===== */
+#offHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);z-index:40;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:16px;background:#ECEDF1;color:#2E3038;font-size:14px;line-height:20px}
+#offHint button{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(27,29,36,.08);color:#2E3038;font-size:14px;cursor:pointer}
+body.ui-dark #offHint{background:#2E3038;color:#ECEDF1}
+body.ui-dark #offHint button{background:rgba(236,237,240,.12);color:#ECEDF1}
 </style>
 </head>
 <body>
