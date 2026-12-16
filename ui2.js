@@ -247,3 +247,60 @@ if (typeof fit === 'function') {
   if (typeof COMMANDS !== 'undefined') COMMANDS.push(['다른 지도로 보내기…', '', '복사 이동 옮기기 다른 맵 지도 보내기', () => sendTo(), () => !!cur?.nodes[sel] && sel !== cur.root]);
   window.addEventListener('hashchange', () => $('sendHint')?.remove());
 }
+
+/* ---------- v3.25 M13: 자동 기록 — 지도마다 최근 20개 · 30일 보관 (이 기기 IndexedDB 'mm-hist'), [바뀐 기록] 패널 ---------- */
+{
+  const KEEP = 20, DAYS = 30, GAP = 10 * 60e3; // 같은 지도는 10분에 한 번까지 (가지 지우기 직전은 언제나)
+  let hdb = null;
+  const openH = () => hdb || (hdb = new Promise((res, rej) => { const r = indexedDB.open('mm-hist', 1); r.onupgradeneeded = () => r.result.createObjectStore('h', {keyPath: 'id'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const hx = (m, f) => openH().then(db => new Promise((res, rej) => { const t = db.transaction('h', m), q = f(t.objectStore('h')); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }));
+  const getList = async id => ((await hx('readonly', s => s.get(id)).catch(() => null))?.list || []).filter(r => Date.now() - r.t < DAYS * 864e5);
+  const lastT = new Map(); // 지도별 마지막 기록 시각 (저장할 때마다 DB를 읽지 않게)
+  async function record(why, force) {
+    if (!cur) return; const id = cur.id;
+    if (!force && lastT.has(id) && Date.now() - lastT.get(id) < GAP) return;
+    const data = snap(), n = Object.keys(cur.nodes).length;
+    const list = await getList(id); lastT.set(id, list[0]?.t || 0);
+    if (!force && list[0] && Date.now() - list[0].t < GAP) return;
+    if (list[0]?.data === data) return;
+    list.unshift({t: Date.now(), why, n, data}); lastT.set(id, list[0].t);
+    await hx('readwrite', s => s.put({id, list: list.slice(0, KEEP)})).catch(() => {});
+  }
+  window.recordHistory = record;
+  // 가지(하위 주제가 있는 주제)를 지우기 직전에 기록
+  if (typeof delNode === 'function') { const _d = delNode; delNode = function (id) { const n = cur?.nodes[id]; if (n && id !== cur.root && subtree(id).length > 1) record(`'${(n.t || '주제').split('\n')[0].slice(0, 20)}' 가지 지우기 직전`, true); return _d.apply(this, arguments); }; }
+  // 지도를 열 때와 고치는 중에도 10분에 한 번
+  window.addEventListener('hashchange', () => setTimeout(() => { if (cur && !$('editor').hidden) record('지도를 연 때'); }, 500));
+  if (typeof save === 'function') { const _s = save; save = function () { const r = _s.apply(this, arguments); if (cur) record('고치는 중'); return r; }; }
+
+  const panel = document.createElement('aside'); panel.id = 'histPanel'; panel.hidden = true; panel.setAttribute('aria-label', '바뀐 기록');
+  $('editor').appendChild(panel);
+  const fmt = t => { const d = new Date(t), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const day = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+    return (day === 0 ? '오늘 ' : day === 1 ? '어제 ' : `${d.getMonth() + 1}월 ${d.getDate()}일 `) + hm; };
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  let shown = [];
+  async function openHist() {
+    if (!cur) return; $('moreMenu').hidden = true;
+    shown = await getList(cur.id);
+    panel.innerHTML = `<div class="hpHead"><b>바뀐 기록</b><button data-h="close">닫기</button></div>
+      <p class="hpSub">줄을 누르면 그 시점으로 되돌릴 수 있어요</p>
+      <div class="hpRow"><span>되돌리기 단계</span><small>${undoS.length}단계 · 이 지도 100단계까지</small></div>
+      <div class="hpRow"><span>자동 기록</span><small>최근 ${KEEP}개 · ${DAYS}일 보관</small></div>
+      ${shown.length ? shown.map((r, i) => `<button class="hpItem" data-hi="${i}"><svg class="gic" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span><b>${fmt(r.t)} · 자동</b><small>${escH(r.why)} · 주제 ${r.n}개</small></span></button>`).join('')
+        : '<p class="hpEmpty">아직 자동 기록이 없어요. 지도를 고치면 10분마다, 가지를 지우기 직전에는 바로 남겨요.</p>'}
+      <p class="hpFoot">기록은 이 기기에 저장돼요. 다시 열어도 남아요.</p>`;
+    panel.hidden = false;
+  }
+  panel.addEventListener('click', async e => {
+    if (e.target.closest('[data-h="close"]')) { panel.hidden = true; return; }
+    const b = e.target.closest('[data-hi]'); if (!b) return;
+    const r = shown[+b.dataset.hi]; if (!r || !cur) return;
+    if (!(await askDlg({title: '이 시점으로 되돌릴까요?', msg: `${fmt(r.t)} 모습(주제 ${r.n}개)으로 바꿉니다. 지금 모습은 되돌리기(Ctrl+Z)로 다시 돌아올 수 있어요.`, buttons: [{label: '취소'}, {label: '되돌리기', value: true, kind: 'pri'}]}))) return;
+    finishEdit(true); await record('기록으로 되돌리기 직전', true); mark(); restore(r.data); panel.hidden = true; toast('기록한 시점으로 되돌렸어요');
+  });
+  window.addEventListener('hashchange', () => { panel.hidden = true; });
+  { const b = document.createElement('button'); b.id = 'mHist'; b.textContent = '바뀐 기록'; b.onclick = openHist; $('mKeys').before(b); }
+  if (typeof COMMANDS !== 'undefined') COMMANDS.push(['바뀐 기록 (자동 기록)', '', '기록 버전 되돌리기 history 복원', () => openHist()]);
+  window.openHistory = openHist;
+}

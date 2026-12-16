@@ -1167,6 +1167,23 @@ dialog.sendDlg p{margin:0 0 14px;color:var(--mut)!important;font-size:14px}
 #sendHint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sendHint button{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#F2F3F5;font-size:14px;cursor:pointer}
 #sendHint button[data-s="x"]{background:none;color:#C4C7CE}
+
+/* ===== v3.25 묶음9: 바뀐 기록 패널 (M13) — 가로: 오른쪽 패널, 좁은 화면: 아래 시트 ===== */
+#histPanel{position:absolute;z-index:45;top:calc(env(safe-area-inset-top) + 76px);right:12px;bottom:12px;width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:22px;background:var(--panel,#fff);box-shadow:0 8px 32px rgba(17,20,28,.16);overflow:auto;color:var(--ink)}
+#histPanel[hidden]{display:none}
+@media (max-width:640px),(orientation:portrait) and (max-width:900px){#histPanel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62vh;border-radius:22px 22px 0 0;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}}
+#histPanel .hpHead{display:flex;align-items:center;justify-content:space-between}
+#histPanel .hpHead b{font-size:20px;font-weight:600}
+#histPanel .hpHead button{height:36px;padding:0 12px;border:0;background:none;color:var(--blue-text,var(--blue));font-size:15px;font-weight:600;cursor:pointer}
+#histPanel .hpSub{margin:0 0 8px;font-size:13px;color:var(--mut)}
+#histPanel .hpRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+#histPanel .hpRow small{font-weight:400;font-size:13px;color:var(--mut)}
+#histPanel .hpItem{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;border-radius:14px;background:var(--press,rgba(27,29,36,.06));color:var(--ink);text-align:left;cursor:pointer}
+#histPanel .hpItem span{display:flex;flex-direction:column;gap:2px}
+#histPanel .hpItem b{font-size:15px;font-weight:600}
+#histPanel .hpItem small{font-size:13px;color:var(--mut)}
+#histPanel .hpEmpty{margin:12px 0;font-size:14px;line-height:21px;color:var(--mut)}
+#histPanel .hpFoot{margin-top:auto;padding-top:12px;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
