@@ -103,8 +103,8 @@ setMini(miniOn);
 mini.querySelector('.mmx').onclick = () => setMini(false);
 function drawMini() {
   if (!miniOn || !cur) return;
-  const W = 200, H = 130, dpr = devicePixelRatio || 1;
-  if (miniCv.width !== W * dpr) { miniCv.width = W * dpr; miniCv.height = H * dpr; }
+  const W = miniCv.clientWidth || 200, H = miniCv.clientHeight || 130, dpr = devicePixelRatio || 1;
+  if (miniCv.width !== W * dpr || miniCv.height !== H * dpr) { miniCv.width = W * dpr; miniCv.height = H * dpr; }
   const ctx = miniCv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const content = bounds(), vp = viewportWorld();
