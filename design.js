@@ -24,6 +24,7 @@ const DV = [
   ['coral', '산호 시안', '연한 산호색 바탕 · 주황빛 강조 · 흰 막대'],
   ['sand', '모래 시안', '연한 베이지 바탕 · 올리브 강조 · 흰 막대'],
   ['ocean', '바다 시안', '연한 청록 바탕 · 청록 강조 · 흰 막대'],
+  ['peach', '복숭아 시안', '연한 살구 바탕 · 주황빛 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
   ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
 ];
@@ -43,6 +44,7 @@ const OPTS = [
   ['grid', '지도 바탕 무늬', [['auto', '지도 따라'], ['dot', '점'], ['line', '모눈'], ['none', '없음']], 'auto'],
   ['dlg', '대화창 위치', [['center', '가운데'], ['sheet', '아래에서 올라오게']], 'center'],
   ['toast', '알림 위치', [['top', '위'], ['bottom', '아래']], 'top'],
+  ['txtw', '메뉴 글자 굵기', [['normal', '보통'], ['bold', '굵게']], 'normal'],
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
@@ -115,7 +117,7 @@ dlg.addEventListener('click', e => {
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
 COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
-for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트', () => setOpt(k, v)]);
+for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
 /* 3) 모양 */
@@ -358,6 +360,12 @@ body.dv-glass #home{background:linear-gradient(135deg,#eef2fb 0%,#f5eefa 55%,#ee
 body.dv-glass dialog{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .dvpv-glass{background:linear-gradient(135deg,#e4e9f8,#efe4f6)!important}.dvpv-glass i{background:#ffffff8c!important;border:1px solid #fff}.dvpv-glass i.d{background:#5b6cff!important}
 body.do-toast-bottom #toast{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important}
+body.dv-peach{--bg:#fdf0e8;--blue:#e0703a;--blue-soft:#fbe0d0}
+body.dv-peach #stage{background-color:#fff6f0!important;background-image:radial-gradient(circle,#f3cdb6 1.1px,transparent 1.3px)!important}
+body.dv-peach :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #f4d6c4!important;box-shadow:0 2px 8px #e0703a1f!important}
+body.dv-peach #home{background:#fdf0e8}
+.dvpv-peach{background:#fdf0e8!important}.dvpv-peach i{background:#fff!important;border:1px solid #f4d6c4}.dvpv-peach i.d{background:#e0703a!important}
+body.do-txtw-bold :is(.menu,dialog,#home,.island,#rail,.subbar,#toast) :is(button,span,div,label,a,p,li,b,h1,h2,h3,h4){font-weight:650!important}
 `;
 document.head.appendChild(st);
 applyDV(); applyOpt();
