@@ -666,3 +666,41 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     const sep2 = document.createElement('div'); sep2.className = 'nbSep'; box.insertBefore(sep2, del);
   }
 }
+
+/* ===== v3.25 A6: 집중 보기 — 고른 가지(와 거기까지 오는 길)만 보이게, 띠에서 [끝내기] ===== */
+{
+  let focusId = null, keep = new Set();
+  const calc = () => {
+    keep = new Set(); if (!focusId || !cur?.nodes[focusId]) { focusId = null; return; }
+    subtree(focusId).forEach(id => keep.add(id));
+    let p = cur.nodes[focusId].p; while (p && cur.nodes[p]) { keep.add(p); p = cur.nodes[p].p; }
+  };
+  const _dl = drawLinks;
+  drawLinks = function () {
+    if (!focusId) return _dl.apply(this, arguments);
+    const off = [];
+    for (const id of Object.keys(cur.nodes)) if (!keep.has(id)) { const inf = INF.get(id); if (inf && !inf.hid) { inf.hid = true; off.push(inf); } }
+    try { return _dl.apply(this, arguments); } finally { off.forEach(i => { i.hid = false; }); }
+  };
+  const paint = () => { for (const [id, el] of els) el.classList.toggle('fhide', !!focusId && !keep.has(id)); };
+  const band = () => {
+    let b = $('focusBand');
+    if (!focusId) { b?.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'focusBand'; b.setAttribute('role', 'status'); $('editor').appendChild(b); b.addEventListener('click', e => { if (e.target.closest('[data-fx]')) stop(); }); }
+    const n = cur.nodes[focusId]; b.innerHTML = `<span>집중 보기 · '${esc((n.t || '').split('\n')[0] || '빈 주제')}' 가지만 보여요</span><button data-fx="1">끝내기</button>`;
+  };
+  function start(id) {
+    id = id || sel; if (!cur?.nodes[id]) return toast('먼저 주제를 고르세요');
+    if (id === cur.root) return toast('중심 주제는 이미 전체예요. 가지를 골라 주세요');
+    finishEdit(true); focusId = id; calc(); $('editor').classList.add('focusing'); render(); band();
+    const b = unionBox([...subtree(id)].map(elemBox).filter(Boolean)); if (b) flyTo(viewFor(b, {maxK: 1.6}));
+  }
+  function stop() { if (!focusId) return; focusId = null; keep.clear(); $('editor').classList.remove('focusing'); render(); band(); }
+  const _r = render; render = function () { if (focusId) calc(); const r = _r.apply(this, arguments); paint(); if (focusId) band(); else $('focusBand')?.remove(); return r; };
+  window.addEventListener('hashchange', stop);
+  document.addEventListener('keydown', e => { if (focusId && e.key === 'Escape' && !editing && !document.querySelector('dialog[open]')) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);
+  COMMANDS.push(['집중 보기 (고른 가지만)', '', '포커스 집중 가지만 보기 focus', () => start(), () => cur?.nodes[sel] && sel !== cur.root]);
+  const box = $('nbDel')?.parentElement;
+  if (box) { const b = document.createElement('button'); b.id = 'nbFocus'; b.textContent = '집중 보기'; b.onclick = () => start(); box.insertBefore(b, $('nbCopyM') || $('nbDel')); }
+  window.focusBranch = start; window.endFocus = stop;
+}

@@ -1283,6 +1283,12 @@ body.ui-dark .impWarn{background:#3A2A12;color:#FFD9A0}
 .nicg small{display:block;font-size:11px;color:var(--mut);margin:0 0 3px 2px}
 /* ===== v3.25 묶음23: 주제 ⋯ 메뉴 복사·복제 묶음 ===== */
 #nbMoreFly .nbSep{height:1px;background:var(--line2,#e5e5ea);margin:4px 6px}
+/* ===== v3.25 묶음24: 집중 보기 (A6) ===== */
+.node.fhide{visibility:hidden!important;pointer-events:none!important}
+#editor.focusing .item,#editor.focusing #inkLayer,#editor.focusing #ainkLayer,#editor.focusing #edges{opacity:.08;pointer-events:none}
+#focusBand{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:13;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:#2b2f36ee;color:#fff;font-size:14px;box-shadow:0 4px 14px #0003;max-width:calc(100% - 24px)}
+#focusBand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#focusBand button{flex:none;border:0;border-radius:999px;background:#fff;color:#1d1d1f;min-height:32px;padding:0 14px;font-weight:600}
 </style>
 </head>
 <body>
