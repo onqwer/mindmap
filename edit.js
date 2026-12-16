@@ -315,6 +315,7 @@ function pastePreview(tree, target) {
     else if (l === 'ok') end(true); else if (l === 'no') end(false);
   });
 }
+window.pastePreview = pastePreview; window.parseOutline = parseOutline; // v3.41.3 화면 점검용
 function pasteText(txt) {
   const t = txt.trim(); if (!t) return;
   const target = !msel.size && cur.nodes[sel] ? sel : null;

@@ -125,7 +125,7 @@ if (on) {
   const run = () => { try {
     if ((t === 'paste' || t === 'drag') && !(cur && !$('editor').hidden)) { if (++tries < 40) setTimeout(run, 250); return; }
     if (t === 'quota' || t === 'fail') { gErrCode = t === 'quota' ? 'quota' : 'net'; gErr = t === 'quota' ? '구글 드라이브 공간이 꽉 찼어요' : '연결이 끊겼어요'; window.failSheet?.(); }
-    if (t === 'paste' && cur) pastePreview(parseOutline('- 여행 준비\n  - 항공권\n  - 숙소\n  - 환전\n- 할 일\n  - 짐 싸기\n- 예산'), null);
+    if (t === 'paste' && cur) window.pastePreview(window.parseOutline('- 여행 준비\n  - 항공권\n  - 숙소\n  - 환전\n- 할 일\n  - 짐 싸기\n- 예산'), null);
     if (t === 'drag' && cur) {
       const ids = Object.keys(cur.nodes).filter(id => cur.nodes[id].p && cur.nodes[cur.nodes[id].p]?.p);
       const a = ids[0], b = Object.keys(cur.nodes).find(id => cur.nodes[id].p === cur.root && id !== cur.nodes[a].p);
