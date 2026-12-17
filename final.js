@@ -569,3 +569,12 @@ body.ui-dark #colorFly .cxLab{color:#B4B4BE}body.ui-dark #colorFly .cxCur{color:
   });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) CF.addEventListener(ev, () => { clearTimeout(lpT); lpT = 0; });
 })();
+
+/* v3.80.1: 휴대폰 화면에서 미니맵이 지도를 크게 가리지 않게 크기 상한 (크게 골라도 휴대폰에선 보통 이하) */
+(() => {
+  const st = document.createElement('style'); st.id = 'fnMiniCap';
+  st.textContent = `@media (max-width:560px){#minimap{max-width:160px!important;max-height:104px!important}#minimap canvas{max-width:160px!important;max-height:104px!important}}
+@media (max-height:640px) and (min-width:561px){#minimap{max-width:200px!important;max-height:130px!important}#minimap canvas{max-width:200px!important;max-height:130px!important}}`;
+  document.head.append(st);
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (typeof drawMini === 'function') drawMini(); }, 150); });
+})();
