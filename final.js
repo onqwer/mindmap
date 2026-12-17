@@ -574,7 +574,7 @@ body.ui-dark #colorFly .cxLab{color:#B4B4BE}body.ui-dark #colorFly .cxCur{color:
 (() => {
   const st = document.createElement('style'); st.id = 'fnMiniCap';
   st.textContent = `@media (max-width:560px){#minimap{max-width:160px!important;max-height:104px!important}#minimap canvas{max-width:160px!important;max-height:104px!important}}
-#dvDlg .dvfoot{position:sticky;bottom:0;z-index:2;background:inherit;margin:14px -20px 0;padding:10px 20px;border-top:1px solid #0000001a}
+#dvDlg .dvfoot{position:sticky;bottom:-24px;z-index:2;background:inherit;margin:14px -20px -24px;padding:10px 20px 34px;border-top:1px solid #0000001a}
 @media (max-height:640px) and (min-width:561px){#minimap{max-width:200px!important;max-height:130px!important}#minimap canvas{max-width:200px!important;max-height:130px!important}}`;
   document.head.append(st);
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (typeof drawMini === 'function') drawMini(); }, 150); });
