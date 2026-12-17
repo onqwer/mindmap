@@ -94,6 +94,9 @@ const OPTS = [
   ['nmw', '새 마인드맵 단추 글자', [['bold', '굵게'], ['normal', '보통']], 'bold'],
   ['hbw', '홈 위 단추 글자', [['bold', '굵게'], ['normal', '보통']], 'bold'],
   ['hmb', '홈 화면 추가 안내·저장 공간', [['off', '숨기기'], ['on', '보이기']], 'off'],   // v3.76 시안 C6
+  ['qa1', '주제 옆 ＋ 단추', [['multi', '방향마다'], ['one', '하나만(자리 미리보기)']], 'multi'],   // v3.79 최종 24번
+  ['cpop', '색 고르기 창', [['now', '지금처럼'], ['rich', '지금 색·최근 색·이 지도 색 함께']], 'now'],   // v3.79 최종 22번
+  ['lay2', '자동 정렬 방식', [['now', '지금처럼'], ['calm', '옮긴 주제 기억·쓰는 동안 멈춤']], 'now'],   // v3.79 최종 27·20번
 ];
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {

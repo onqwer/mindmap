@@ -137,7 +137,7 @@ body.ui-dark .ntBand .ntAct{background:transparent}
   }, 300));
 })();
 
-/* v3.79 최종 17번: 설정 › 저장 공간(보호·사용량·사진 많은 지도·밀린 저장·안내띠 다시 보기·백업), 밀린 저장 바로 처리, 단축키 ⌘/ */
+/* v3.79 최종 17번: 설정 › 저장 공간(보호·사용량·사진 많은 지도·밀린 저장·안내띠 다시 보기·백업), 밀린 저장 바로 처리 */
 (() => {
   const st = document.createElement('style');
   st.textContent = `.askDlg p{white-space:pre-line}
@@ -200,12 +200,7 @@ body.ui-dark #stDlg{background:#24242C;color:#ECECF1}body.ui-dark #stDlg .stRow 
     }
   });
   new MutationObserver(() => { const s = $('hmStore'); if (s && !s.querySelector('#hmMore')) { const b = document.createElement('button'); b.id = 'hmMore'; b.textContent = '자세히'; b.onclick = openStore; s.append(b); } }).observe(document.body, {childList: true, subtree: true});
-  // 단축키 ⌘/ (Ctrl+/) 개요 목록 열고 닫기. ⌘W·T·N·L은 브라우저에 맡김
-  document.addEventListener('keydown', e => {
-    if (!(e.metaKey || e.ctrlKey) || e.key !== '/' || !cur || $('editor').hidden || document.querySelector('dialog[open]')) return;
-    if (e.target.matches?.('input,textarea,[contenteditable="true"]')) return;
-    e.preventDefault(); if (typeof setLayers === 'function') setLayers(!layersOn);
-  });
+  // 단축키: Tab 하위 · Enter 같은 단계 · Space 글 고치기 · ⌘0 맞추기 · ⌘/ 단축키 목록은 app.js에 이미 있음. ⌘W·T·N·L은 쓰지 않음(브라우저 몫)
 })();
 
 /* v3.79 최종 15번: 펜이 닿으면 '펜만 쓰기' 자동 켜짐(손가락=지도 이동), [손으로 쓰기] 임시 단추, 펜 15분 안 쓰면 꺼짐.
@@ -333,4 +328,244 @@ body.ui-dark :is(.lpHead small,.bringList small,.fmNote,.foldSec,#histDlg .tsub,
 body.ui-dark :is(#findIn,#lyIn)::placeholder{color:#B4B4BE}body.ui-dark #findCnt{color:#D4D4DC}
 #ftTool.fm .fmNote{color:#fff}`;
   document.head.append(st);
+})();
+
+/* v3.79 최종 24번: 디자인 옵션 '주제 옆 ＋ 단추: 하나만' — 가지 방향 ＋ 하나, 누르거나 올리면 들어갈 자리를 점선으로 미리 보여 줌 */
+(() => {
+  const one = () => document.body.classList.contains('do-qa1-one');
+  if (typeof qaDirs === 'function') {
+    const orig = qaDirs;
+    qaDirs = function () {
+      const r = orig.apply(this, arguments);
+      if (!one() || !cur?.nodes[sel]) return r;
+      const lay = layOf();
+      if (lay === 'down') return ['b'];
+      if (NEWLAYS.includes(lay)) return ['r'];
+      const side = sel === cur.root ? 1 : (INF.get(sel)?.side || 1);
+      return [side < 0 ? 'l' : 'r'];
+    };
+  }
+  const st = document.createElement('style');
+  st.textContent = `#qaGhost{position:absolute;z-index:4;width:84px;height:32px;border:2px dashed var(--blue,#5856d6);border-radius:10px;background:color-mix(in srgb,var(--blue,#5856d6) 8%,transparent);pointer-events:none}#qaGhost[hidden]{display:none}`;
+  document.head.append(st);
+  document.addEventListener('DOMContentLoaded', () => {
+    const qa = $('qadd'), ED = $('editor'); if (!qa || !ED) return;
+    const g = document.createElement('div'); g.id = 'qaGhost'; g.hidden = true; ED.append(g);
+    const show = btn => {
+      if (!one() || !cur?.nodes[sel]) return;
+      const E = ED.getBoundingClientRect(), b = btn.getBoundingClientRect(), cx = b.left + b.width / 2 - E.left, cy = b.top + b.height / 2 - E.top, d = btn.dataset.q;
+      const [x, y] = d === 'l' ? [cx - 24 - 84, cy - 16] : d === 'b' ? [cx - 42, cy + 22] : d === 't' ? [cx - 42, cy - 22 - 32] : [cx + 24, cy - 16];
+      g.style.left = Math.round(x) + 'px'; g.style.top = Math.round(y) + 'px'; g.hidden = false;
+    };
+    const hide = () => { g.hidden = true; };
+    qa.addEventListener('pointerover', e => { const b = e.target.closest('[data-q]'); if (b) show(b); });
+    qa.addEventListener('pointerdown', e => { const b = e.target.closest('[data-q]'); if (b) show(b); }, true);
+    qa.addEventListener('pointerout', hide); qa.addEventListener('click', hide, true);
+    document.getElementById('stage')?.addEventListener('pointerdown', hide, true);
+  });
+})();
+
+/* v3.79 최종 27·20번: 디자인 옵션 '자동 정렬 방식: 옮긴 주제 기억·쓰는 동안 멈춤'
+   - 자동 정렬은 그대로 두고, 손으로 옮긴 주제만 그 자리를 기억(원래 자리에 점선 그림자) · [자동으로 다시 정렬]로 모두 풀기
+   - 글을 쓰는 동안(펜 손글씨 입력 포함)은 다시 배치하지 않고, 손을 뗀 뒤 1초에 다시 배치 */
+(() => {
+  const calm = () => document.body.classList.contains('do-lay2-calm');
+  const pinOK = () => !NEWLAYS.includes(layOf()) && layOf() !== 'radial';
+  let lastIn = 0, relayT = 0;
+  document.addEventListener('input', e => { if (editing && e.target.closest?.('#nodes .tx')) lastIn = Date.now(); }, true);
+  const relaySoon = () => { clearTimeout(relayT); relayT = setTimeout(() => { if (!cur || !cur.auto) return; if (Date.now() - lastIn < 950) return relaySoon(); layoutAll(); position(); drawLinks(); }, 1000); };
+  const st = document.createElement('style');
+  st.textContent = `.pinShadow{position:absolute;left:0;top:0;border:1.5px dashed #8E8E96;border-radius:10px;pointer-events:none;opacity:.7}
+#pinReset{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line,#e2e2e6);background:#ffffffeb;font-size:12.5px;font-weight:600;color:var(--blue,#5856d6);white-space:nowrap}
+body.ui-dark #pinReset{background:#2c2c34eb;border-color:#3a3a44}`;
+  document.head.append(st);
+  let shadows = [];
+  function drawShadows() {
+    for (const s of shadows) s.remove(); shadows = [];
+    const layer = $('nodes'); const has = !!(cur && calm() && cur.auto && pinOK() && Object.values(cur.nodes).some(n => n.pin));
+    const btn = $('pinReset'); if (btn) btn.hidden = !has;
+    if (!has || !layer) return;
+    for (const n of Object.values(cur.nodes)) {
+      if (!n.pin || n._ax == null) continue; const s = sz.get(n.id) || {w: 80, h: 32};
+      const d = document.createElement('div'); d.className = 'pinShadow'; d.style.width = s.w + 'px'; d.style.height = s.h + 'px';
+      d.style.transform = `translate(${Math.round(n._ax - s.w / 2)}px,${Math.round(n._ay - s.h / 2)}px)`;
+      layer.prepend(d); shadows.push(d);
+    }
+  }
+  if (typeof layoutAll === 'function') {
+    const orig = layoutAll;
+    layoutAll = function () {
+      if (calm() && editing && Date.now() - lastIn < 1000) { relaySoon(); return; } // 쓰는 동안은 멈춤
+      const r = orig.apply(this, arguments);
+      if (!cur || !calm() || !pinOK()) return r;
+      const shift = (n, dx, dy) => { n.x += dx; n.y += dy; for (const k of (CH.get(n.id) || [])) shift(k, dx, dy); };
+      const walk = n => { if (n.pin) { n._ax = n.x; n._ay = n.y; shift(n, n.pin.x - n.x, n.pin.y - n.y); } for (const k of (CH.get(n.id) || [])) walk(k); };
+      try { for (const t of (typeof tops === 'function' ? tops() : [cur.nodes[cur.root]])) walk(t); } catch {}
+      return r;
+    };
+  }
+  if (typeof position === 'function') { const op = position; position = function () { const r = op.apply(this, arguments); try { drawShadows(); } catch {} return r; }; }
+  if (typeof dropNode === 'function') {
+    const od = dropNode;
+    dropNode = function (g) {
+      const n = cur?.nodes[g.nid];
+      if (!calm() || !n || g.target || !n.p || !cur.auto || !pinOK()) return od.apply(this, arguments);
+      window.clearGuides?.(); els.get(g.nid)?.classList.remove('dragging');
+      n.pin = {x: Math.round(n.x), y: Math.round(n.y)};
+      sel = g.nid; render(); save();
+      toast('옮긴 자리를 기억해요 · [자동으로 다시 정렬]로 되돌려요');
+    };
+  }
+  function resetPins() {
+    if (!cur) return; mark();
+    for (const n of Object.values(cur.nodes)) { delete n.pin; delete n._ax; delete n._ay; }
+    render(); save(); toast('자동으로 다시 정렬했어요');
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const grp = $('autoBtn')?.parentElement; if (!grp) return;
+    const b = document.createElement('button'); b.id = 'pinReset'; b.type = 'button'; b.hidden = true; b.textContent = '자동으로 다시 정렬';
+    b.onclick = resetPins; grp.after(b);
+    const place = () => { const r = grp.getBoundingClientRect(), E = $('editor').getBoundingClientRect(); b.style.cssText = `position:absolute;z-index:6;left:${Math.round(r.left - E.left)}px;top:${Math.round(r.bottom - E.top + 8)}px`; };
+    new ResizeObserver(place).observe(grp); addEventListener('resize', place); setTimeout(place, 500);
+  });
+  try { COMMANDS.push(['자동으로 다시 정렬 (옮긴 주제 기억 풀기)', '', '자동 정렬 고정 핀 위치 기억 다시', resetPins]); } catch {}
+})();
+
+/* v3.79 최종 21번: 설정 › 손동작(각각 끄기) · 되돌린 뒤 "'X' 추가를 되돌렸어요 · 다시 하기" 알림 */
+(() => {
+  const DEF = () => ({tap2: true, dblOnly: false, fit2: true, lasso: false, note: true}); // 올가미는 지금 앱처럼 꺼짐 기본(켜면 손가락 하나 끌기가 이동 대신 고르기)
+  const G = () => ({...DEF(), ...(ls.get('gest') || {})});
+  const ROWS = [['tap2', '두 손가락으로 톡: 되돌리기'], ['dblOnly', '두 손가락으로 두 번 톡 할 때만 되돌리기'], ['fit2', '두 손가락으로 두 번 톡: 화면에 맞추기'], ['lasso', '손가락으로 빈 곳 끌기: 여러 개 고르기(올가미)'], ['note', '되돌린 뒤 무엇을 되돌렸는지 알림']];
+  const st = document.createElement('style');
+  st.textContent = `#gsDlg{border:0;border-radius:20px;padding:20px;width:min(460px,calc(100vw - 24px));box-shadow:0 12px 40px #0004;box-sizing:border-box}
+#gsDlg::backdrop{background:#0004}#gsDlg h3{margin:0 0 4px;font-size:18px}#gsDlg p.sub{margin:0 0 10px;color:#5A5A64;font-size:13px}
+#gsDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line,#e2e2e6);font-size:14px}
+#gsDlg input{width:20px;height:20px;flex:none}#gsDlg .gsFoot{display:flex;justify-content:flex-end;margin-top:12px}#gsDlg .gsFoot button{min-height:40px;padding:0 18px;border-radius:12px}
+body.ui-dark #gsDlg{background:#24242C;color:#ECECF1}body.ui-dark #gsDlg p.sub{color:#B4B4BE}`;
+  document.head.append(st);
+  const dlg = document.createElement('dialog'); dlg.id = 'gsDlg'; document.body.append(dlg);
+  function openGest() {
+    const g = G();
+    dlg.innerHTML = '<h3>손동작</h3><p class="sub">이 기기에서만 적용돼요. 세 손가락 손동작은 쓰지 않아요.</p>' + ROWS.map(([k, l]) => `<label><span>${l}</span><input type="checkbox" data-g="${k}"${g[k] ? ' checked' : ''}></label>`).join('') + '<div class="gsFoot"><button class="pri" data-x>닫기</button></div>';
+    dlg.showModal();
+  }
+  dlg.addEventListener('change', e => { const k = e.target.dataset.g; if (!k) return; const g = G(); g[k] = e.target.checked; ls.set('gest', g); });
+  dlg.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === dlg) dlg.close(); });
+  dlg.addEventListener('keydown', e => e.stopPropagation());
+  window.openGest = openGest;
+  document.addEventListener('DOMContentLoaded', () => {
+    const dv = $('dvDlg'), f = dv?.querySelector('.dvfoot');
+    if (f && !f.querySelector('#dvGest')) { const b = document.createElement('button'); b.id = 'dvGest'; b.type = 'button'; b.textContent = '손동작'; b.style.cssText = 'background:none;color:inherit;border:1px solid var(--line,#ddd)'; b.onclick = () => { dv.close(); openGest(); }; (f.querySelector('#dvStore') || f.firstChild)?.after(b); }
+    const mp = $('mPng'); if (mp && !$('mGest')) { const b = document.createElement('button'); b.id = 'mGest'; b.textContent = '손동작 설정'; b.onclick = () => { $('moreMenu').hidden = true; openGest(); }; mp.before(b); }
+  });
+  try { COMMANDS.push(['손동작 설정', '', '두 손가락 탭 되돌리기 맞추기 올가미 제스처', openGest]); } catch {}
+
+  // 되돌리기 결과 알림
+  const first = s => (s || '').split('\n').find(x => x.trim())?.trim().slice(0, 20) || '주제';
+  function describe(bn, an) {
+    const add = Object.keys(bn).filter(k => !an[k]), del = Object.keys(an).filter(k => !bn[k]);
+    if (add.length === 1) return `'${first(bn[add[0]].t)}' 추가를 되돌렸어요`;
+    if (add.length > 1) return `주제 ${add.length}개 추가를 되돌렸어요`;
+    if (del.length === 1) return `'${first(an[del[0]].t)}' 삭제를 되돌렸어요`;
+    if (del.length > 1) return `주제 ${del.length}개 삭제를 되돌렸어요`;
+    const ch = Object.keys(an).filter(k => bn[k] && bn[k].t !== an[k].t);
+    if (ch.length === 1) return `'${first(an[ch[0]].t)}' 글 고치기를 되돌렸어요`;
+    const mv = Object.keys(an).filter(k => bn[k] && (bn[k].p !== an[k].p));
+    if (mv.length === 1) return `'${first(an[mv[0]].t)}' 옮기기를 되돌렸어요`;
+    return '한 단계 되돌렸어요';
+  }
+  function userUndo() {
+    if (!cur || !undoS.length) return undo();
+    let bn = {}; try { bn = JSON.parse(JSON.stringify(cur.nodes)); } catch {}
+    undo();
+    if (!G().note || !cur) return;
+    window.notice?.(1, describe(bn, cur.nodes), {secs: 5, action: '다시 하기', onAction: () => redo()});
+  }
+  window.userUndo = userUndo;
+  const ub = $('undo'); if (ub) ub.onclick = userUndo;
+  document.addEventListener('keydown', e => {
+    const mod = e.metaKey || e.ctrlKey; if (!mod || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    if (!cur || $('editor').hidden || $('padDlg')?.open || editing || document.querySelector('dialog[open]')) return;
+    if (e.target.matches?.('input,textarea,[contenteditable="true"]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); userUndo();
+  }, true);
+
+  // 두 손가락 톡 / 두 번 톡
+  const T = new Map(); let tapT = 0, lastTap2 = 0, pendingSingle = 0;
+  const stageOK = e => !!e.target.closest?.('#stage') && cur && !$('editor').hidden && !editing;
+  window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && stageOK(e)) { if (T.size === 0) tapT = performance.now(); T.set(e.pointerId, {x: e.clientX, y: e.clientY, mv: false}); } }, true);
+  window.addEventListener('pointermove', e => { const t = T.get(e.pointerId); if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) t.mv = true; }, true);
+  const up = e => {
+    if (!T.has(e.pointerId)) return;
+    const all = [...T.values()]; T.delete(e.pointerId); if (T.size) { T._two = T._two || all.length === 2 && !all.some(t => t.mv); return; }
+    const two = (T._two || all.length === 2 && !all.some(t => t.mv)) && performance.now() - tapT < 350 && e.type === 'pointerup'; T._two = false;
+    if (!two) return;
+    const g = G(), now = performance.now(), dbl = now - lastTap2 < 420; lastTap2 = dbl ? 0 : now;
+    if (dbl) {
+      clearTimeout(pendingSingle); pendingSingle = 0;
+      if (g.dblOnly && g.tap2) userUndo(); else if (g.fit2) { fit(); try { saveViewSoon(); } catch {} }
+      return;
+    }
+    if (g.tap2 && !g.dblOnly) { if (g.fit2) pendingSingle = setTimeout(() => { pendingSingle = 0; userUndo(); }, 380); else userUndo(); }
+  };
+  window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+
+  // 손가락 올가미: 고르기 도구에서 손가락 하나로 빈 곳을 끌면 여러 개 고르기
+  window.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || mode !== 'edit' || !G().lasso || !stageOK(e) || T.size > 1) return;
+    if (e.target.closest('.node,.item,#edges path,button')) return;
+    if (typeof lassoMode === 'undefined' || lassoMode) return;
+    lassoMode = true; const off = () => { lassoMode = false; removeEventListener('pointerup', off, true); removeEventListener('pointercancel', off, true); };
+    addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true);
+  }, true);
+})();
+
+/* v3.79 최종 22번: 디자인 옵션 '색 고르기 창: 지금 색·최근 색·이 지도 색 함께'
+   순서: 지금 색 칸(길게 누르면 직전 색) → 최근 5색 → 이 지도에서 쓴 색 → 기본 칸 → 내 색(＋). 탭 [가지][채우기][테두리]는 원래 창 것. */
+(() => {
+  const rich = () => document.body.classList.contains('do-cpop-rich');
+  const PROP = {nc: 'c', nf: 'fc', nb: 'bc', nl: 'lc'};
+  const st = document.createElement('style');
+  st.textContent = `#colorFly .cxLab{font-size:11px;color:#5A5A64;margin:6px 2px 2px;text-align:left}
+#colorFly .cxRow{display:flex;flex-wrap:wrap;gap:8px;padding:2px;justify-content:flex-start}
+#colorFly .cxRow button{width:30px!important;height:30px!important;min-height:0;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px #0002!important;cursor:pointer}
+#colorFly .cxCur{display:flex;align-items:center;gap:8px;font-size:12px;color:#3F3F46;margin:0 2px 4px}#colorFly .cxCur button{width:36px!important;height:36px!important;border-radius:10px!important}
+#colorFly .cxCur button.empty{background:#fff!important}
+body.ui-dark #colorFly .cxLab{color:#B4B4BE}body.ui-dark #colorFly .cxCur{color:#D4D4DC}`;
+  document.head.append(st);
+  const CF = $('colorFly'); if (!CF) return;
+  const recent = () => ls.get('recentC') || [];
+  const pushRecent = c => { if (!/^#[0-9a-f]{3,8}$/i.test(c || '')) return; const r = recent().filter(x => x.toLowerCase() !== c.toLowerCase()); r.unshift(c); ls.set('recentC', r.slice(0, 5)); };
+  const tabKey = () => CF.querySelector('.ctabs .on')?.dataset.ctab || 'nc';
+  const mapCols = () => { const s = new Set(); for (const n of Object.values(cur?.nodes || {})) for (const k of ['c', 'fc', 'bc', 'lc']) if (n[k] && n[k] !== 'none') s.add(n[k].toLowerCase()); return [...s].slice(0, 10); };
+  let busy = false;
+  function enrich() {
+    if (busy || !rich() || !CF.classList.contains('multi') || CF.hidden || CF.querySelector('.cxCur')) return;
+    const n = cur?.nodes[sel], grid = CF.querySelector('.cgrid'); if (!n || !grid) return;
+    busy = true;
+    const k = tabKey(), v = n[PROP[k]] || '', btn = (c, extra = '') => `<button data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}" title="${c}"${extra}></button>`;
+    const rec = recent(), mc = mapCols();
+    const html = `<div class="cxCur"><button data-cxcur="1" class="${v ? '' : 'empty'}" style="${v && v !== 'none' ? 'background:' + v : ''}" aria-label="지금 색 (길게 누르면 직전 색)" title="지금 색 · 길게 누르면 직전 색"></button><span>지금 색 · 길게 누르면 직전 색</span></div>`
+      + (rec.length ? `<div class="cxLab">최근 색</div><div class="cxRow">${rec.map(c => btn(c)).join('')}</div>` : '')
+      + (mc.length ? `<div class="cxLab">이 지도에서 쓴 색</div><div class="cxRow">${mc.map(c => btn(c)).join('')}</div>` : '')
+      + '<div class="cxLab">기본 색 · 내 색(＋)</div>';
+    grid.insertAdjacentHTML('beforebegin', html);
+    busy = false;
+  }
+  new MutationObserver(() => enrich()).observe(CF, {childList: true, attributes: true, attributeFilter: ['hidden', 'class']});
+  // 고를 때 최근 색·직전 색 기록 (원래 창의 처리보다 먼저)
+  window.addEventListener('click', e => {
+    if (!CF.contains(e.target) || !CF.classList.contains('multi')) return;
+    const b = e.target.closest('[data-v]'); const n = cur?.nodes[sel]; if (!b || !n) return;
+    const k = b.dataset.k, prev = n[PROP[k]] || ''; const p = ls.get('prevC') || {}; p[k] = prev; ls.set('prevC', p); pushRecent(b.dataset.v);
+  }, true);
+  CF.addEventListener('change', e => { if (e.target.matches('input[type=color]')) pushRecent(e.target.value); }, true);
+  // 지금 색 칸 길게 누르기 → 직전 색
+  let lpT = 0;
+  CF.addEventListener('pointerdown', e => {
+    if (!e.target.closest('[data-cxcur]')) return; e.preventDefault();
+    lpT = setTimeout(() => { lpT = 0; const k = tabKey(), pv = (ls.get('prevC') || {})[k]; if (pv == null) { toast('직전 색이 없어요'); return; }
+      const t = document.createElement('button'); t.dataset.k = k; t.dataset.v = pv; t.hidden = true; CF.append(t); t.click(); t.remove(); }, 550);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) CF.addEventListener(ev, () => { clearTimeout(lpT); lpT = 0; });
 })();
