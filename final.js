@@ -65,3 +65,74 @@ body.ui-dark .ntBand .ntAct{background:transparent}
 `;
   document.head.append(st);
 })();
+
+/* 11번 내보내기·가져오기 */
+(() => {
+  // OPML 개요 → 새 지도 (가져오기 화면에서 씀)
+  window.opmlToMap = (txt, fname = '') => {
+    const doc = new DOMParser().parseFromString(txt, 'text/xml');
+    if (doc.querySelector('parsererror') || !doc.querySelector('opml')) throw new Error('OPML 파일을 읽지 못했어요');
+    const m = newMapObj(), body = doc.querySelector('body'); m.auto = true;
+    const tops = [...(body?.children || [])].filter(e => e.tagName === 'outline');
+    const title = doc.querySelector('head > title')?.textContent?.trim() || fname.replace(/\.(opml|xml)$/i, '');
+    const attr = e => (e.getAttribute('text') || e.getAttribute('title') || '').trim();
+    let rootSrc = null;
+    if (tops.length === 1) { rootSrc = tops[0]; m.nodes[m.root].t = attr(tops[0]) || title; }
+    else m.nodes[m.root].t = title || '가져온 개요';
+    let o = 0;
+    const add = (el, pid) => [...el.children].filter(c => c.tagName === 'outline').forEach((c, i) => {
+      const id = uid(); m.nodes[id] = {id, p: pid, x: 0, y: 0, t: attr(c), o: i}; o++; add(c, id); });
+    rootSrc ? add(rootSrc, m.root) : tops.forEach((c, i) => { const id = uid(); m.nodes[id] = {id, p: m.root, x: 0, y: 0, t: attr(c), o: i}; add(c, id); });
+    m.name = ''; m.named = false; delete m.id; // 불러오기 쪽에서 새 id를 붙임
+    m.id = undefined; return [m];
+  };
+  // 내보내기 형식: 다시 고칠 수 있는 파일(.json)이 맨 앞·기본, PDF, 그림, 개요 순으로 묶음
+  const dlg = document.getElementById('expDlg'), seg = dlg?.querySelector('[data-o="fmt"]'); if (!seg) return;
+  const B = v => seg.querySelector(`[data-v="${v}"]`);
+  const lab = {json: '다시 고칠 수 있는 파일 (.json)', pdf: 'PDF (선 그대로)', png: '그림 PNG', svg: '그림 SVG', opml: '개요 OPML', md: '개요 Markdown', txt: '개요 텍스트'};
+  for (const [v, l] of Object.entries(lab)) if (B(v)) B(v).textContent = l;
+  ['json', 'pdf', 'png', 'svg', 'opml', 'md', 'txt', 'html'].forEach(v => B(v) && seg.append(B(v)));
+  const rg = dlg.querySelector('[data-o="range"]');
+  if (rg) { const a = rg.querySelector('[data-v="all"]'), s = rg.querySelector('[data-v="sel"]'); if (a) a.textContent = '이 지도'; if (s) s.textContent = '고른 가지'; }
+  if (!ls.get('exp') && window._EXP) window._EXP.fmt = 'json';
+  const loss = {opml: '빠지는 것: 손글씨·색·위치 (보드 요소·사진도 빠져요)', md: '빠지는 것: 손글씨·색·위치 (사진·연결선도 빠져요)', txt: '빠지는 것: 손글씨·색·위치 (메모·사진도 빠져요)', json: '빠지는 것 없음 · 이 앱에서 그대로 다시 고칠 수 있어요'};
+  const prev = window.expUIHook;
+  window.expUIHook = () => { prev?.(); const E = window._EXP, el = document.getElementById('expLoss'); if (el && loss[E.fmt]) el.textContent = loss[E.fmt]; };
+})();
+
+/* C13-a·b·c 화면 상태 되살리기: 지도 ID·확대·위치·도구·입력 중 글을 데이터와 다른 키에 작게 저장 */
+(() => {
+  const KEY = 'vstate';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+  function snapState() {
+    if (!cur) return write({v: APP_VERSION, home: true});
+    const o = {v: APP_VERSION, map: cur.id, view: {x: Math.round(view.x), y: Math.round(view.y), k: +view.k.toFixed(3)}, tool: mode};
+    if (editing && els.get(editing)) o.draft = {id: editing, map: cur.id, t: els.get(editing).children[0].innerText};
+    write(o);
+  }
+  // C13-b: 화면 상태는 화면을 떠날 때(hidden), 입력 중 글은 1초마다. unload에는 기대지 않음
+  document.addEventListener('visibilitychange', () => { if (document.hidden) snapState(); });
+  addEventListener('pagehide', snapState);
+  setInterval(() => { if (editing && cur) snapState(); }, 1000);
+  addEventListener('hashchange', () => setTimeout(snapState, 300));
+
+  // 시작할 때 늘 되살림 (팝업·확인 창은 되살리지 않음). 앱 버전이 바뀌면 화면 상태만 버림
+  window.addEventListener('DOMContentLoaded', () => setTimeout(async () => {
+    const s = read(); if (!s || s.home) return;
+    if (s.v !== APP_VERSION) { localStorage.removeItem(KEY); return; }
+    if (location.hash.slice(1).startsWith('m-') && location.hash.slice(3) !== s.map) return; // 다른 지도 주소로 열었으면 그쪽이 먼저
+    const m = s.map && await dbGet(s.map).catch(() => null);
+    if (!m || m.trash) { localStorage.removeItem(KEY); window.notice?.(1, '마지막 위치를 찾지 못해 처음 화면을 열었어요'); return; }
+    if (!cur || cur.id !== m.id) { location.hash = 'm-' + m.id; await new Promise(r => setTimeout(r, 400)); }
+    if (!cur || cur.id !== m.id) return;
+    if (s.view && isFinite(s.view.k)) { view = {...s.view}; applyView(); if (typeof rootOnScreen === 'function' && !rootOnScreen()) fit(); }
+    if (s.tool && s.tool !== mode && typeof setMode === 'function') try { setMode(s.tool, true); } catch (e) {}
+    const d = s.draft;
+    if (d && d.map === m.id && cur.nodes[d.id] && (cur.nodes[d.id].t || '') !== d.t.trim()) {
+      const before = cur.nodes[d.id].t || '';
+      cur.nodes[d.id].t = d.t.trim(); render(); save();
+      window.notice?.(1, '쓰던 글을 되살렸어요', {secs: 10, action: '되돌리기', onAction: () => { if (cur?.nodes[d.id]) { cur.nodes[d.id].t = before; render(); save(); } }});
+    }
+  }, 300));
+})();

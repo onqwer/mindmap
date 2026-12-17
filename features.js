@@ -233,7 +233,8 @@
   $('importFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
-      const j = JSON.parse(await f.text());
+      const txt = await f.text(); // v3.77 11번: OPML 개요도 같은 화면으로 불러옴
+      const j = /^\s*</.test(txt) && window.opmlToMap ? window.opmlToMap(txt, f.name) : JSON.parse(txt);
       const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
       if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
       const all = await dbAll(), have = new Set(all.map(sig)), byId = new Map(all.map(m => [m.id, m])), add = [], same = [];

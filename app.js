@@ -1,6 +1,6 @@
 'use strict';
 /* 펜슬 마인드맵 — 타이핑 + 애플펜슬 필기 마인드맵 (PWA, 기기 안에 저장) */
-const APP_VERSION = '3.77.0';
+const APP_VERSION = '3.78.0';
 const $ = id => document.getElementById(id);
 const BR = ['#e8590c', '#2f9e44', '#1971c2', '#9c36b5', '#e03131', '#0c8599', '#f08c00', '#5c7cfa'];
 const PENC = ['#1d1d1f', '#1c62d6', '#d6336c', '#2b8a3e', '#e8590c'];
@@ -216,7 +216,7 @@ function importConflicts(olds, fresh = []) {
     const col = (lab, x, newer) => `<div class="impCol${newer ? ' newer' : ''}"><em>${lab}</em><span>${fmtDate(x.updated || 0)}</span><span>주제 ${cnt(x)}개</span></div>`;
     const rows = [...olds].map(([m, o], i) => `<div class="impRow"><b>${esc(titleOf(m))}</b><div class="impCmp">${col('백업 파일', m, (m.updated || 0) > (o.updated || 0))}${col('이 기기', o, (o.updated || 0) > (m.updated || 0))}</div>
       <div class="impSeg" role="radiogroup">${[['keep', '둘 다 유지'], ['replace', '바꾸기'], ['skip', '건너뛰기']].map(([k, l]) => `<label><input type="radio" name="imp${i}" value="${k}"><span>${l}</span></label>`).join('')}</div>
-      ${(m.updated || 0) < (o.updated || 0) ? '<p class="impWarn">백업이 이 기기 것보다 오래됐어요. [바꾸기]를 고르면 더 최근 내용이 사라져요.</p>' : ''}</div>`).join('');
+      ${(m.updated || 0) < (o.updated || 0) ? '<p class="impWarn">지금 것이 더 최신이에요. [바꾸기]를 고르면 더 최근 내용이 사라져요.</p>' : ''}</div>`).join('');
     const freshBox = fresh.length ? `<div class="impFresh"><b>새 지도 ${fresh.length}개</b><small>${fresh.slice(0, 5).map(m => esc(titleOf(m))).join(' · ')}${fresh.length > 5 ? ' …' : ''} · 그대로 추가돼요</small></div>` : '';
     d.innerHTML = `<h3>이미 있는 지도 ${olds.size}개</h3><p>지도마다 어떻게 할지 골라 주세요. 고르지 않은 지도는 건너뜁니다.</p><div class="impList">${freshBox}${rows}</div>
       <div class="askBtns"><button data-x="0">취소</button><button data-x="1" class="pri">가져오기</button></div>`;
