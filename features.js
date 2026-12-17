@@ -48,14 +48,14 @@
     if (!d) { d = document.createElement('dialog'); d.id = 'trashDlg'; document.body.append(d); }
     const left = t => Math.max(0, Math.ceil((t.trashedAt + KEEP - Date.now()) / DAY));
     d.innerHTML = `<h3>휴지통${list.length ? ' ' + list.length + '개' : ''}</h3><p class="tsub">지운 마인드맵은 30일 동안 여기 있다가 저절로 사라져요.</p>
-      <div class="tlist">${list.length ? list.map(t => `<div class="trow" data-id="${esc(t.id)}"><div><b>${esc(titleOf(t))}</b><small>${fmtDate(t.trashedAt)}에 지움 · ${left(t)}일 남음</small></div>
+      <div class="tlist">${list.length ? list.map(t => `<div class="trow" data-id="${esc(t.id)}"><div><b>${esc(titleOf(t))}</b><small>${fmtDate(t.trashedAt)}에 지움 · <span class="${left(t) <= 7 ? 'tsoon' : ''}">${left(t)}일 후 삭제</span></small></div>
       <button data-act="rs">되살리기</button><button data-act="rm" class="danger">영구 삭제</button></div>`).join('') : '<p class="tempty">휴지통이 비어 있어요.</p>'}</div>
       <div class="tfoot">${list.length ? '<button data-act="empty" class="danger">모두 비우기</button>' : ''}<span></span><button data-act="close">닫기</button></div>`;
     d.onclick = async e => {
       const b = e.target.closest('button'); if (!b) { if (e.target === d) d.close(); return; }
       const id = b.closest('.trow')?.dataset.id, act = b.dataset.act;
       if (act === 'close') return d.close();
-      if (act === 'rs') { await restoreMap(id); toast('되살렸어요'); d.close(); showHome(); return; }
+      if (act === 'rs') { await restoreMap(id); toast('원래 자리로 되살렸어요'); d.close(); showHome(); return; }
       if (act === 'rm') { if (!(await askDlg({title: '영구 삭제', msg: '이 마인드맵을 완전히 지울까요? 되돌릴 수 없어요.', buttons: [{label: '취소'}, {label: '영구 삭제', value: true, kind: 'danger'}]}))) return; await trashDel(id); openTrash(); return; }
       if (act === 'empty') { if (!(await askDlg({title: '휴지통 비우기', msg: `휴지통의 마인드맵 ${list.length}개를 완전히 지울까요? 되돌릴 수 없어요.`, buttons: [{label: '취소'}, {label: '모두 지우기', value: true, kind: 'danger'}]}))) return; for (const t of list) await trashDel(t.id); openTrash(); }
     };
@@ -236,18 +236,40 @@
       const j = JSON.parse(await f.text());
       const list = (Array.isArray(j) ? j : j?.mindmaps || [j]).filter(m => m && typeof m.nodes === 'object' && m.nodes[m.root]);
       if (!list.length) throw new Error('마인드맵 파일이 아닙니다');
-      const have = new Set((await dbAll()).map(sig)), add = [], same = [];
+      const all = await dbAll(), have = new Set(all.map(sig)), byId = new Map(all.map(m => [m.id, m])), add = [], same = [];
       for (const m of list) (have.has(sig(m)) ? same : add).push(m);
-      const names = add.slice(0, 5).map(m => '· ' + titleOf(m)).join('\n') + (add.length > 5 ? `\n· 그 밖에 ${add.length - 5}개` : '');
       if (!add.length) { askDlg({title: '가져올 것이 없어요', msg: `파일의 마인드맵 ${list.length}개가 모두 이미 있어요.`}); return; }
-      if (!(await askDlg({title: '백업 불러오기', msg: `새 지도 ${add.length}개를 추가해요${same.length ? `, 이미 같은 내용인 ${same.length}개는 건너뛰어요` : ''}. 지금 있는 지도는 바꾸지 않아요.\n${names}`, buttons: [{label: '취소'}, {label: `${add.length}개 추가`, value: true, kind: 'pri'}]}))) return;
-      for (const m of add) { m.id = uid(); m.updated ||= Date.now(); m.ink ||= []; m.view = null; await dbPut(m); }
-      toast(`${add.length}개를 가져왔어요` + (same.length ? ` · ${same.length}개는 이미 있어 건너뜀` : '')); window.onMapSaved?.(); showHome();
+      // v3.77 14번: 같은 지도(같은 id)가 다르게 고쳐져 있으면 지도마다 [둘 다 유지][바꾸기][건너뛰기], 기본 선택 없음
+      const olds = new Map(); for (const m of add) { const o = m.id && byId.get(m.id); if (o) olds.set(m, o); }
+      const fresh = add.filter(m => !olds.has(m));
+      let pick = new Map();
+      if (olds.size) { pick = await importConflicts(olds, fresh); if (!pick) return; }
+      else {
+        const names = add.slice(0, 5).map(m => '· ' + titleOf(m)).join('\n') + (add.length > 5 ? `\n· 그 밖에 ${add.length - 5}개` : '');
+        if (!(await askDlg({title: '백업 불러오기', msg: `새 지도 ${add.length}개를 추가해요${same.length ? `, 이미 같은 내용인 ${same.length}개는 건너뛰어요` : ''}. 지금 있는 지도는 바꾸지 않아요.\n${names}`, buttons: [{label: '취소'}, {label: `${add.length}개 추가`, value: true, kind: 'pri'}]}))) return; }
+      let n = 0, skip = 0; const undo = [];
+      for (const m of add) {
+        const how = olds.has(m) ? pick.get(m) : 'new';
+        if (!how || how === 'skip') { skip++; continue; }
+        const old = how === 'replace' ? olds.get(m) : null;
+        if (how === 'keep') { const d = new Date(m.updated || Date.now()); m.name = `${titleOf(m)} (백업 ${d.getMonth() + 1}/${d.getDate()})`; m.named = true; }
+        if (how !== 'replace') m.id = uid();
+        m.updated = how === 'replace' ? Date.now() : (m.updated || Date.now()); m.ink ||= []; m.view = null; delete m.trash;
+        await dbPut(m); n++; undo.push({id: m.id, old});
+      }
+      window.onMapSaved?.(); showHome();
+      const msg = `${n}개를 가져왔어요` + (skip ? ` · ${skip}개 건너뜀` : '') + (same.length ? ` · ${same.length}개는 이미 있어 건너뜀` : '');
+      if (!n) { toast(msg); return; }
+      // 불러온 뒤 30초 동안 되돌리기
+      window.notice ? window.notice(1, msg, {secs: 30, action: '되돌리기', onAction: async () => {
+        for (const u of undo) { if (u.old) await dbPut({...u.old, updated: Date.now()}); else { await dbDel(u.id); window.onMapDeleted?.(u.id); } }
+        window.onMapSaved?.(); showHome(); toast('가져오기를 되돌렸어요'); }}) : toast(msg);
     } catch (err) { askDlg({title: '가져오기 실패', msg: err.message}); }
   };
 
   const st = document.createElement('style'); st.id = 'ftStyle';
   st.textContent = `
+#trashDlg .tsoon{color:#A24A00;font-weight:600}
 #lastBk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 32px 10px;padding:0 4px;color:var(--mut,#6b6b72);font-size:13px}
 #lastBk span{flex:1}
 #lastBk.old span:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff9500;margin-right:8px;vertical-align:1px}
