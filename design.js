@@ -618,6 +618,7 @@ applyDV(); applyOpt();
 {
 const on = () => document.body.classList.contains('do-hmb-on');
 const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const safari = () => { const u = navigator.userAgent; return /Safari\//.test(u) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR|Android|SamsungBrowser/.test(u); }; // v3.79 최종 17번: Safari 탭일 때만
 const st = document.createElement('style');
 st.textContent = `#hmBand,#hmStore{display:none}
 body.do-hmb-on #hmBand:not([hidden]){display:flex}body.do-hmb-on #hmStore{display:flex}
@@ -634,10 +635,11 @@ function place() {
   let band = $('hmBand'), store = $('hmStore');
   if (!band) {
     band = document.createElement('div'); band.id = 'hmBand'; band.setAttribute('role', 'region'); band.setAttribute('aria-label', '홈 화면 추가 안내');
-    band.innerHTML = '<span><b>홈 화면에 추가하면 더 안전해요</b><small>공유 › 홈 화면에 추가 · 홈 화면 앱은 저장이 따로라서 먼저 백업 파일로 내보내 두세요</small></span><button id="hmExp" class="pri">내보내기</button><button id="hmClose" aria-label="안내 닫기">×</button>';
+    band.innerHTML = '<span><b>홈 화면에 추가하면 더 안전해요</b><small>공유 › 홈 화면에 추가 · 홈 화면 앱은 저장이 따로라서 먼저 백업 파일로 내보내 두세요</small></span><button id="hmExp" class="pri">내보내기</button><button id="hmHow">방법 보기</button><button id="hmClose" aria-label="안내 닫기">×</button>';
     store = document.createElement('p'); store.id = 'hmStore'; store.setAttribute('role', 'status');
     store.innerHTML = '<span>저장 공간 <b id="hmProt">확인 중…</b> · <span id="hmUse"></span></span><button id="hmAgain">안내 다시 보기</button>';
     band.querySelector('#hmExp').onclick = () => window.backupAll?.();
+    band.querySelector('#hmHow').onclick = () => askDlg({title: '홈 화면에 추가하는 방법', msg: '1. 먼저 [내보내기]로 백업 파일을 저장해 두세요.\n2. Safari 아래(또는 위) 막대의 공유 단추(네모에 위쪽 화살표)를 누르세요.\n3. 목록에서 \'홈 화면에 추가\'를 고르고 [추가]를 누르세요.\n4. 홈 화면의 아이콘으로 열고, 처음 한 번 백업 파일을 가져오기 하세요.', buttons: [{label: '알겠어요', value: true, kind: 'pri'}]});
     band.querySelector('#hmClose').onclick = () => { const s = ls.get('hmBand') || {n: 0, t: 0}; ls.set('hmBand', {n: s.n + 1, t: Date.now()}); update(); toast(s.n ? '이 안내는 이제 띄우지 않아요' : '30일 뒤에 한 번 더 알려 드릴게요'); };
     store.querySelector('#hmAgain').onclick = () => { ls.set('hmBand', {n: 0, t: 0}); update(); toast(standalone() ? '홈 화면 앱으로 열려 있어 띠는 뜨지 않아요' : '홈 화면 안내를 다시 띄웠어요'); };
   }
@@ -646,7 +648,7 @@ function place() {
 function update() {
   place(); const band = $('hmBand'); if (!band) return;
   const s = ls.get('hmBand') || {n: 0, t: 0};
-  band.hidden = !(on() && !standalone() && (s.n === 0 || (s.n === 1 && Date.now() - s.t >= 30 * 864e5)));
+  band.hidden = !(on() && safari() && !standalone() && (s.n === 0 || (s.n === 1 && Date.now() - s.t >= 30 * 864e5)));
   if (on()) info();
 }
 async function info() {
