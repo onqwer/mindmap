@@ -275,7 +275,7 @@ function insertTree(roots, target) {
 }
 /* v3.38 휴대폰 목록 붙여넣기 미리보기: 세로는 아래 43% 시트·지도를 위로, 가로는 지도 왼쪽 절반·패널 오른쪽.
    옵션 '미리보기 목록 접힘'(기본 켜짐): 첫 4줄만 보이고 [나머지 N개 모두 보기]로 펼침 */
-const lpPhone = () => document.body.classList.contains('dv-phone') || Math.min(innerWidth, innerHeight) < 600;
+const lpPhone = () => document.body.classList.contains('do-rail-bottom') || Math.min(innerWidth, innerHeight) < 600;
 function pastePreview(tree, target) {
   document.getElementById('lpSheet')?.remove();
   const rows = []; const walk = (a, d) => a.forEach(n => { rows.push({t: n.t, d}); walk(n.k, d + 1); }); walk(tree, 0);
