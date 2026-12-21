@@ -98,7 +98,7 @@ const themeThumb = k => {
   };
   return `<svg viewBox="0 0 78 52"><rect width="78" height="52" rx="6" fill="${bg}"/>${kid(12, c[0])}${kid(26, c[1])}${kid(40, c[2])}<rect x="6" y="19" width="26" height="14" rx="6" fill="${T.dark ? T.root : (T.base || '#fff')}"${T.dark ? '' : ' stroke="#1b1d21" stroke-width="1.6"'}/></svg>`;
 };
-const themeHTML = () => '<h4>지도 테마</h4><div class="thopts">' + Object.entries(THEMES).map(([k, T]) =>
+const themeHTML = () => '<h4>지도 스타일</h4><div class="thopts">' + Object.entries(THEMES).map(([k, T]) =>
   `<button data-th="${k}" class="${(cur?.th || 'fresh') === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div>';
 {
   const _rs = renderStyleFly;
@@ -108,8 +108,8 @@ const themeHTML = () => '<h4>지도 테마</h4><div class="thopts">' + Object.en
   };
   $('styleFly').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { e.stopPropagation(); setTheme(b.dataset.th); } }, true);
   // 더보기 메뉴에서 바로 고르는 테마 창 (주제를 고르지 않아도)
-  const b = document.createElement('button'); b.id = 'mTheme'; b.textContent = '지도 테마 바꾸기';
+  const b = document.createElement('button'); b.id = 'mTheme'; b.textContent = '지도 스타일 바꾸기';
   b.onclick = () => { $('moreMenu').hidden = true; window.openInspector?.('map'); }; // 서식 패널(ui.js)의 지도 탭
   $('mRename').after(b);
-  for (const [k, T] of Object.entries(THEMES)) COMMANDS.push([`테마: ${T.name}`, '', `테마 색 디자인 스타일 ${T.desc}`, () => setTheme(k), () => !!cur]);
+  for (const [k, T] of Object.entries(THEMES)) COMMANDS.push([`지도 스타일: ${T.name}`, '', `테마 색 디자인 스타일 ${T.desc}`, () => setTheme(k), () => !!cur]);
 }

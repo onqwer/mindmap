@@ -71,8 +71,8 @@ function inspMapHTML() {
   const fk = fontOf(cur)[0], def = ls.get('defFont') || 'pretendard', thk = THEMES[cur?.th] ? cur.th : 'fresh';
   const lyv = cur.auto ? layOf() : 'free';
   return '<div class="rgrp"><h5>지도</h5><div class="rrow">'
-      + `<button data-pop="th" class="thbtn${inspPop === 'th' ? ' on' : ''}" title="지도 테마">${themeThumb(thk)}<span><small>테마</small>${THEMES[thk].name}</span><span class="dd">▾</span></button></div>`
-      + (inspPop === 'th' ? '<div class="cpal"><b>지도 테마</b><div class="thopts">' + Object.entries(THEMES).map(([k, T]) => `<button data-th="${k}" class="${thk === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div></div>' : '')
+      + `<button data-pop="th" class="thbtn${inspPop === 'th' ? ' on' : ''}" title="지도 스타일">${themeThumb(thk)}<span><small>지도 스타일</small>${THEMES[thk].name}</span><span class="dd">▾</span></button></div>`
+      + (inspPop === 'th' ? '<div class="cpal"><b>지도 스타일</b><div class="thopts">' + Object.entries(THEMES).map(([k, T]) => `<button data-th="${k}" class="${thk === k ? 'on' : ''}" title="${T.desc}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div></div>' : '')
       + '<div class="rrow"><label class="rl">글꼴</label>'
         + `<select data-sel="font" title="글꼴 (이 지도 전체)">${FONTS.map(([k, name, , , kind]) => `<option value="${k}"${fk === k ? ' selected' : ''}>${name} · ${kind}${def === k ? ' (새 지도 기본)' : ''}</option>`).join('')}</select>`
         + (fk !== def ? `<button class="rb small" data-deffont="${fk}" title="이 글꼴을 새 지도의 기본으로">기본으로</button>` : '') + '</div>'
@@ -295,7 +295,7 @@ zoomBar.addEventListener('click', e => {
 /* ---------- 목록 화면: 테마로 새 지도 ---------- */
 {
   const strip = document.createElement('div'); strip.id = 'themeStart';
-  strip.innerHTML = '<div class="tsh"><b>테마로 새 지도 시작</b><span>색과 모양을 고르고 바로 시작하세요</span></div><div class="tsl">'
+  strip.innerHTML = '<div class="tsh"><b>지도 스타일로 새 지도 시작</b><span>색과 모양을 고르고 바로 시작하세요</span></div><div class="tsl">'
     + Object.entries(THEMES).map(([k, T]) => `<button data-newth="${k}">${themeThumb(k)}<span>${T.name}</span></button>`).join('') + '</div>';
   $('mapList').before(strip);
   strip.addEventListener('click', async e => {

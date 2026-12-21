@@ -9,7 +9,7 @@ const DV = [
   ['phone', '휴대폰 시안', '아래쪽 도구 막대 · 도구 이름 · 떠 있는 위 막대'],
   ['tablet', '태블릿 시안', '가로는 위, 세로는 아래 도구 막대 · 큰 단추'],
   ['pc', 'PC 시안', '흐림 없는 흰 막대 · 또렷한 테두리 · 작은 둥글기'],
-  ['dark', '어두운 시안', '앱 화면 전체를 어둡게 (지도 색은 지도 테마 그대로)'],
+  ['dark', '어두운 시안', '앱 화면 전체를 어둡게 (지도 색은 지도 스타일 그대로)'],
   ['cvd', '색약 친화 시안', '구별 쉬운 가지 색 · 굵은 선택 표시'],
   ['paper', '종이 시안', '따뜻한 종이색 바탕 · 갈색 강조 · 흐림 없는 막대'],
   ['hc', '고대비 시안', '검은 테두리 · 진한 글자 · 굵은 선택 표시'],
@@ -19,8 +19,8 @@ const DV = [
   ['rose', '장미 시안', '연분홍 바탕 · 장밋빛 강조 · 흰 막대'],
   ['lav', '라벤더 시안', '연보라 바탕 · 보라 강조 · 흰 막대'],
   ['lemon', '레몬 시안', '연노랑 바탕 · 겨자색 강조 · 흰 막대'],
-  ['navy', '남색 밤 시안', '남색 어두운 메뉴 · 밝은 파랑 강조 (지도 색은 지도 테마 그대로)'],
-  ['forest', '숲 밤 시안', '짙은 초록 어두운 메뉴 · 연두 강조 (지도 색은 지도 테마 그대로)'],
+  ['navy', '남색 밤 시안', '남색 어두운 메뉴 · 밝은 파랑 강조 (지도 색은 지도 스타일 그대로)'],
+  ['forest', '숲 밤 시안', '짙은 초록 어두운 메뉴 · 연두 강조 (지도 색은 지도 스타일 그대로)'],
   ['coral', '산호 시안', '연한 산호색 바탕 · 주황빛 강조 · 흰 막대'],
   ['sand', '모래 시안', '연한 베이지 바탕 · 올리브 강조 · 흰 막대'],
   ['ocean', '바다 시안', '연한 청록 바탕 · 청록 강조 · 흰 막대'],
@@ -43,19 +43,18 @@ const DV = [
   ['denim', '데님 시안', '빛바랜 청색 바탕 · 짙은 데님 강조 · 흰 막대'],
   ['cream', '크림 시안', '부드러운 아이보리 바탕 · 짙은 남색 강조 · 흰 막대'],
   ['glass', '유리 시안', '비치는 반투명 막대 · 강한 흐림 · 은은한 그러데이션 바탕'],
-  ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 테마 그대로)'],
-  ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 테마 그대로)'],
-  ['olive', '올리브 밤 시안', '짙은 올리브 어두운 메뉴 · 연둣빛 강조 (지도 색은 지도 테마 그대로)'],
-  ['lilac', '라일락 밤 시안', '짙은 보랏빛 어두운 메뉴 · 연보라 강조 (지도 색은 지도 테마 그대로)'],
-  ['aurora', '오로라 밤 시안', '짙은 남청 어두운 메뉴 · 민트빛 강조 (지도 색은 지도 테마 그대로)'],
-  ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 테마 그대로)'],
-  ['neon', '네온 밤 시안', '아주 어두운 남보라 메뉴 · 분홍 네온 강조 · 은은한 빛 (지도 색은 지도 테마 그대로)'],
-  ['ember', '숯불 밤 시안', '짙은 숯색 어두운 메뉴 · 주황 불빛 강조 (지도 색은 지도 테마 그대로)'],
+  ['plum', '자두 밤 시안', '짙은 자주 어두운 메뉴 · 분홍빛 강조 (지도 색은 지도 스타일 그대로)'],
+  ['mocha', '모카 밤 시안', '짙은 갈색 어두운 메뉴 · 캐러멜 강조 (지도 색은 지도 스타일 그대로)'],
+  ['olive', '올리브 밤 시안', '짙은 올리브 어두운 메뉴 · 연둣빛 강조 (지도 색은 지도 스타일 그대로)'],
+  ['lilac', '라일락 밤 시안', '짙은 보랏빛 어두운 메뉴 · 연보라 강조 (지도 색은 지도 스타일 그대로)'],
+  ['aurora', '오로라 밤 시안', '짙은 남청 어두운 메뉴 · 민트빛 강조 (지도 색은 지도 스타일 그대로)'],
+  ['ink', '먹 밤 시안', '짙은 먹색 어두운 메뉴 · 물빛 강조 (지도 색은 지도 스타일 그대로)'],
+  ['neon', '네온 밤 시안', '아주 어두운 남보라 메뉴 · 분홍 네온 강조 · 은은한 빛 (지도 색은 지도 스타일 그대로)'],
+  ['ember', '숯불 밤 시안', '짙은 숯색 어두운 메뉴 · 주황 불빛 강조 (지도 색은 지도 스타일 그대로)'],
 ];
 /* v3.40 세부 옵션: 디자인 버전과 따로 이 기기에 저장 (ls 'dvOpt'), body.do-<키>-<값> */
 const OPTS = [
   ['size', '단추·글자 크기', [['s', '작게'], ['m', '보통'], ['l', '크게']], 'm'],
-  ['accent', '강조 색', [['violet', '보라'], ['blue', '파랑'], ['green', '초록'], ['orange', '주황'], ['pink', '분홍']], 'violet'],
   ['bar', '막대 모양', [['blur', '흐림'], ['solid', '불투명'], ['line', '테두리']], 'blur'],
   ['corner', '모서리', [['round', '둥글게'], ['soft', '덜 둥글게'], ['square', '각지게']], 'round'],
   ['dens', '간격', [['normal', '보통'], ['tight', '촘촘하게']], 'normal'],
@@ -98,14 +97,23 @@ const OPTS = [
   ['cpop', '색 고르기 창', [['now', '지금처럼'], ['rich', '지금 색·최근 색·이 지도 색 함께']], 'now'],   // v3.79 최종 22번
   ['lay2', '자동 정렬 방식', [['now', '지금처럼'], ['calm', '옮긴 주제 기억·쓰는 동안 멈춤']], 'now'],   // v3.79 최종 27·20번
 ];
+const FUNC_OPTS = new Set(['gch', 'bkn', 'hmb', 'qa1', 'cpop', 'lay2']);   // v3.81 디자인과 상관없는 기능 옵션 (창에서 따로 묶어 보임)
+{ // v3.81 옮기기: 예전 세부 옵션 '강조 색'(앱 테마에 덮여 대부분 안 먹던 것)은 메뉴 강조색 하나로 합침
+  const o = ls.get('dvOpt'), A = {blue: '#3366ff', green: '#2b8a3e', orange: '#e8590c', pink: '#d6336c'};   // 메뉴 강조색 목록의 가장 가까운 색
+  if (o && A[o.accent]) { ls.set('uiAcc', A[o.accent]); ls.set('uiAccOv', true); }
+  if (o && 'accent' in o) { delete o.accent; ls.set('dvOpt', o); }
+  // 예전에는 어두운 시안이 메뉴 바탕을 '다크'로 덮어쓰고 원래 값을 맡겨 뒀음 → 원래 값으로 돌려놓음 (이제는 앱 테마가 직접 정함)
+  if (ls.get('dvPrevUiMode') != null) { ls.set('uiMode', ls.get('dvPrevUiMode')); ls.set('dvPrevUiMode', null); }
+}
 const dvOpt = () => { const o = ls.get('dvOpt') || {}; const r = {}; for (const [k, , vals, def] of OPTS) r[k] = vals.some(v => v[0] === o[k]) ? o[k] : def; return r; };
 function applyOpt() {
   const o = dvOpt();
   for (const [k, , vals] of OPTS) for (const [v] of vals) document.body.classList.toggle(`do-${k}-${v}`, o[k] === v);
 }
 function setOpt(k, v) { const o = dvOpt(); o[k] = v; ls.set('dvOpt', o); applyOpt(); dlgPaint(); window.dispatchEvent(new Event('resize')); }
-const optHTML = () => { const o = dvOpt(); return '<div class="dvOpts"><h4>세부 옵션 <small>(이 기기 · 디자인 버전과 함께 써요)</small></h4>' + OPTS.map(([k, n, vals]) =>
-  `<div class="dvOrow"><span>${n}</span><div class="dvSeg" role="radiogroup" aria-label="${n}">${vals.map(([v, l]) => `<button data-dok="${k}" data-dov="${v}" role="radio" aria-checked="${o[k] === v}" class="${o[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')
+const optRow = o => ([k, n, vals]) => `<div class="dvOrow"><span>${n}</span><div class="dvSeg" role="radiogroup" aria-label="${n}">${vals.map(([v, l]) => `<button data-dok="${k}" data-dov="${v}" role="radio" aria-checked="${o[k] === v}" class="${o[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+const optHTML = () => { const o = dvOpt(); return '<div class="dvOpts"><h4>세부 옵션 <small>(이 기기 · 고른 값은 앱 테마보다 항상 앞서요)</small></h4>' + OPTS.filter(x => !FUNC_OPTS.has(x[0])).map(optRow(o)).join('')
+  + '<h4>기능 <small>(디자인과 상관없음)</small></h4>' + OPTS.filter(x => FUNC_OPTS.has(x[0])).map(optRow(o)).join('')
   + '<button class="dvReset" data-doreset>세부 옵션 처음대로</button></div>'; };
 const OKABE = ['#E69F00', '#0072B2', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#B8A400', '#7A7A7A'];
 const dvCur = () => DV.some(d => d[0] === ls.get('designVer')) ? ls.get('designVer') : 'now';
@@ -115,6 +123,8 @@ window.designVer = dvCur;
 { const _p = window.themePal; window.themePal = function () { return dvCur() === 'cvd' ? OKABE : _p(); }; }
 
 const DARKS = new Set(['dark', 'navy', 'forest', 'plum', 'mocha', 'ink', 'ember', 'aurora', 'neon', 'olive', 'lilac']); // 메뉴 바탕을 어둡게 쓰는 버전 (남색 밤 시안은 어두운 시안 위에 남색만 덧칠)
+const FREE_UI = new Set(['now', 'phone', 'tablet', 'pc', 'cvd']);   // cvd는 다크 규칙(body.dv-cvd.ui-dark)이 있어 바탕을 고를 수 있음   // 색을 정하지 않는 앱 테마: 메뉴 바탕은 사용자가 고름
+window.dvUiDark = () => { const k = dvCur(); return FREE_UI.has(k) ? null : DARKS.has(k); };
 function applyDV() {
   const k = dvCur();
   for (const d of DV) document.body.classList.toggle('dv-' + d[0], d[0] === k);
@@ -123,8 +133,6 @@ function applyDV() {
 function setDV(k, quiet) {
   if (!DV.some(d => d[0] === k)) return;
   const was = dvCur();
-  if (DARKS.has(k) && !DARKS.has(was)) { ls.set('dvPrevUiMode', ls.get('uiMode') || 'auto'); ls.set('uiMode', 'dark'); }
-  if (DARKS.has(was) && !DARKS.has(k)) { ls.set('uiMode', ls.get('dvPrevUiMode') || 'auto'); ls.set('dvPrevUiMode', null); }
   ls.set('designVer', k);
   applyDV(); window.applyUI?.();
   if (cur && !$('editor').hidden) render();
@@ -138,7 +146,7 @@ const pickHTML = () => '<div class="dvPick" role="radiogroup" aria-label="디자
   `<button data-dvk="${k}" role="radio" aria-checked="${dvCur() === k}" class="${dvCur() === k ? 'on' : ''}">${pv(k)}<b>${n}</b><small>${s}</small></button>`).join('') + '</div>';
 
 /* 1) 서식 패널 > 지도 탭 */
-{ const _m = inspMapHTML; inspMapHTML = function () { return _m() + '<div class="rgrp dvgrp"><h5>디자인 버전 <small>(이 기기 · 모든 지도)</small></h5>' + pickHTML() + '</div>'; }; }
+{ const _m = inspMapHTML; inspMapHTML = function () { return _m() + '<div class="rgrp dvgrp"><h5>앱 테마 <small>(디자인 버전 · 이 기기 · 모든 지도)</small></h5>' + pickHTML() + '</div>'; }; }
 $('insp').addEventListener('click', e => {
   const b = e.target.closest('[data-dvk]'); if (!b) return;
   e.stopImmediatePropagation(); setDV(b.dataset.dvk); window.openInspector?.('map');
@@ -146,7 +154,7 @@ $('insp').addEventListener('click', e => {
 
 /* 2) 고르는 창 (홈 화면 단추 · 더 보기 메뉴 · 명령) */
 const dlg = document.createElement('dialog'); dlg.id = 'dvDlg';
-dlg.innerHTML = '<h3>디자인 버전</h3><p class="dvsub">이 기기에서 쓰는 앱 모양을 골라요. 지도 내용과 지도 테마는 바뀌지 않아요.</p><div class="dvbody"></div><div class="dvfoot"><button class="pri" data-dvclose>닫기</button></div>';
+dlg.innerHTML = '<h3>앱 테마</h3><p class="dvsub">이 기기에서 쓰는 앱 화면(메뉴·홈·대화창)의 색을 골라요. 직접 고른 메뉴 강조색·메뉴 모양·세부 옵션은 테마를 바꿔도 그대로예요. 지도 내용과 지도 스타일 \'다크\'·\'노트\'의 바탕은 바뀌지 않아요.</p><div class="dvbody"></div><div class="dvfoot"><button class="pri" data-dvclose>닫기</button></div>';
 document.body.appendChild(dlg);
 function dlgPaint() { if (dlg.open) dlg.querySelector('.dvbody').innerHTML = pickHTML() + optHTML(); }
 function openDV() { $('moreMenu') && ($('moreMenu').hidden = true); dlg.showModal(); dlgPaint(); }
@@ -157,9 +165,9 @@ dlg.addEventListener('click', e => {
   const o = e.target.closest('[data-dok]'); if (o) setOpt(o.dataset.dok, o.dataset.dov);
   if (e.target.closest('[data-doreset]')) { ls.set('dvOpt', null); applyOpt(); dlgPaint(); toast('세부 옵션을 처음대로 돌렸어요'); }
 });
-{ const hb = document.createElement('button'); hb.id = 'dvHome'; hb.textContent = '디자인'; hb.title = '디자인 버전 고르기';
+{ const hb = document.createElement('button'); hb.id = 'dvHome'; hb.textContent = '디자인'; hb.title = '앱 테마 고르기';
   $('importBtn')?.before(hb); hb.addEventListener('click', openDV); }
-{ const mb = document.createElement('button'); mb.id = 'mDesign'; mb.textContent = '디자인 버전 바꾸기';
+{ const mb = document.createElement('button'); mb.id = 'mDesign'; mb.textContent = '앱 테마 바꾸기';
   const after = $('mTheme') || $('mRename'); after ? after.after(mb) : $('moreMenu')?.prepend(mb);
   mb.addEventListener('click', openDV);
   // 더 보기 메뉴는 DOMContentLoaded 때 묶음으로 다시 짜이므로(power.js), 그 뒤에 '지도 테마 바꾸기' 바로 아래로 옮기고 아이콘을 단다
@@ -168,7 +176,7 @@ dlg.addEventListener('click', e => {
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 9h18M9 9v11'/></svg>`;
     mb.dataset.ic = 'design'; mb.style.setProperty('--ic', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }); }
-COMMANDS.push(['디자인 버전 고르기', '', '디자인 시안 버전 모양 design', openDV]);
+COMMANDS.push(['앱 테마 고르기', '', '디자인 시안 버전 모양 design', openDV]);
 for (const [k, n, vals] of OPTS) for (const [v, l] of vals) COMMANDS.push([`디자인 옵션: ${n} ${l}`, '', '디자인 옵션 크기 색 막대 모서리 간격 글꼴 움직임 그림자 도구 이름 선택 표시 썸네일 카드 바탕 무늬 모눈 격자 대화창 위치 시트 알림 토스트 글자 굵기 굵게 스크롤 막대 바탕 색 흰색 종이색 홈 화면 그러데이션 크림 대화창 배경 흐리게 투명 먹 제목 베리 썸네일 모서리 노을 너비 좁게 호박 단추 알약 글자만 숯불 새 마인드맵 채움 테두리 데님 구글 동기화 표시 숨기기 말차 백업 알림 띠 작게 테라코타 썸네일 날짜 오로라 테두리 선 돌 사이 간격 넓게 좁게 네온 폴더 네모 얼음 이름 굵기 올리브 제목 라군 휴지통 백업 줄 안개 그림자 라일락 여백 보리 폴더글자 솔잎 백업글자 체리 새단추글자 호두 홈단추글자', () => setOpt(k, v)]);
 for (const [k, n] of DV) COMMANDS.push([`디자인: ${n}`, '', '디자인 시안 버전 모양 design', () => setDV(k)]);
 
@@ -611,8 +619,14 @@ body.dv-walnut :is(.island,#rail,.subbar,#zoomBar,#brPill,#penDock,.menu){backgr
 body.dv-walnut #home{background:#f2ece6}
 .dvpv-walnut{background:#f2ece6!important}.dvpv-walnut i{background:#fff!important;border:1px solid #e0d4c7}.dvpv-walnut i.d{background:#5c4330!important}
 body.do-hbw-normal #home .hbar button:not(.pri){font-weight:400!important}`;
+/* v3.81 우선순위 정리 (값은 그대로, 누가 이기는지만):
+   ① 세부 옵션(body.do-*)은 사용자가 고른 값이라 앱 테마(body.dv-*)보다 항상 앞서게 — 앞에 html을 붙여 특이도 +1 (예전엔 CSS 순서에 따라 먹다 말다 함)
+   ② 앱 테마의 지도 바탕은 지도 스타일 '다크'·'노트'를 덮지 않게 — :where()라 특이도는 그대로(세부 옵션 '지도 바탕'이 여전히 이김) */
+st.textContent = st.textContent
+  .replace(/(^|[\s,}])body((?:[.:][^\s{,>~+]*)?\.do-)/g, '$1html body$2')
+  .replace(/(body\.dv-[\w-]+) #stage\{/g, '$1 #stage:where(#editor:not(.th-dark):not(.th-paper) *){');
 document.head.appendChild(st);
-applyDV(); applyOpt();
+applyDV(); applyOpt(); window.applyUI?.();
 }
 
 /* ================= v3.76 시안 C6: Safari 탭으로 열었을 때만 '홈 화면에 추가' 안내 띠 + 홈에 저장 공간 줄 =================

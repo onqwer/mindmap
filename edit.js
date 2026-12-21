@@ -731,38 +731,47 @@ const DARK_BG = '#22242A';
 const uiAcc = () => ls.get('uiAcc') || ACC[0][0], uiMode = () => MODES.some(m => m[0] === ls.get('uiMode')) ? ls.get('uiMode') : 'system'; // v3.25 M17: 기본 = 시스템 설정 따라 (이전 '지도 테마 따라'도 시스템으로)
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const isDarkUI = () => uiMode() === 'dark' || (uiMode() === 'system' && !!sysDark.matches);
+// v3.81 색이 정해진 앱 테마(디자인 버전)는 메뉴 바탕을 직접 정함: design.js의 window.dvUiDark() → true/false, 자유면 null
+const uiDarkNow = () => { const f = window.dvUiDark?.(); return f == null ? isDarkUI() : f; };
+// v3.81 메뉴 강조색을 직접 골랐으면(uiAccOv) 앱 테마 색보다 항상 앞섬 (body 인라인 변수가 body.dv-* 규칙을 이김)
+// 옮기기: 예전 화면에 실제로 보이던 색이면 '직접 고름'으로 — 색을 정하지 않는 앱 테마에서는 uiAcc가 보였고, 색 테마에서는 테마 색이 보였음(메뉴 모양이 대신 넣은 라일락·레몬은 직접 고른 것이 아님)
+if (ls.get('uiAccOv') == null) { const a = ls.get('uiAcc'), dv = ls.get('designVer') || 'now'; ls.set('uiAccOv', !!a && a !== ACC[0][0] && (['now', 'phone', 'tablet', 'pc', 'dark'].includes(dv) || !['#9b6bd6', '#f2d64b'].includes(a))); }
 function applyUI() {
-  const dark = isDarkUI(), c = uiAcc(), R = document.documentElement.style;
+  const dark = uiDarkNow(), c = ls.get('uiAccOv') ? uiAcc() : ACC[0][0], R = document.documentElement.style;   // 직접 고르지 않았으면 기본 인디고(색 테마에서는 테마 색이 이김)
   const n = parseInt(c.slice(1), 16), lum = (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255;
   const acc = dark && c === '#343a40' ? '#ced4da' : dark ? mixHex(c, '#ffffff', .78) : lum > .62 ? mixHex(c, '#000000', .58) : c; // 어두운 바탕에선 조금 밝게, 밝은 바탕에선 너무 밝은 색(레몬)을 진하게
   R.setProperty('--blue', acc);
   R.setProperty('--blue-soft', dark ? mixHex(acc, DARK_BG, .28) : mixHex(c, '#ffffff', .15)); // v3.24 옅은 면 15% (계산: 면 색차 13)
   R.setProperty('--blue-line', dark ? mixHex(acc, DARK_BG, .55) : mixHex(c, '#ffffff', .35));
   R.setProperty('--blue-ink', dark ? '#16181c' : '#ffffff'); // 강조색 위 글자
+  const B = document.body.style, ov = !!ls.get('uiAccOv');
+  for (const k of ['--blue', '--blue-soft', '--blue-line', '--blue-ink']) { if (ov) B.setProperty(k, R.getPropertyValue(k)); else B.removeProperty(k); }
   document.body.classList.toggle('ui-dark', dark);
 }
 window.applyUI = applyUI;
-{ const _r = render; render = function () { _r(); if (document.body.classList.contains('ui-dark') !== isDarkUI()) applyUI(); }; }
+{ const _r = render; render = function () { _r(); if (document.body.classList.contains('ui-dark') !== uiDarkNow()) applyUI(); }; }
 window.addEventListener('hashchange', () => setTimeout(applyUI, 0));
 applyUI();
-sysDark.addEventListener?.('change', () => { if (uiMode() === 'system') applyUI(); }); // 기기 설정이 바뀌면 바로 따라감
+sysDark.addEventListener?.('change', () => { if (uiMode() === 'system' && window.dvUiDark?.() == null) applyUI(); }); // 기기 설정이 바뀌면 바로 따라감
 // 리본처럼: [강조색 ▾] 단추 + 메뉴 바탕 고르기 칸
 let uiPop = false;
-/* v3.23 메뉴 테마 3종: 모양(body.mt-*) + 강조색 + 바탕을 한 번에. 고른 뒤 강조색·바탕만 따로 바꿔도 모양은 유지 */
-const MT = [['std', '기본', '인디고 · 옅은 선택', '#5856d6', 'system'], ['cap', '캡슐 바', '인디고 미스트', '#5856d6', 'system'], ['cir', '떠 있는 원', '라일락 듀오', '#9b6bd6', 'light'], ['til', '타일', '미드나잇 레몬', '#f2d64b', 'dark']];
+/* v3.23 메뉴 모양 (예전 이름 '메뉴 테마'). v3.81부터 모양(body.mt-*)만 바꿈 — 강조색·메뉴 바탕은 건드리지 않음 */
+const MT = [['std', '기본', '선택 = 옅은 강조 면', '#5856d6', 'system'], ['cap', '캡슐 바', '선택 = 강조색 채움', '#5856d6', 'system'], ['cir', '떠 있는 원', '막대 없이 동그란 단추', '#9b6bd6', 'light'], ['til', '타일', '네모 타일 단추', '#f2d64b', 'dark']];
 const uiMT = () => MT.some(m => m[0] === ls.get('uiTheme')) ? ls.get('uiTheme') : 'std'; // v3.24 기본 = 1단계 기준
 const applyMT = () => { for (const m of MT) document.body.classList.toggle('mt-' + m[0], uiMT() === m[0]); };
 applyMT();
-const setMT = k => { const m = MT.find(x => x[0] === k); if (!m) return; ls.set('uiTheme', k); ls.set('uiAcc', m[3]); ls.set('uiMode', m[4]); applyMT(); applyUI(); toast('메뉴 테마: ' + m[1] + ' · ' + m[2]); };
-const mtHTML = () => '<div class="mtPick" role="radiogroup" aria-label="메뉴 테마">' + MT.map(([k, n, c, a]) => `<button data-mtk="${k}" role="radio" aria-checked="${uiMT() === k}" class="${uiMT() === k ? 'on' : ''}"><span class="pv pv-${k}" style="--a:${a}"><i></i><i></i><i></i></span><b>${n}</b><small>${c}</small></button>`).join('') + '</div>';
+const setMT = k => { const m = MT.find(x => x[0] === k); if (!m) return; ls.set('uiTheme', k); applyMT(); applyUI(); toast('메뉴 모양: ' + m[1]); };
+const mtHTML = () => '<div class="mtPick" role="radiogroup" aria-label="메뉴 모양">' + MT.map(([k, n, c, a]) => `<button data-mtk="${k}" role="radio" aria-checked="${uiMT() === k}" class="${uiMT() === k ? 'on' : ''}"><span class="pv pv-${k}" style="--a:${a}"><i></i><i></i><i></i></span><b>${n}</b><small>${c}</small></button>`).join('') + '</div>';
 const uiHTML = () => '<div class="rgrp"><h5>메뉴 <small>(이 기기 · 모든 지도)</small></h5>' + mtHTML() + '<div class="rrow">'
-  + `<button data-uipop="1" class="cbtn${uiPop ? ' on' : ''}" title="메뉴 강조색"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zM4 11h10v3H4z"/></svg><i style="background:${uiAcc()}"></i><span class="dd">▾</span></button>`
-  + '<select data-sel="uimode" title="메뉴 바탕">' + MODES.map(([k, l]) => `<option value="${k}"${uiMode() === k ? ' selected' : ''}>테마: ${l}</option>`).join('') + '</select></div>'
-  + (uiPop ? '<div class="cpal"><b>메뉴 강조색</b><div class="sw uiacc">' + ACC.map(([c, l]) => `<button data-uiacc="${c}" class="${uiAcc() === c ? 'on' : ''}" style="background:${c}" title="${l}" aria-label="강조색 ${l}"></button>`).join('') + '</div></div>' : '')
+  + `<button data-uipop="1" class="cbtn${uiPop ? ' on' : ''}" title="메뉴 강조색"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zM4 11h10v3H4z"/></svg><i style="background:var(--blue)"></i><span class="dd">▾</span></button>`
+  + (window.dvUiDark?.() == null
+    ? '<select data-sel="uimode" title="메뉴 바탕">' + MODES.map(([k, l]) => `<option value="${k}"${uiMode() === k ? ' selected' : ''}>메뉴 바탕: ${l}</option>`).join('') + '</select>'
+    : `<select disabled title="색이 정해진 앱 테마는 메뉴 바탕도 정해요"><option>메뉴 바탕: 앱 테마가 정함 (${window.dvUiDark() ? '다크' : '라이트'})</option></select>`) + '</div>'
+  + (uiPop ? '<div class="cpal"><b>메뉴 강조색</b><div class="sw uiacc">' + ACC.map(([c, l]) => `<button data-uiacc="${c}" class="${ls.get('uiAccOv') && uiAcc() === c ? 'on' : ''}" style="background:${c}" title="${l}" aria-label="강조색 ${l}"></button>`).join('') + `</div><button data-uiacc="theme" class="${ls.get('uiAccOv') ? '' : 'on'}">앱 테마 색 따르기</button></div>` : '')
   + '</div>';
 { const _m = inspMapHTML; inspMapHTML = function () { return _m() + uiHTML(); }; }
-const setAcc = c => { ls.set('uiAcc', c); applyUI(); toast('메뉴 강조색을 바꿨어요'); };
-const setUIMode = m => { ls.set('uiMode', m); applyUI(); toast('테마: ' + MODES.find(x => x[0] === m)[1]); };
+const setAcc = c => { if (c === 'theme') { ls.set('uiAccOv', false); applyUI(); toast('메뉴 강조색: 앱 테마 색을 따라요'); return; } ls.set('uiAcc', c); ls.set('uiAccOv', true); applyUI(); toast('메뉴 강조색을 바꿨어요 · 앱 테마를 바꿔도 그대로예요'); };
+const setUIMode = m => { ls.set('uiMode', m); applyUI(); toast(window.dvUiDark?.() == null ? '메뉴 바탕: ' + MODES.find(x => x[0] === m)[1] : '지금 앱 테마가 메뉴 바탕을 정해요 · 고른 값은 기본·기기 시안에서 쓰여요'); };
 $('insp').addEventListener('click', e => { // 서식 패널의 원래 처리(주제 바꾸기·되돌리기 기록)보다 먼저
   const b = e.target.closest('[data-uiacc],[data-uimode],[data-uipop],[data-mtk]'); if (!b) return;
   e.stopImmediatePropagation();
@@ -773,6 +782,6 @@ $('insp').addEventListener('click', e => { // 서식 패널의 원래 처리(주
 }, true);
 $('insp').addEventListener('change', e => { if (e.target.dataset?.sel !== 'uimode') return; e.stopImmediatePropagation(); setUIMode(e.target.value); window.openInspector?.('map'); }, true);
 for (const [m, l] of MODES) COMMANDS.push([`메뉴 바탕: ${l}`, '', '메뉴 색 다크 모드 어둡게 밝게 ui', () => setUIMode(m)]);
-for (const [k, n, c] of MT) COMMANDS.push([`메뉴 테마: ${n} · ${c}`, '', '메뉴 테마 모양 디자인 ui theme', () => setMT(k)]);
+for (const [k, n, c] of MT) COMMANDS.push([`메뉴 모양: ${n} · ${c}`, '', '메뉴 테마 모양 디자인 ui theme', () => setMT(k)]);
 for (const [c, l] of ACC) COMMANDS.push([`메뉴 강조색: ${l}`, '', '메뉴 색 강조 accent', () => setAcc(c)]);
 }
