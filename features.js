@@ -30,6 +30,7 @@
     b.querySelector('button').onclick = async () => { clearTimeout(tm); b.remove(); await onUndo(); };
     document.body.append(b);
   }
+  window.ftUndoBar = undoBar; // v3.25 A19: 끌어서 부모 바꾼 뒤에도 같은 알림
 
   // 홈의 삭제 → 휴지통으로 (원래 동작은 막고 대신 처리)
   $('mapList').addEventListener('click', async e => {

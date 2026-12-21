@@ -777,3 +777,59 @@ document.getElementById('zi').onclick=()=>set(k*1.25);document.getElementById('z
     window.applyRail?.();
   }
 }
+
+/* ===== v3.25 A21: 지도 안 찾기 — 접힌 가지 안 결과 표시, 결과 없을 때 비슷한 주제 ===== */
+{
+  const fb = $('findBox');
+  if (fb) {
+    const sim = document.createElement('div'); sim.id = 'findSim'; sim.hidden = true; fb.after(sim);
+    const grams = s => { s = norm(s).replace(/\s/g, ''); const g = new Set(); for (let i = 0; i < s.length; i++) { g.add(s[i]); if (i < s.length - 1) g.add(s.slice(i, i + 2)); } return g; }; // 글자+두 글자 묶음(짧은 한글 오타도 잡힘)
+    const score = (a, b) => { if (!a.size || !b.size) return 0; let c = 0; for (const x of a) if (b.has(x)) c++; return 2 * c / (a.size + b.size); };
+    const inFold = id => { let p = cur?.nodes[id]?.p; while (p && cur.nodes[p]) { if (cur.nodes[p].f) return true; p = cur.nodes[p].p; } return false; };
+    const _sfc = showFindCount;
+    showFindCount = function (q) {
+      _sfc.apply(this, arguments);
+      const c = $('findCnt'); sim.hidden = true; sim.innerHTML = '';
+      if (!q || !cur) return;
+      if (findRes.length && findI >= 0 && inFold(findRes[findI])) c.insertAdjacentHTML('beforeend', '<span class="fFold">접힌 가지 안</span>');
+      if (findRes.length) return;
+      const qv = $('findIn').value.trim(), qg = grams(qv);
+      const best = Object.values(cur.nodes).map(n => [n, score(qg, grams((n.t || '').split('\n')[0]))]).filter(x => x[1] >= 0.3).sort((a, b) => b[1] - a[1]).filter((x, i, a) => a.findIndex(y => (y[0].t || '').split('\n')[0] === (x[0].t || '').split('\n')[0]) === i).slice(0, 3);
+      sim.innerHTML = best.length ? '<span>비슷한 주제</span>' + best.map(([n]) => `<button data-id="${n.id}">${esc((n.t || '').split('\n')[0])}</button>`).join('') : '<span>찾는 글이 주제·메모·표에 없어요</span>';
+      sim.hidden = false;
+    };
+    sim.addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id && cur?.nodes[id]) { sim.hidden = true; goToElem(id); } });
+    for (const ev of ['pointerdown', 'mousedown']) sim.addEventListener(ev, e => e.stopPropagation());
+    new MutationObserver(() => { if (fb.hidden) sim.hidden = true; }).observe(fb, {attributes: true, attributeFilter: ['hidden']});
+  }
+}
+
+/* ===== v3.25 A13: 주제 막대는 하위·같은 단계·색·메모 4개 + ⋯ (글자 고치기·서식·일정은 ⋯ 맨 위로) ===== */
+{
+  const lst = $('nbMoreFly')?.querySelector('.ui2list');
+  if (lst) {
+    const mv = ['nbText', 'nbStyle', 'nbDate'].map(id => $(id)).filter(Boolean);
+    const first = lst.firstElementChild;
+    for (const b of mv) lst.insertBefore(b, first);
+    if (mv.length && first) { const s = document.createElement('div'); s.className = 'nbSep'; lst.insertBefore(s, first); }
+    for (const s of $('nodeBar').querySelectorAll(':scope > .vsep')) { const n = s.nextElementSibling, p = s.previousElementSibling; if (!n || !p || n.id === 'nbMore' || n.classList.contains('vsep')) s.hidden = true; }
+    const nbm = $('nbMore'); if (nbm) nbm.title = '더 보기 (글자·서식·일정·손글씨·연결·접기·삭제)';
+  }
+}
+
+/* ===== v3.25 A19: 끌어서 다른 주제 위에 놓아 부모를 바꾸면 아래 되돌리기 알림 (지운 뒤 알림과 같은 모양) ===== */
+{
+  const nm = id => (cur.nodes[id]?.t || '').split('\n')[0].slice(0, 20) || '(이름 없는 주제)';
+  const _drop = dropNode;
+  dropNode = function (g) {
+    const n = cur?.nodes[g?.nid], p0 = n?.p, before = undoS.length;
+    const r = _drop.apply(this, arguments);
+    if (n && g.target && cur.nodes[g.nid] && p0 !== g.target && window.ftUndoBar) {
+      const top = undoS[undoS.length - 1], mapId = cur.id;
+      window.ftUndoBar(`'${nm(g.nid)}' 주제를 '${nm(g.target)}' 아래로 옮겼어요`, () => {
+        if (cur?.id === mapId && undoS[undoS.length - 1] === top) { undo(); render(); save(); } else toast('그 뒤에 바뀐 것이 있어 실행 취소(Ctrl+Z)로 되돌려 주세요');
+      });
+    }
+    return r;
+  };
+}
